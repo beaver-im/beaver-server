@@ -43,7 +43,12 @@ modules=(
 )
 
 # 在仓库根目录执行 docker build（不依赖调用方当前工作目录）
-docker build -t beaver_server -f "$ROOT_DIR/Dockerfile" "$ROOT_DIR"
+# 主镜像是所有模块 COPY --from=builder 的基础，失败必须立即终止，
+# 否则后续 16 个模块会因找不到基础镜像连锁失败，产生大片误导性日志
+if ! docker build -t beaver_server -f "$ROOT_DIR/Dockerfile" "$ROOT_DIR"; then
+    echo "❌ 主镜像 beaver_server 构建失败，终止后续模块构建" >&2
+    exit 1
+fi
 
 # 记录失败模块，避免某个模块推送失败但仍报告整体成功
 FAIL_FLAG="$(mktemp)"
