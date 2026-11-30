@@ -49,6 +49,26 @@ func InitDefaultFiles(db *gorm.DB) error {
 			FileKey:      "a8ba5d19ea54a91aec17dec0ad5000e6.png",
 			Source:       file_models.QiniuSource,
 		},
+		{
+			// 数字伙伴（智能体）默认头像
+			OriginalName: "defaultAgentFileName",
+			Size:         10414,
+			Path:         "image/agent.png",
+			Md5:          "99d26519637f0ecc61ff079b9e70a179",
+			Type:         "image",
+			FileKey:      "99d26519637f0ecc61ff079b9e70a179.png",
+			Source:       file_models.QiniuSource,
+		},
+		{
+			// 群通知机器人默认头像
+			OriginalName: "defaultBotFileName",
+			Size:         10961,
+			Path:         "image/bot.png",
+			Md5:          "db59c5d14716bb85b02f5c443bbd03bc",
+			Type:         "image",
+			FileKey:      "db59c5d14716bb85b02f5c443bbd03bc.png",
+			Source:       file_models.QiniuSource,
+		},
 	}
 
 	for _, file := range defaultFiles {
