@@ -88,11 +88,6 @@ Please include the following information in your report:
 
 ### Data Protection
 
-- **End-to-End Encryption**
-  - Message encryption in transit (TLS 1.3)
-  - Message encryption at rest
-  - Secure key management
-
 - **Password Security**
   - bcrypt hashing with salt
   - Password strength requirements
