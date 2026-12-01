@@ -1,4 +1,4 @@
-# RemoteProxy 唯一出站注册表：push_api 地址与 S2S 机器票凭据在此登记。
+# RemoteProxy 唯一出站注册表：push_api 地址与 S2S Token凭据在此登记。
 RemoteProxy:
   Push:
     BaseURL: http://127.0.0.1:20500
@@ -18,7 +18,7 @@ Log:
   Stat: false
 Auth:
   AccessSecret: beaver-jwt-user-5a99dd68227b4aa4bca260349995d485
-# 入站 S2S 机器票：本团队业务面共用一套凭据，票据受众统一 core:api。
+# 入站 S2S Token：本团队业务面共用一套凭据，票据受众统一 core:api。
 # 北向：JWKS 验网关 ES256 断言（公钥材料，可公开；轮换时 JWKS 可挂多 kid）。
 Assertion:
   Issuer: beaver-gateway

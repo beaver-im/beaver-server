@@ -2,28 +2,28 @@
  * Copyright (c) 2024-2026 Beaver IM Team
  * SPDX-License-Identifier: MIT
  * Project: beaver-server
- * https://github.com/wsrh8888/beaver-server
+ * https://github.com/beaver-im/beaver-server
  *
  * 中文：
  * 本文件为海狸 IM（Beaver IM）开源项目源代码。
  * 版权所有 © 2024-2026 Beaver IM Team，基于 MIT 协议授权。
  * 禁止删除、篡改或替换本文件头部版权与许可声明。
- * 使用与商业授权说明：https://wsrh8888.github.io/beaver-docs/community/license.html
+ * 使用与商业授权说明：https://beaver-im.github.io/beaver-docs/community/license.html
  *
  * English:
  * This file is part of the Beaver IM open-source project.
  * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
  * Do not remove, alter, or replace this copyright and license header.
- * Usage & commercial licensing: https://wsrh8888.github.io/beaver-docs/community/license.html
+ * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
  *
  * beaver-server-header-v1
  */
 
-// Package jwt 业务 HTTP 入站闸门：北向网关断言（ES256+JWKS）或东西向 S2S 机器票（HS256）。
+// Package jwt 业务 HTTP 入站闸门：北向网关断言（ES256+JWKS）或东西向 S2S Token（HS256）。
 //
 // 外部票只在网关验；网关签带 kid 的断言。业务面：
 //   - 先验网关断言（JWKS 按 kid 取公钥，校验 iss/aud/exp）→ 按载荷重建身份头；
-//   - 否则验本团队 S2S 机器票 → 只认调用方 client，剥离用户身份头。
+//   - 否则验本团队 S2S Token → 只认调用方 client，剥离用户身份头。
 package jwt
 
 import (
@@ -91,7 +91,7 @@ func inboundGate(s2sSecret, aud string, verifier *assertion.Verifier) func(http.
 				return
 			}
 
-			// 2) 东西向：本团队 S2S 机器票
+			// 2) 东西向：本团队 S2S Token
 			if s2sSecret == "" {
 				http.Error(w, "S2S 密钥未配置，拒绝访问", http.StatusUnauthorized)
 				return

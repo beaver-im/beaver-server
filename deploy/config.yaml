@@ -133,7 +133,7 @@ rules:
       old: "-----BEGIN EC PRIVATE KEY-----\\nMHcCAQEEILSGk6pvfx6aZXeCfxlQOdmqj3QvgZdPytrL2KyjIEIsoAoGCCqGSM49\\nAwEHoUQDQgAE46Jx5dTVRu4EQsot+rtD1lBS302SYrVJ7EJsHblRtijARuxPdrsz\\ni5Y7udkvEzi0cLH35A34ydkA6fWPKoLpnA==\\n-----END EC PRIVATE KEY-----\\n"
       new: "REPLACE_ME_ASSERTION_PRIVATE_KEY"
 
-  # ========== S2S 机器票 ==========
+  # ========== S2S Token ==========
   # 命名规范: beaver-s2s-{签发方}-{接收方}-{32hex}
   #   签发方 = 持有该密钥、用它验票的团队；接收方 = 拿到密钥去换票的团队
   #   例: core-backend = core 签发、backend 持有，backend 访问 core 时用它换票

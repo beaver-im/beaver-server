@@ -18,7 +18,7 @@
 
 ## 核心能力
 
-- **认证授权**：支持手机号、邮箱、验证码、扫码及 OAuth 登录；网关校验外部 JWT 后签发 ES256 断言转发给业务服务，服务侧使用 JWKS 公钥验签，支持 S2S 机器票、登录设备管理与踢下线。
+- **认证授权**：支持手机号、邮箱、验证码、扫码及 OAuth 登录；网关校验外部 JWT 后签发 ES256 断言转发给业务服务，服务侧使用 JWKS 公钥验签，支持 S2S Token、登录设备管理与踢下线。
 - **即时通讯**：支持私聊与群聊、会话与消息持久化、已读回执、消息转发、WebSocket 实时推送与 RocketMQ 异步投递链路。
 - **社交关系**：好友申请与资料管理、群组创建与管理、黑名单屏蔽；圈子与动态由独立可选仓 `beaver-server-social` 提供。
 - **文件与表情**：文件上传下载、表情包与收藏管理，对象存储支持 MinIO 与七牛云。
@@ -43,7 +43,7 @@
 
 ## 架构概览
 
-客户端（Flutter / Electron）统一经 `gateway_api :20800` 接入：网关校验外部票（Beaver / Open / Admin 三类）并签发 ES256 断言，注入可信身份头后按路径转发；业务服务使用 JWKS 验签，跨服务 / 跨仓调用使用 S2S 机器票与 `machine` / `_public` 视图。WebSocket 负责长连接上下行，RocketMQ 负责异步消息与推送投递，后台管理端经网关访问 `backend_admin`。
+客户端（Flutter / Electron）统一经 `gateway_api :20800` 接入：网关校验外部票（Beaver / Open / Admin 三类）并签发 ES256 断言，注入可信身份头后按路径转发；业务服务使用 JWKS 验签，跨服务 / 跨仓调用使用 S2S Token与 `machine` / `_public` 视图。WebSocket 负责长连接上下行，RocketMQ 负责异步消息与推送投递，后台管理端经网关访问 `backend_admin`。
 
 ```
 ┌──────────────┐  ┌──────────────┐  ┌──────────────┐
@@ -130,8 +130,8 @@ beaver-server/
 
 详细的环境准备、配置说明与部署步骤见文档站及本地工程手册第 7 章：
 
-- [后端开发文档](https://wsrh8888.github.io/beaver-docs/backend/)
-- [部署说明](https://wsrh8888.github.io/beaver-docs/backend/deploy/build-scripts.html)
+- [后端开发文档](https://beaver-im.github.io/beaver-docs/backend/)
+- [部署说明](https://beaver-im.github.io/beaver-docs/backend/deploy/build-scripts.html)
 - [本地工程手册 · 配置与部署](docs/07-deploy/README.md)
 
 本地初始化数据库（需先配置 MySQL 连接；`main.go` 仅是建库工具，不是服务入口）：
@@ -145,10 +145,10 @@ go run main.go -db
 ## 文档与资源
 
 - 工程手册：[docs/README.md](docs/README.md)（架构 / 契约 / 边界 / 身份 / 数据 / 部署 / 决策记录）
-- 详细文档：[https://wsrh8888.github.io/beaver-docs/](https://wsrh8888.github.io/beaver-docs/)
+- 详细文档：[https://beaver-im.github.io/beaver-docs/](https://beaver-im.github.io/beaver-docs/)
 - 更新说明：[CHANGELOG.md](CHANGELOG.md) · [update.md](update.md)
 - 视频教程：[B站频道](https://space.bilibili.com/269553626/lists)
-- 体验包下载：[海狸 IM Android 体验包](https://github.com/wsrh8888/beaver-docs/releases/download/lastest/latest.apk)
+- 体验包下载：[海狸 IM Android 体验包](https://github.com/beaver-im/beaver-docs/releases/download/lastest/latest.apk)
 - QQ 群：[1013328597](https://qm.qq.com/q/82rbf7QBzO)
 
 ## 相关项目
@@ -190,7 +190,7 @@ go run main.go -db
 - 无论是否付费，不得删除或篡改 `LICENSE`
 
 完整免责与署名要求：[LEGAL.md](LEGAL.md)<br>
-商业授权产品线与报价：[版权与商业授权](https://wsrh8888.github.io/beaver-docs/community/license.html)<br>
+商业授权产品线与报价：[版权与商业授权](https://beaver-im.github.io/beaver-docs/community/license.html)<br>
 联系：[751135385@qq.com](mailto:751135385@qq.com)
 
 ## Star 历史
