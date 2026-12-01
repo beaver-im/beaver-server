@@ -2,13 +2,13 @@
  * Copyright (c) 2024-2026 Beaver IM Team
  * SPDX-License-Identifier: MIT
  * Project: beaver-server
- * https://github.com/wsrh8888/beaver-server
+ * https://github.com/beaver-im/beaver-server
  *
  * 中文：
  * 本文件为海狸 IM（Beaver IM）开源项目源代码。
  * 版权所有 © 2024-2026 Beaver IM Team，基于 MIT 协议授权。
  * 禁止删除、篡改或替换本文件头部版权与许可声明。
- * 使用与商业授权说明：https://wsrh8888.github.io/beaver-docs/community/license.html
+ * 使用与商业授权说明：https://beaver-im.github.io/beaver-docs/community/license.html
  *
  * English:
  * This file is part of the Beaver IM open-source project.
@@ -74,7 +74,7 @@ type Config struct {
 		UseSSL      bool   // 是否启用SSL
 		ProjectName string // 项目名称，用于文件路径前缀（为空则使用根目录）
 	}
-	// RemoteProxy 唯一出站注册表：push_api 地址与 S2S 机器票凭据在此登记。
+	// RemoteProxy 唯一出站注册表：push_api 地址与 S2S Token凭据在此登记。
 	RemoteProxy commonconfig.RemoteProxy `json:",optional"`
 	// Assertion 北向：用 JWKS 验网关 ES256 断言（iss + kid），不是共享 HMAC。
 	Assertion commonconfig.AssertionVerify `json:",optional"`

@@ -107,7 +107,7 @@ cd beaver-server
 
 2. **Add upstream remote**
 ```bash
-git remote add upstream https://github.com/wsrh8888/beaver-server.git
+git remote add upstream https://github.com/beaver-im/beaver-server.git
 ```
 
 3. **Install dependencies**
@@ -395,8 +395,8 @@ We follow [Semantic Versioning](https://semver.org/):
 
 ## 🆘 Getting Help
 
-- **Issues**: [GitHub Issues](https://github.com/wsrh8888/beaver-server/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/wsrh8888/beaver-server/discussions)
+- **Issues**: [GitHub Issues](https://github.com/beaver-im/beaver-server/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/beaver-im/beaver-server/discussions)
 - **Email**: [751135385@qq.com](mailto:751135385@qq.com)
 - **QQ Group**: [1013328597](https://qm.qq.com/q/82rbf7QBzO)
 

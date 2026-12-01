@@ -212,10 +212,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## 🔗 Links
 
-- [GitHub Repository](https://github.com/wsrh8888/beaver-server)
-- [Documentation](https://wsrh8888.github.io/beaver-docs/)
-- [Issues](https://github.com/wsrh8888/beaver-server/issues)
-- [Releases](https://github.com/wsrh8888/beaver-server/releases)
+- [GitHub Repository](https://github.com/beaver-im/beaver-server)
+- [Documentation](https://beaver-im.github.io/beaver-docs/)
+- [Issues](https://github.com/beaver-im/beaver-server/issues)
+- [Releases](https://github.com/beaver-im/beaver-server/releases)
 
 ## 📊 Release Statistics
 

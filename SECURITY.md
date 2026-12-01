@@ -192,30 +192,30 @@ Please include the following information in your report:
 ## 📚 Security Resources
 
 ### Documentation
-- [Security Architecture](https://wsrh8888.github.io/beaver-docs/security/)
-- [API Security Guide](https://wsrh8888.github.io/beaver-docs/api/security)
-- [Deployment Security](https://wsrh8888.github.io/beaver-docs/deployment/security)
+- [Security Architecture](https://beaver-im.github.io/beaver-docs/security/)
+- [API Security Guide](https://beaver-im.github.io/beaver-docs/api/security)
+- [Deployment Security](https://beaver-im.github.io/beaver-docs/deployment/security)
 
 ### Tools
 - [Security Scanner](https://github.com/wsrh8888/beaver-security-tools)
 - [Vulnerability Database](https://github.com/wsrh8888/beaver-vulndb)
 
 ### Training
-- [Security Best Practices](https://wsrh8888.github.io/beaver-docs/security/best-practices)
-- [Developer Security Guide](https://wsrh8888.github.io/beaver-docs/security/developer-guide)
+- [Security Best Practices](https://beaver-im.github.io/beaver-docs/security/best-practices)
+- [Developer Security Guide](https://beaver-im.github.io/beaver-docs/security/developer-guide)
 
 ## 🏆 Security Acknowledgments
 
 We would like to thank the security researchers and community members who have helped improve Beaver IM's security:
 
-- [Security Hall of Fame](https://github.com/wsrh8888/beaver-server/security/hall-of-fame)
-- [Bug Bounty Program](https://github.com/wsrh8888/beaver-server/security/bounty)
+- [Security Hall of Fame](https://github.com/beaver-im/beaver-server/security/hall-of-fame)
+- [Bug Bounty Program](https://github.com/beaver-im/beaver-server/security/bounty)
 
 ## 📞 Contact Information
 
 - **Security Team**: [751135385@qq.com](mailto:751135385@qq.com)
 - **Emergency Contact**: [QQ Group](https://qm.qq.com/q/82rbf7QBzO)
-- **PGP Key**: [Security PGP Key](https://github.com/wsrh8888/beaver-server/security/pgp-key)
+- **PGP Key**: [Security PGP Key](https://github.com/beaver-im/beaver-server/security/pgp-key)
 
 ---
 

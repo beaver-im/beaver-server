@@ -128,7 +128,7 @@ beaver-server/
 
 ## Quick Start
 
-See the [backend docs](https://wsrh8888.github.io/beaver-docs/backend/) and [deployment guide](https://wsrh8888.github.io/beaver-docs/backend/deploy/build-scripts.html), plus the local handbook chapter [7 Configuration & Deployment](docs/07-deploy/README.md).
+See the [backend docs](https://beaver-im.github.io/beaver-docs/backend/) and [deployment guide](https://beaver-im.github.io/beaver-docs/backend/deploy/build-scripts.html), plus the local handbook chapter [7 Configuration & Deployment](docs/07-deploy/README.md).
 
 Initialize the local database (MySQL connection must be configured first; `main.go` is a DB init tool, not a service entry point):
 
@@ -141,10 +141,10 @@ Build and orchestration scripts live in `build/` and `deploy/<domain>/`. `VERSIO
 ## Documentation & Resources
 
 - [Engineering handbook](docs/README.md) (Chinese: architecture, contracts, boundaries, identity, data, deployment, decisions)
-- [Full documentation](https://wsrh8888.github.io/beaver-docs/)
+- [Full documentation](https://beaver-im.github.io/beaver-docs/)
 - [Changelog](CHANGELOG.md) · [Update notes](update.md)
 - [Video tutorials](https://space.bilibili.com/269553626/lists)
-- [Android demo APK](https://github.com/wsrh8888/beaver-docs/releases/download/lastest/latest.apk)
+- [Android demo APK](https://github.com/beaver-im/beaver-docs/releases/download/lastest/latest.apk)
 - [QQ Group: 1013328597](https://qm.qq.com/q/82rbf7QBzO)
 
 ## Related Projects
@@ -245,7 +245,7 @@ Summary:
 - Do not delete or alter `LICENSE`, whether paid or free
 
 Full disclaimer & attribution: [LEGAL.md](LEGAL.md)<br>
-Commercial product lines & pricing: [Copyright & Commercial Licensing](https://wsrh8888.github.io/beaver-docs/community/license.html)<br>
+Commercial product lines & pricing: [Copyright & Commercial Licensing](https://beaver-im.github.io/beaver-docs/community/license.html)<br>
 Contact: [751135385@qq.com](mailto:751135385@qq.com)
 
 ## Star History

@@ -74,7 +74,7 @@
 | `common/` | 手写 | 跨域共用、无业务语义的底座，见第 4 节 |
 | `core/` | 手写 | 基础设施客户端封装（MySQL/Redis/MQ/etcd/OSS…），见第 4 节 |
 | `commonconfig/` | 手写 | 配置文件结构 `config.go`，各服务 `etc` 的公共部分 |
-| `middleware/jwt/` | 手写 | 服务端**只挂 S2S 机器票**中间件（`jwtS2s.go`）；外部票在网关验 |
+| `middleware/jwt/` | 手写 | 服务端**只挂 S2S Token**中间件（`jwtS2s.go`）；外部票在网关验 |
 | `remote/` | 手写 | 本仓调用**别人**接口的出站层，按 peer 分目录，见第 4 节 |
 | `types/remote/` | 手写 | remote 的请求/响应 DTO，与 `remote/<peer>` 一一对应 |
 | `openevent/` | 手写 | 对外开放事件发布（`publisher.go`）与数字化事件（`digital.go`） |
