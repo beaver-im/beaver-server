@@ -83,10 +83,10 @@ type Config struct {
 		Secret string `json:",optional"`
 	}
 	// Upload 第三平面：asset 作为签发方发给各平台的产品凭据 + 短时上传票。
-	// ClientSecret 命名 beaver-asset-{接收方}-…；与登录票、S2S 平行；Clients 空则无法换票。
+	// ClientSecret 命名 beaver-asset_api-{接收方}_api-…；与登录票、S2S 平行；Clients 空则无法换票。
 	Upload struct {
 		AccessSecret string                     `json:",optional"` // 签发/校验 beaver:upload
 		AccessExpire int                        `json:",optional"` // 秒
-		Clients      map[string]s2s.ClientEntry `json:",optional"` // 平台 clientId → beaver-asset-* 秘钥
+		Clients      map[string]s2s.ClientEntry `json:",optional"` // 平台 clientId → beaver-asset_api-*_api 秘钥
 	}
 }

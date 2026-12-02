@@ -1,6 +1,6 @@
 services:
   push_api:
-    image: wsrh8888/push_api:1.0.0
+    image: wsrh8888/push_api:3.0.5
     container_name: push_api
     network_mode: "host"
     volumes:

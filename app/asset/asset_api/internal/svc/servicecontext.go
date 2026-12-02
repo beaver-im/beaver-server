@@ -61,7 +61,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	client := coreredis.InitRedis(c.Redis.Addr, c.Redis.Password, c.Redis.Db)
 
 	commonconfig.Load(c.RemoteProxy)
-	pushcli.Init(c.Name, c.RemoteProxy.Push.ClientSecret)
+	pushcli.Init(c.Name+"_api", c.RemoteProxy.Push.ClientSecret)
 
 	svc := &ServiceContext{
 		Config:     c,

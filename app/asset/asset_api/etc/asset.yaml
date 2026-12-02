@@ -2,7 +2,7 @@
 RemoteProxy:
   Push:
     BaseURL: http://127.0.0.1:20500
-    ClientSecret: beaver-s2s-push-asset-f296a87e54ef131369e9d7a2da9a3bfc
+    ClientSecret: beaver-s2s-push_api-asset_api-f296a87e54ef131369e9d7a2da9a3bfc
 Name: asset
 Host: 0.0.0.0
 Port: 20600
@@ -94,14 +94,14 @@ Assertion:
   JWKS: |
     {"keys":[{"alg":"ES256","crv":"P-256","kid":"gateway-2026-11","kty":"EC","use":"sig","x":"46Jx5dTVRu4EQsot-rtD1lBS302SYrVJ7EJsHblRtig","y":"wEbsT3a7M4uWO7nZLxM4tHCx9-QN-MnZAOn1jyqC6Zw"}]}
 S2S:
-  Secret: beaver-s2s-core-b0db00321ca84fc783a2ba81505e82b1
-# 第三平面：asset 发给各平台的产品凭据（签发方 asset；非登录、非 S2S）
+  Secret: beaver-s2s-account_api-b0db00321ca84fc783a2ba81505e82b1
+# 第三平面：asset 发给各平台的产品凭据（签发方 asset_api；非登录、非 S2S）
 Upload:
   AccessSecret: beaver-jwt-upload-7c2e9a1f4b8d4063a5e2c9f1d8b60475
   AccessExpire: 600
   Clients:
-    open:
-      ClientSecret: beaver-asset-open-3f8a1c9e6b2d4075c5a8e1f9d2b60384
-    backend_admin:
-      ClientSecret: beaver-asset-backend-9e2c5f8a1d6b4073c5f9a2d8b1e60374
+    open_api:
+      ClientSecret: beaver-asset_api-open_api-3f8a1c9e6b2d4075c5a8e1f9d2b60384
+    admin_api:
+      ClientSecret: beaver-asset_api-admin_api-9e2c5f8a1d6b4073c5f9a2d8b1e60374
 

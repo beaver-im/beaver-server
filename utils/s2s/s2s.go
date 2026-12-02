@@ -113,7 +113,7 @@ func PrincipalFromContext(ctx context.Context) string {
 }
 
 // ClientEntry 被调方入站注册表里的一个调用方条目。
-// 注册表的 key 就是调用方 client_id（= 其 yaml 的 Name），条目不重复记身份；
+// 注册表的 key 就是调用方 client_id（= {Name}_api，与 etcd 发现名一致），条目不重复记身份；
 // 条目即授权：存在即可用，删除条目即下线该调用方，不设开关位。
 type ClientEntry struct {
 	ClientSecret string

@@ -2,7 +2,7 @@
 RemoteProxy:
   Push:
     BaseURL: http://127.0.0.1:20500
-    ClientSecret: beaver-s2s-push-ws-e3d2104f2473ca03000c47462b52d2c0
+    ClientSecret: beaver-s2s-push_api-ws_api-e3d2104f2473ca03000c47462b52d2c0
 Name: ws
 Host: 0.0.0.0
 Port: 20400
@@ -25,7 +25,7 @@ Assertion:
   JWKS: |
     {"keys":[{"alg":"ES256","crv":"P-256","kid":"gateway-2026-11","kty":"EC","use":"sig","x":"46Jx5dTVRu4EQsot-rtD1lBS302SYrVJ7EJsHblRtig","y":"wEbsT3a7M4uWO7nZLxM4tHCx9-QN-MnZAOn1jyqC6Zw"}]}
 S2S:
-  Secret: beaver-s2s-core-b0db00321ca84fc783a2ba81505e82b1
+  Secret: beaver-s2s-account_api-b0db00321ca84fc783a2ba81505e82b1
 Etcd: 127.0.0.1:2379
 GroupRpc:
   NonBlock: true

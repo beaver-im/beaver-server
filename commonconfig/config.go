@@ -45,7 +45,7 @@ const (
 //
 // Auth 单独留成字段而不是隐含约定，是为了让 yaml 把「怎么鉴权」写清楚；
 // 目前只有 client_credentials 一种合法值，为空按 client_credentials 处理。
-// 没有 ClientID：出站身份一律取本服务名（c.Name），一个进程一个身份，不在 yaml 里另配。
+// 没有 ClientID 字段：出站身份取 {Name}_api（与 etcd 发现名 / S2S.Clients 键一致；rpc 显式传同域）。
 type Endpoint struct {
 	BaseURL      string `json:",optional"`
 	Auth         string `json:",optional"`

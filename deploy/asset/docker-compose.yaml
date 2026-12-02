@@ -1,6 +1,6 @@
 services:
   asset_rpc:
-    image: wsrh8888/asset_rpc:1.0.0
+    image: wsrh8888/asset_rpc:3.0.5
     container_name: asset_rpc
     network_mode: "host"
     volumes:
@@ -10,7 +10,7 @@ services:
     pull_policy: always
 
   asset_api:
-    image: wsrh8888/asset_api:1.0.0
+    image: wsrh8888/asset_api:3.0.5
     container_name: asset_api
     network_mode: "host"
     volumes:

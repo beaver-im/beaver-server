@@ -65,8 +65,8 @@ func NewServiceContext(c config.Config) *ServiceContext {
 
 	// 装配开放接口服务（beaver-open 独立仓）S2S 出站客户端：域名与凭据来自本服务 yaml。
 	commonconfig.Load(c.RemoteProxy)
-	opencli.Init(c.Name, c.RemoteProxy.Open.ClientSecret)
-	pushcli.Init(c.Name, c.RemoteProxy.Push.ClientSecret)
+	opencli.Init(c.Name+"_api", c.RemoteProxy.Open.ClientSecret)
+	pushcli.Init(c.Name+"_api", c.RemoteProxy.Push.ClientSecret)
 
 	return &ServiceContext{
 		Config:     c,

@@ -66,7 +66,7 @@ func (c *Client) authHeader(ctx context.Context, header http.Header) (http.Heade
 // 缓存到过期前 30 秒；锁住整个换票过程，让同时到达的一批请求只打一次 /issue。
 func (c *Client) bearerToken(ctx context.Context) (string, error) {
 	if c == nil || c.clientID == "" || c.clientSecret == "" {
-		return "", fmt.Errorf("push 出站身份或凭据未配置（c.Name / RemoteProxy.Push.ClientSecret）")
+		return "", fmt.Errorf("push 出站身份或凭据未配置（clientID={Name}_api / RemoteProxy.Push.ClientSecret）")
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()

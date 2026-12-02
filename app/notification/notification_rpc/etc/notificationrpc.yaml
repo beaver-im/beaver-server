@@ -3,7 +3,7 @@
 RemoteProxy:
   Push:
     BaseURL: http://127.0.0.1:20500
-    ClientSecret: beaver-s2s-push-notificationrpc-a04f81421876659b9a76b51248b79a84
+    ClientSecret: beaver-s2s-push_api-notification_api-aee82d3318d2da0987e846746adfa0b3
 Name: notification_rpc
 ListenOn: 0.0.0.0:31000
 Etcd:
@@ -30,4 +30,4 @@ RedisConf:
 
 
 S2S:
-  Secret: beaver-s2s-core-b0db00321ca84fc783a2ba81505e82b1
+  Secret: beaver-s2s-account_api-b0db00321ca84fc783a2ba81505e82b1
