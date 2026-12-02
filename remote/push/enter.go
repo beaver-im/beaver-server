@@ -15,8 +15,6 @@
  * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
- *
- * beaver-server-header
  */
 
 // Package push 是 A 主体推送网关（beaver-server 内部 push_api，:20500）的 S2S 出站客户端。

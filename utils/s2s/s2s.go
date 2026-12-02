@@ -15,8 +15,6 @@
  * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
- *
- * beaver-server-header
  */
 
 // Package s2s 机器票（OAuth2 client_credentials，HS256）的纯逻辑：签发 / 验签 / 调用方凭据校验 / Principal context。

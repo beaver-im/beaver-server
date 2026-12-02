@@ -15,8 +15,6 @@
  * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
- *
- * beaver-server-header
  */
 
 // Package ajax 出站 HTTP 统一封装：禁代理（内网直连）、共享连接池、按 {code,msg,result} 信封判成败。
