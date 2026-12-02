@@ -15,7 +15,7 @@
  * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
  * Do not remove, alter, or replace this copyright and license header.
  *
- * beaver-server-header-v1
+ * beaver-server-header
  */
 
 package main

@@ -17,7 +17,7 @@ const __dirname = path.dirname(__filename)
 const repoRoot = path.resolve(__dirname, '..')
 
 const MARKER = 'SPDX-License-Identifier: MIT'
-const HEADER_VERSION = 'beaver-server-header-v1'
+const HEADER_VERSION = 'beaver-server-header'
 const PROJECT = 'beaver-server'
 const REPO_URL = 'https://github.com/beaver-im/beaver-server'
 

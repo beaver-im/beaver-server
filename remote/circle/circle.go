@@ -16,7 +16,7 @@
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
  *
- * beaver-server-header-v1
+ * beaver-server-header
  */
 
 // Package circle A 主体（开源核心）→ 收费模块圈子服务（beaver-server-social/app/social）的 S2S 接口代理。

@@ -16,7 +16,7 @@
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
  *
- * beaver-server-header-v1
+ * beaver-server-header
  */
 
 // 通知域聚合客户端：把 notification_rpc 拆出的 event/inbox 两个 service

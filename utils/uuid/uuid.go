@@ -16,7 +16,7 @@
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
  *
- * beaver-server-header-v1
+ * beaver-server-header
  */
 
 // Copyright (C) 2013-2015 by Maxim Bublis <b@codemonkey.ru>

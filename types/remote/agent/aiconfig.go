@@ -16,7 +16,7 @@
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
  *
- * beaver-server-header-v1
+ * beaver-server-header
  */
 
 // Package agent 含 aiconfig 面出入参（与 chat 面同属 agent 服务），逐字段对齐对端 FastAPI handler 的 JSON。

@@ -16,7 +16,7 @@
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
  *
- * beaver-server-header-v1
+ * beaver-server-header
  */
 
 // Package agent beaver-agent S2S 出入参类型，与对端 agent_rpc proto JSON 逐字段对齐。
