@@ -31,5 +31,5 @@ import (
 
 // GetAgentApi 取 Agent 编排配置（config + config_detail；渠道无关的唯一真相源）。
 func GetAgentApi(ctx context.Context, header http.Header, body *agenttype.GetAgentReq) (*agenttype.GetAgentRes, error) {
-	return Post[agenttype.GetAgentRes](ctx, commonconfig.AgentUrl+"/beaver-ai/api/ai/aiconfig/v1/get_agent", header, body)
+	return Post[agenttype.GetAgentRes](ctx, commonconfig.AgentUrl+"/beaver-ai/api/agent/aiconfig/v1/get_agent", header, body)
 }
