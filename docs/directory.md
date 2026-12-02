@@ -39,7 +39,7 @@
 | `beaver-server` | 独立仓 | **服务端主仓**，本手册的对象 | Go + go-zero |
 | `beaver-server-package` | **聚合目录（非仓）** | 六个服务端子仓的容器 | — |
 | `beaver-server-package/beaver-server-ai` | 独立仓 | Python Agent 服务 | Python |
-| `beaver-server-package/beaver-server-backend` | 独立仓 | 管理面：backend_admin | Go |
+| `beaver-server-package/beaver-server-backend` | 独立仓 | 管理面：admin_api | Go |
 | `beaver-server-package/beaver-server-call` | 独立仓 | 音视频通话：call_api + LiveKit | Go |
 | `beaver-server-package/beaver-server-online` | 独立仓 | 在线文档：office_api + Yjs WS | Go |
 | `beaver-server-package/beaver-server-open` | 独立仓 | 开放平台：open_api + WS + MQ | Go |

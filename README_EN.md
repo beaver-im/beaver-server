@@ -29,7 +29,7 @@ Beaver IM core server built on Go-Zero microservices, backing the Flutter mobile
 - **AI & Knowledge**: Digital partners / bots, knowledge sources and skills (`SKILL.md`), and agent conversation sync (`beaver-server-ai` + open platform).
 - **Online Documents**: HTTP API and Yjs WebSocket in one `office_api` process (optional `beaver-server-online`).
 - **Operations**: Server log collection via Vector and client log ingestion into OpenSearch (`beaver-server-observability`).
-- **Admin**: User / organization / release admin endpoints in `backend_admin` (optional `beaver-server-backend`).
+- **Admin**: User / organization / release admin endpoints in `admin_api` (optional `beaver-server-backend`).
 
 ## Technology Stack
 
@@ -43,7 +43,7 @@ Beaver IM core server built on Go-Zero microservices, backing the Flutter mobile
 
 ## Architecture
 
-Clients (Flutter / Electron) reach the backend through `gateway_api :20800`. The gateway verifies external Beaver / Open / Admin tickets, signs an ES256 assertion, injects trusted identity headers, and forwards by path. Services verify the assertion with JWKS; cross-service and cross-repo calls use S2S machine tickets and `machine` / `_public` views. WebSocket carries long-lived connections; RocketMQ carries async messages and push delivery. The admin console reaches `backend_admin` through the gateway.
+Clients (Flutter / Electron) reach the backend through `gateway_api :20800`. The gateway verifies external Beaver / Open / Admin tickets, signs an ES256 assertion, injects trusted identity headers, and forwards by path. Services verify the assertion with JWKS; cross-service and cross-repo calls use S2S machine tickets and `machine` / `_public` views. WebSocket carries long-lived connections; RocketMQ carries async messages and push delivery. The admin console reaches `admin_api` through the gateway.
 
 ```
 ┌──────────────┐  ┌──────────────┐  ┌──────────────┐
@@ -91,7 +91,7 @@ platform / datasync      push :20500        (RPC inside this repo only)
 | agent | 22300 | - | beaver-server-ai | AI / digital partners (Python, `agent_api`, optional) |
 | office | 22400 | - | beaver-server-online | Online docs (HTTP + Yjs WS, optional) |
 | observability | 22800 | - | beaver-server-observability | Logging & observability (OpenSearch + Vector, optional) |
-| backend_admin | 40000 | - | beaver-server-backend | Admin APIs (JWT / CORS, optional) |
+| admin_api | 40000 | - | beaver-server-backend | Admin APIs (JWT / CORS, optional) |
 
 ## Project Structure
 
@@ -162,7 +162,7 @@ All repositories live under the GitHub `beaver-im` organization. The core reposi
 | | beaver-sdk | [GitHub](https://github.com/beaver-im/beaver-sdk) | JS SDK & OpenClaw adapter |
 | | beaver-docs | [GitHub](https://github.com/beaver-im/beaver-docs) | Official documentation site |
 | Optional Server Add-ons | beaver-server-ai | [GitHub](https://github.com/beaver-im/beaver-server-ai) | AI agent (Python, optional) |
-| (`beaver-server-package`) | beaver-server-backend | [GitHub](https://github.com/beaver-im/beaver-server-backend) | Admin APIs (`backend_admin`, optional) |
+| (`beaver-server-package`) | beaver-server-backend | [GitHub](https://github.com/beaver-im/beaver-server-backend) | Admin APIs (`admin_api`, optional) |
 | | beaver-server-call | [GitHub](https://github.com/beaver-im/beaver-server-call) | Calls (LiveKit, optional) |
 | | beaver-server-observability | [GitHub](https://github.com/beaver-im/beaver-server-observability) | Logging & observability (optional) |
 | | beaver-server-online | [GitHub](https://github.com/beaver-im/beaver-server-online) | Online docs (`office_api`, optional) |

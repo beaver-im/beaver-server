@@ -29,7 +29,7 @@
 - **AI 与知识**：数字伙伴与机器人、知识源与技能（`SKILL.md`）、Agent 会话增量同步（可选服务 `beaver-server-ai` + 开放平台）。
 - **在线文档**：HTTP API 与 Yjs WebSocket 同进程协同编辑（可选服务 `beaver-server-online`）。
 - **平台运维**：服务端日志由 Vector 采集容器 stdout，客户端日志由 SDK 上报，统一存入独立可选日志仓 `beaver-server-observability`。
-- **后台管理**：用户、组织与版本发布等管理端接口（可选服务 `beaver-server-backend` 的 `backend_admin`）。
+- **后台管理**：用户、组织与版本发布等管理端接口（可选服务 `beaver-server-backend` 的 `admin_api`）。
 
 ## 技术栈
 
@@ -43,7 +43,7 @@
 
 ## 架构概览
 
-客户端（Flutter / Electron）统一经 `gateway_api :20800` 接入：网关校验外部票（Beaver / Open / Admin 三类）并签发 ES256 断言，注入可信身份头后按路径转发；业务服务使用 JWKS 验签，跨服务 / 跨仓调用使用 S2S Token与 `machine` / `_public` 视图。WebSocket 负责长连接上下行，RocketMQ 负责异步消息与推送投递，后台管理端经网关访问 `backend_admin`。
+客户端（Flutter / Electron）统一经 `gateway_api :20800` 接入：网关校验外部票（Beaver / Open / Admin 三类）并签发 ES256 断言，注入可信身份头后按路径转发；业务服务使用 JWKS 验签，跨服务 / 跨仓调用使用 S2S Token与 `machine` / `_public` 视图。WebSocket 负责长连接上下行，RocketMQ 负责异步消息与推送投递，后台管理端经网关访问 `admin_api`。
 
 ```
 ┌──────────────┐  ┌──────────────┐  ┌──────────────┐
@@ -91,7 +91,7 @@ platform / datasync      push :20500        （RPC 仅本仓服务间）
 | agent | 22300 | - | beaver-server-ai | AI / 数字伙伴（Python，`agent_api`，可选增值） |
 | office | 22400 | - | beaver-server-online | 在线文档（HTTP + Yjs WS，可选增值） |
 | observability | 22800 | - | beaver-server-observability | 日志上报与查询（OpenSearch + Vector，可选增值） |
-| backend_admin | 40000 | - | beaver-server-backend | 后台管理（自带 JWT 鉴权 / CORS，可选增值） |
+| admin_api | 40000 | - | beaver-server-backend | 后台管理（自带 JWT 鉴权 / CORS，可选增值） |
 
 ## 项目结构
 
@@ -166,7 +166,7 @@ go run main.go -db
 | | beaver-sdk | [GitHub](https://github.com/beaver-im/beaver-sdk) | JS SDK & OpenClaw 插件 |
 | | beaver-docs | [GitHub](https://github.com/beaver-im/beaver-docs) | 官方文档站点 |
 | 可选服务端增值包 | beaver-server-ai | [GitHub](https://github.com/beaver-im/beaver-server-ai) | AI Agent 服务（Python，可选） |
-| (`beaver-server-package`) | beaver-server-backend | [GitHub](https://github.com/beaver-im/beaver-server-backend) | 后台管理接口 `backend_admin`（可选） |
+| (`beaver-server-package`) | beaver-server-backend | [GitHub](https://github.com/beaver-im/beaver-server-backend) | 后台管理接口 `admin_api`（可选） |
 | | beaver-server-call | [GitHub](https://github.com/beaver-im/beaver-server-call) | 音视频通话（LiveKit，可选） |
 | | beaver-server-observability | [GitHub](https://github.com/beaver-im/beaver-server-observability) | 日志采集与可观测性（可选） |
 | | beaver-server-online | [GitHub](https://github.com/beaver-im/beaver-server-online) | 在线文档 `office_api`（可选） |

@@ -28,7 +28,7 @@
 | social | 22100 | - | beaver-social | 圈子 + 动态（单进程单库 beaver_social） |
 | agent | 22300 | - | beaver-server-ai | AI / 数字伙伴（Python，agent_api） |
 | office | 22400 | - | beaver-server-online | 在线文档（HTTP + Yjs WS，原 doc_rpc 已取消） |
-| backend_admin | 40000 | - | beaver-server-backend | 后台管理（自带 JWT 鉴权 / CORS） |
+| admin_api | 40000 | - | beaver-server-backend | 后台管理（自带 JWT 鉴权 / CORS） |
 
 ## 已废弃端口（不要再引用）
 
