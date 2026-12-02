@@ -1,6 +1,6 @@
 services:
   notification_rpc:
-    image: wsrh8888/notification_rpc:3.0.5
+    image: ghcr.io/beaver-im/notification_rpc:3.0.5
     container_name: notification_rpc
     network_mode: "host"
     volumes:
@@ -10,7 +10,7 @@ services:
     pull_policy: always
 
   notification:
-    image: wsrh8888/notification_api:3.0.5
+    image: ghcr.io/beaver-im/notification_api:3.0.5
     container_name: notification_api
     network_mode: "host"
     volumes:

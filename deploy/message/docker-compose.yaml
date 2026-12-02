@@ -1,6 +1,6 @@
 services:
   message_rpc:
-    image: wsrh8888/message_rpc:3.0.5
+    image: ghcr.io/beaver-im/message_rpc:3.0.5
     container_name: message_rpc
     network_mode: "host"
     volumes:
@@ -10,7 +10,7 @@ services:
     pull_policy: always
 
   message:
-    image: wsrh8888/message_api:3.0.5
+    image: ghcr.io/beaver-im/message_api:3.0.5
     container_name: message_api
     network_mode: "host"
     volumes:

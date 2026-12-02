@@ -1,6 +1,6 @@
 services:
   platform_rpc:
-    image: wsrh8888/platform_rpc:3.0.5
+    image: ghcr.io/beaver-im/platform_rpc:3.0.5
     container_name: platform_rpc
     network_mode: "host"
     volumes:
@@ -10,7 +10,7 @@ services:
     pull_policy: always
 
   platform:
-    image: wsrh8888/platform_api:3.0.5
+    image: ghcr.io/beaver-im/platform_api:3.0.5
     container_name: platform_api
     network_mode: "host"
     volumes:

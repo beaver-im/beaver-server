@@ -1,6 +1,6 @@
 services:
   asset_rpc:
-    image: wsrh8888/asset_rpc:3.0.5
+    image: ghcr.io/beaver-im/asset_rpc:3.0.5
     container_name: asset_rpc
     network_mode: "host"
     volumes:
@@ -10,7 +10,7 @@ services:
     pull_policy: always
 
   asset:
-    image: wsrh8888/asset_api:3.0.5
+    image: ghcr.io/beaver-im/asset_api:3.0.5
     container_name: asset_api
     network_mode: "host"
     volumes:
