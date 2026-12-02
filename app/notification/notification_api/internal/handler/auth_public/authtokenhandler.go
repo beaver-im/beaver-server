@@ -22,7 +22,7 @@
 package handler
 
 import (
-	"beaver/app/notification/notification_api/internal/logic/auth_public"
+	logic "beaver/app/notification/notification_api/internal/logic/auth_public"
 	"beaver/app/notification/notification_api/internal/svc"
 	"beaver/app/notification/notification_api/internal/types"
 	"beaver/common/response"

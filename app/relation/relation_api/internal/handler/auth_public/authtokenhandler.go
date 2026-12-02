@@ -22,7 +22,7 @@
 package handler
 
 import (
-	"beaver/app/relation/relation_api/internal/logic/auth_public"
+	logic "beaver/app/relation/relation_api/internal/logic/auth_public"
 	"beaver/app/relation/relation_api/internal/svc"
 	"beaver/app/relation/relation_api/internal/types"
 	"beaver/common/response"

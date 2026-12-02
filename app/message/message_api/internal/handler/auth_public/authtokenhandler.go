@@ -22,7 +22,7 @@
 package handler
 
 import (
-	"beaver/app/message/message_api/internal/logic/auth_public"
+	logic "beaver/app/message/message_api/internal/logic/auth_public"
 	"beaver/app/message/message_api/internal/svc"
 	"beaver/app/message/message_api/internal/types"
 	"beaver/common/response"

@@ -22,11 +22,12 @@
 package handler
 
 import (
-	"beaver/app/asset/asset_api/internal/logic/auth_public"
+	"net/http"
+
+	logic "beaver/app/asset/asset_api/internal/logic/auth_public"
 	"beaver/app/asset/asset_api/internal/svc"
 	"beaver/app/asset/asset_api/internal/types"
 	"beaver/common/response"
-	"net/http"
 
 	"github.com/zeromicro/go-zero/rest/httpx"
 )
