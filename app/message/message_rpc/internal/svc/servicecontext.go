@@ -22,7 +22,6 @@
 package svc
 
 import (
-	aicli "beaver/remote/ai"
 	pushcli "beaver/remote/push"
 
 	"beaver/app/message/message_rpc/internal/config"
@@ -110,10 +109,9 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	platformRpc := platform.NewPlatform(zrpc.MustNewClient(c.PlatformRpc, rpcOpt))
 
 	// 装配各跨仓对端的 S2S 出站客户端（域名与凭据来自本服务 yaml）：
-	// open=beaver-open 独立仓，ai=beaver-ai 独立仓，agent=beaver-ai(py，S2S Bearer 换票)。
+	// open=beaver-open；agent=beaver-ai（py）。
 	commonconfig.Load(c.RemoteProxy)
 	opencli.Init("message", c.RemoteProxy.Open.ClientSecret)
-	aicli.Init("message", c.RemoteProxy.Agent.ClientSecret)
 	agentcli.Init("message", c.RemoteProxy.Agent.ClientSecret)
 	pushcli.Init("message", c.RemoteProxy.Push.ClientSecret)
 

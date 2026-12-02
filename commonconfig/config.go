@@ -55,7 +55,6 @@ type RemoteProxy struct {
 // 各对端服务域名，由 Load 从服务自己的 yaml 灌入。
 var (
 	BeaverUrl string
-	AiUrl     string
 	OpenUrl   string
 	SocialUrl string
 	DocUrl    string
@@ -66,7 +65,6 @@ var (
 // Load 由各服务 NewServiceContext 在装配依赖前调一次。
 func Load(p RemoteProxy) {
 	BeaverUrl = p.Gateway.BaseURL
-	AiUrl = p.Agent.BaseURL
 	OpenUrl = p.Open.BaseURL
 	SocialUrl = p.Social.BaseURL
 	DocUrl = p.Doc.BaseURL

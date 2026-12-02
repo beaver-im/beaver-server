@@ -19,18 +19,17 @@
  * beaver-server-header-v1
  */
 
-package ai
+package agent
 
 import (
 	"context"
 	"net/http"
 
 	"beaver/commonconfig"
-	aitype "beaver/types/remote/ai"
+	agenttype "beaver/types/remote/agent"
 )
 
-// GetAgent 取 Agent 编排配置（config + config_detail；渠道无关的唯一真相源）。
-// 走对方默认鉴权端点，不经网关。
-func GetAgentApi(ctx context.Context, header http.Header, body *aitype.GetAgentReq) (*aitype.GetAgentRes, error) {
-	return Post[aitype.GetAgentRes](ctx, commonconfig.AiUrl+"/beaver-ai/api/ai/aiconfig/v1/get_agent", header, body)
+// GetAgentApi 取 Agent 编排配置（config + config_detail；渠道无关的唯一真相源）。
+func GetAgentApi(ctx context.Context, header http.Header, body *agenttype.GetAgentReq) (*agenttype.GetAgentRes, error) {
+	return Post[agenttype.GetAgentRes](ctx, commonconfig.AgentUrl+"/beaver-ai/api/ai/aiconfig/v1/get_agent", header, body)
 }
