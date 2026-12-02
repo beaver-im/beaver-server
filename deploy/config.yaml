@@ -120,7 +120,7 @@ rules:
   # 用户只改本段 new；./config.sh 会：①刷各业务 Assertion.JWKS/KeyID ②写出 dist/gateway/ 三件套。
   # 私钥 PEM 用 \n 写成一行；JWKS 全站同值（同一把公钥）。
   assertion:
-    - name: 网关断言 KeyID（gateway.yaml Assertion.KeyID；只改 KeyID 行，避免误伤 JWKS）
+    - name: 网关断言 KeyID（gateway_api.yaml Assertion.KeyID；只改 KeyID 行，避免误伤 JWKS）
       key: ASSERTION_KID
       old: "KeyID: gateway-2026-11"
       new: "KeyID: REPLACE_ME_ASSERTION_KID"

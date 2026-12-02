@@ -5,6 +5,6 @@ services:
     network_mode: "host"
     volumes:
       - /etc/localtime:/etc/localtime:ro
-      - ./push.yaml:/etc/config.yaml:ro
+      - ./push_api.yaml:/etc/config.yaml:ro
     restart: "no"
     pull_policy: always

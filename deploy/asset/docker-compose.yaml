@@ -16,6 +16,8 @@ services:
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ./asset_api.yaml:/etc/config.yaml:ro
+      # 本地上传文件持久化：宿主机 static/ -> 容器 /static（对应 asset_api.yaml 的 Local.UploadDir）
+      - ../../static:/static
     restart: "no"
     pull_policy: always
     depends_on:

@@ -6,6 +6,6 @@ services:
     network_mode: "host"
     volumes:
       - /etc/localtime:/etc/localtime:ro
-      - ./ws.yaml:/etc/config.yaml:ro
+      - ./ws_api.yaml:/etc/config.yaml:ro
     restart: "no"
     pull_policy: always 
