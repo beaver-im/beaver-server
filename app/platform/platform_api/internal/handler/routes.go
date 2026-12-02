@@ -26,6 +26,7 @@ import (
 	"net/http"
 
 	admin "beaver/app/platform/platform_api/internal/handler/admin"
+	auth_public "beaver/app/platform/platform_api/internal/handler/auth_public"
 	feedback "beaver/app/platform/platform_api/internal/handler/feedback"
 	instance_public "beaver/app/platform/platform_api/internal/handler/instance_public"
 	org "beaver/app/platform/platform_api/internal/handler/org"
@@ -181,6 +182,17 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 			}...,
 		),
+	)
+
+	server.AddRoutes(
+		[]rest.Route{
+			{
+				// 机器票签发（client_credentials）
+				Method:  http.MethodPost,
+				Path:    "/beaver/api/platform/auth_public/v1/issue",
+				Handler: auth_public.AuthTokenHandler(serverCtx),
+			},
+		},
 	)
 
 	server.AddRoutes(

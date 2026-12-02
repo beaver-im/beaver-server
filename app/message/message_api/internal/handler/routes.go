@@ -25,6 +25,7 @@ package handler
 import (
 	"net/http"
 
+	auth_public "beaver/app/message/message_api/internal/handler/auth_public"
 	chat "beaver/app/message/message_api/internal/handler/chat"
 	"beaver/app/message/message_api/internal/svc"
 
@@ -32,6 +33,17 @@ import (
 )
 
 func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
+	server.AddRoutes(
+		[]rest.Route{
+			{
+				// 机器票签发（client_credentials）
+				Method:  http.MethodPost,
+				Path:    "/beaver/api/message/auth_public/v1/issue",
+				Handler: auth_public.AuthTokenHandler(serverCtx),
+			},
+		},
+	)
+
 	server.AddRoutes(
 		rest.WithMiddlewares(
 			[]rest.Middleware{serverCtx.JwtS2s},

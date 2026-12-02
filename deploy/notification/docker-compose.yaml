@@ -9,7 +9,7 @@ services:
     restart: "no"
     pull_policy: always
 
-  notification_api:
+  notification:
     image: wsrh8888/notification_api:3.0.5
     container_name: notification_api
     network_mode: "host"

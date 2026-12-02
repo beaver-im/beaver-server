@@ -29,6 +29,18 @@ type AudioFileMsg struct {
 	Size     int64  `json:"size,optional"`     //文件大小（字节，可选）
 }
 
+type AuthTokenReq struct {
+	GrantType    string `json:"grantType,optional"`
+	ClientID     string `json:"clientId"`
+	ClientSecret string `json:"clientSecret"`
+}
+
+type AuthTokenRes struct {
+	AccessToken string `json:"accessToken"`
+	TokenType   string `json:"tokenType"`
+	ExpiresIn   int64  `json:"expiresIn"`
+}
+
 type CallMsg struct {
 	RoomID   string `json:"roomId"`            // 房间ID
 	CallType int    `json:"callType"`          // 通话类型: 1-私聊, 2-群聊

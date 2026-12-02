@@ -9,7 +9,7 @@ services:
     restart: "no"
     pull_policy: always
 
-  relation_api:
+  relation:
     image: wsrh8888/relation_api:3.0.5
     container_name: relation_api
     network_mode: "host"

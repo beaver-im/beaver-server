@@ -51,7 +51,7 @@ func main() {
 
 	// 添加请求日志中间件
 
-	etcd.DeliveryAddress(c.Etcd, c.Name+"_api", fmt.Sprintf("%s:%d", c.Host, c.Port))
+	etcd.DeliveryAddress(c.Etcd, c.Name, fmt.Sprintf("%s:%d", c.Host, c.Port))
 
 	fmt.Printf("Starting server at %s:%d...\n", c.Host, c.Port)
 	server.Start()

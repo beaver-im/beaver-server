@@ -1,6 +1,6 @@
 
 services:
-  gateway_api:
+  gateway:
     image: wsrh8888/gateway_api:3.0.5
     container_name: gateway_api
     network_mode: "host"

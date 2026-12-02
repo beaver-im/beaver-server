@@ -25,6 +25,7 @@ package handler
 import (
 	"net/http"
 
+	auth_public "beaver/app/asset/asset_api/internal/handler/auth_public"
 	emoji "beaver/app/asset/asset_api/internal/handler/emoji"
 	file "beaver/app/asset/asset_api/internal/handler/file"
 	file_public "beaver/app/asset/asset_api/internal/handler/file_public"
@@ -34,6 +35,17 @@ import (
 )
 
 func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
+	server.AddRoutes(
+		[]rest.Route{
+			{
+				// 机器票签发（client_credentials）
+				Method:  http.MethodPost,
+				Path:    "/beaver/api/asset/auth_public/v1/issue",
+				Handler: auth_public.AuthTokenHandler(serverCtx),
+			},
+		},
+	)
+
 	server.AddRoutes(
 		rest.WithMiddlewares(
 			[]rest.Middleware{serverCtx.JwtS2s},

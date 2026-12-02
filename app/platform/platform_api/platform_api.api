@@ -4,5 +4,6 @@ import "api/workbench.api"
 import "api/org.api"
 import "api/instance_public.api"
 import "api/admin.api"
+import "api/auth_public.api"
 
 // goctl api go -api platform_api.api -dir . --home ../../../template

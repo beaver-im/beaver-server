@@ -25,6 +25,7 @@ package handler
 import (
 	"net/http"
 
+	auth_public "beaver/app/notification/notification_api/internal/handler/auth_public"
 	event "beaver/app/notification/notification_api/internal/handler/event"
 	inbox "beaver/app/notification/notification_api/internal/handler/inbox"
 	push "beaver/app/notification/notification_api/internal/handler/push"
@@ -35,6 +36,17 @@ import (
 )
 
 func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
+	server.AddRoutes(
+		[]rest.Route{
+			{
+				// 机器票签发（client_credentials）
+				Method:  http.MethodPost,
+				Path:    "/beaver/api/notification/auth_public/v1/issue",
+				Handler: auth_public.AuthTokenHandler(serverCtx),
+			},
+		},
+	)
+
 	server.AddRoutes(
 		rest.WithMiddlewares(
 			[]rest.Middleware{serverCtx.JwtS2s},

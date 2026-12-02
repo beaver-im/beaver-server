@@ -38,6 +38,18 @@ type AddEmojiReq struct {
 type AddEmojiRes struct {
 }
 
+type AuthTokenReq struct {
+	GrantType    string `json:"grantType,optional"`
+	ClientID     string `json:"clientId"`
+	ClientSecret string `json:"clientSecret"`
+}
+
+type AuthTokenRes struct {
+	AccessToken string `json:"accessToken"`
+	TokenType   string `json:"tokenType"`
+	ExpiresIn   int64  `json:"expiresIn"`
+}
+
 type BatchDeleteFilesReq struct {
 	IDs []uint64 `json:"ids,optional"`
 }

@@ -9,7 +9,7 @@ services:
     restart: "no"
     pull_policy: always
 
-  asset_api:
+  asset:
     image: wsrh8888/asset_api:3.0.5
     container_name: asset_api
     network_mode: "host"

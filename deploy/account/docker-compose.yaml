@@ -9,7 +9,7 @@ services:
     restart: "no"
     pull_policy: always
 
-  account_api:
+  account:
     image: wsrh8888/account_api:3.0.5
     container_name: account_api
     network_mode: "host"

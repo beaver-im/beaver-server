@@ -144,137 +144,137 @@ rules:
     core:
       - name: core 东西向 S2S.Secret（本仓业务面入站验票）
         key: CORE
-        old: "beaver-s2s-account_api-b0db00321ca84fc783a2ba81505e82b1"
+        old: "beaver-s2s-account-b0db00321ca84fc783a2ba81505e82b1"
         new: "REPLACE_ME_CORE"
       - name: core 签发给 backend（backend 访问 core）
         key: CORE_BACKEND
-        old: "beaver-s2s-account_api-admin_api-4014803bd8424192ba406a7b2e2fa84b"
+        old: "beaver-s2s-account-admin-4014803bd8424192ba406a7b2e2fa84b"
         new: "REPLACE_ME_CORE_BACKEND"
       - name: core 签发给 open（open 访问 core）
         key: CORE_OPEN
-        old: "beaver-s2s-account_api-open_api-d20742355d8840ba925d26e055246d96"
+        old: "beaver-s2s-account-open-d20742355d8840ba925d26e055246d96"
         new: "REPLACE_ME_CORE_OPEN"
       - name: core 签发给 social（social 访问 core）
         key: CORE_SOCIAL
-        old: "beaver-s2s-account_api-social_api-f76f5e27e9fc4846979416fa7da3c5a9"
+        old: "beaver-s2s-account-social-f76f5e27e9fc4846979416fa7da3c5a9"
         new: "REPLACE_ME_CORE_SOCIAL"
       - name: core 签发给 call（call 访问 core）
         key: CORE_CALL
-        old: "beaver-s2s-account_api-call_api-ff365be3367a4029b2345ef8dad54ee1"
+        old: "beaver-s2s-account-call-ff365be3367a4029b2345ef8dad54ee1"
         new: "REPLACE_ME_CORE_CALL"
       - name: core 签发给 agent（AI agent 访问 core）
         key: CORE_AGENT
-        old: "beaver-s2s-account_api-agent_api-931a68bae0ea4eeeba4059dbda5b359b"
+        old: "beaver-s2s-account-agent-931a68bae0ea4eeeba4059dbda5b359b"
         new: "REPLACE_ME_CORE_AGENT"
-      # push 签发：S2S.Clients 按调用方 {Name}_api，每服务一把（api/rpc 共用）
+      # push 签发：S2S.Clients 按调用方 {Name}，每服务一把（api/rpc 共用）
       - name: push 签发给 account（account 访问 push）
         key: PUSH_ACCOUNT
-        old: "beaver-s2s-push_api-account_api-95079e2b6e526c5f8286edd787be4681"
+        old: "beaver-s2s-push-account-95079e2b6e526c5f8286edd787be4681"
         new: "REPLACE_ME_PUSH_ACCOUNT"
       - name: push 签发给 asset（asset 访问 push）
         key: PUSH_ASSET
-        old: "beaver-s2s-push_api-asset_api-f296a87e54ef131369e9d7a2da9a3bfc"
+        old: "beaver-s2s-push-asset-f296a87e54ef131369e9d7a2da9a3bfc"
         new: "REPLACE_ME_PUSH_ASSET"
       - name: push 签发给 message（message 访问 push）
         key: PUSH_MESSAGE
-        old: "beaver-s2s-push_api-message_api-c9de861f26fb9c24c129d413f353b1e0"
+        old: "beaver-s2s-push-message-c9de861f26fb9c24c129d413f353b1e0"
         new: "REPLACE_ME_PUSH_MESSAGE"
       - name: push 签发给 notification（notification 访问 push）
         key: PUSH_NOTIFICATION
-        old: "beaver-s2s-push_api-notification_api-aee82d3318d2da0987e846746adfa0b3"
+        old: "beaver-s2s-push-notification-aee82d3318d2da0987e846746adfa0b3"
         new: "REPLACE_ME_PUSH_NOTIFICATION"
       - name: push 签发给 relation（relation 访问 push）
         key: PUSH_RELATION
-        old: "beaver-s2s-push_api-relation_api-460e79851f3441d2c7f0b6e298a99aa4"
+        old: "beaver-s2s-push-relation-460e79851f3441d2c7f0b6e298a99aa4"
         new: "REPLACE_ME_PUSH_RELATION"
       - name: push 签发给 ws（ws 访问 push）
         key: PUSH_WS
-        old: "beaver-s2s-push_api-ws_api-e3d2104f2473ca03000c47462b52d2c0"
+        old: "beaver-s2s-push-ws-e3d2104f2473ca03000c47462b52d2c0"
         new: "REPLACE_ME_PUSH_WS"
 
     # open 团队签发
     open:
       - name: open 共用验票密钥（open S2S.Secret + 东西向入站）
         key: OPEN
-        old: "beaver-s2s-open_api-a1c9e7d3405b4f268e5a1d7c9b3f6402"
+        old: "beaver-s2s-open-a1c9e7d3405b4f268e5a1d7c9b3f6402"
         new: "REPLACE_ME_OPEN"
       - name: open 签发给 server（本仓访问 open）
         key: OPEN_SERVER
-        old: "beaver-s2s-open_api-account_api-256bf11a40d14dfda744da14969a5a1a"
+        old: "beaver-s2s-open-account-256bf11a40d14dfda744da14969a5a1a"
         new: "REPLACE_ME_OPEN_SERVER"
       - name: open 签发给 backend（backend 访问 open）
         key: OPEN_BACKEND
-        old: "beaver-s2s-open_api-admin_api-5e8b2a1f7c9d4e63a0b5f2d8c7e91364"
+        old: "beaver-s2s-open-admin-5e8b2a1f7c9d4e63a0b5f2d8c7e91364"
         new: "REPLACE_ME_OPEN_BACKEND"
 
     # social 团队签发
     social:
       - name: social 共用验票密钥（social S2S.Secret + 东西向入站）
         key: SOCIAL
-        old: "beaver-s2s-social_api-73d1e5b9a2c846f0b3e7d9a1c5f28064"
+        old: "beaver-s2s-social-73d1e5b9a2c846f0b3e7d9a1c5f28064"
         new: "REPLACE_ME_SOCIAL"
       - name: social 签发给 server（本仓访问 social）
         key: SOCIAL_SERVER
-        old: "beaver-s2s-social_api-datasync_api-d336db23e7bc49b5a89f4c587384cd16"
+        old: "beaver-s2s-social-datasync-d336db23e7bc49b5a89f4c587384cd16"
         new: "REPLACE_ME_SOCIAL_SERVER"
       - name: social 签发给 backend（backend 访问 social）
         key: SOCIAL_BACKEND
-        old: "beaver-s2s-social_api-admin_api-2f6a9c3d8e1b4705a9c2e7d3f6b85140"
+        old: "beaver-s2s-social-admin-2f6a9c3d8e1b4705a9c2e7d3f6b85140"
         new: "REPLACE_ME_SOCIAL_BACKEND"
 
     # doc 团队签发（beaver-server-online）
     doc:
       - name: doc 共用验票密钥（office S2S.Secret + 东西向入站）
         key: DOC
-        old: "beaver-s2s-office_api-8c4f1a6e2b9d5037a1e6f4c8d2b97053"
+        old: "beaver-s2s-office-8c4f1a6e2b9d5037a1e6f4c8d2b97053"
         new: "REPLACE_ME_DOC"
       - name: doc 签发给 server（本仓访问 doc）
         key: DOC_SERVER
-        old: "beaver-s2s-office_api-account_api-4a7e1c9d2f6b8053e1a9d7c4b2f68503"
+        old: "beaver-s2s-office-account-4a7e1c9d2f6b8053e1a9d7c4b2f68503"
         new: "REPLACE_ME_DOC_SERVER"
       - name: doc 签发给 backend（backend 访问 doc）
         key: DOC_BACKEND
-        old: "beaver-s2s-office_api-admin_api-6b3e8d1a4f7c2059b6e3a1d8c4f92057"
+        old: "beaver-s2s-office-admin-6b3e8d1a4f7c2059b6e3a1d8c4f92057"
         new: "REPLACE_ME_DOC_BACKEND"
       - name: doc 签发给 open（open 访问 doc）
         key: DOC_OPEN
-        old: "beaver-s2s-office_api-open_api-9d2c5f8a1e6b4073c5d9f2a8b1e60374"
+        old: "beaver-s2s-office-open-9d2c5f8a1e6b4073c5d9f2a8b1e60374"
         new: "REPLACE_ME_DOC_OPEN"
 
     # call 团队签发
     call:
       - name: call 共用验票密钥（call S2S.Secret + 东西向入站）
         key: CALL
-        old: "beaver-s2s-call_api-1e6b4d9a7c2f8053b6e1a9d4c7f28305"
+        old: "beaver-s2s-call-1e6b4d9a7c2f8053b6e1a9d4c7f28305"
         new: "REPLACE_ME_CALL"
       - name: call 签发给 server（本仓访问 call）
         key: CALL_SERVER
-        old: "beaver-s2s-call_api-account_api-7c3a9e1d4b6f2058a3e7c1d9f4b68502"
+        old: "beaver-s2s-call-account-7c3a9e1d4b6f2058a3e7c1d9f4b68502"
         new: "REPLACE_ME_CALL_SERVER"
 
     # ai 团队签发（beaver-server-ai）
     ai:
       - name: ai 共用验票密钥（agent_api secret + 东西向入站）
         key: AI
-        old: "beaver-s2s-agent_api-c5e8a1d4b7f20396a1c5e8d4b7f20369"
+        old: "beaver-s2s-agent-c5e8a1d4b7f20396a1c5e8d4b7f20369"
         new: "REPLACE_ME_AI"
       - name: ai 签发给 server（本仓访问 ai）
         key: AI_SERVER
-        old: "beaver-s2s-agent_api-message_api-4a19e36992084ffb826d7bb8d3f56717"
+        old: "beaver-s2s-agent-message-4a19e36992084ffb826d7bb8d3f56717"
         new: "REPLACE_ME_AI_SERVER"
       - name: ai 签发给 backend（backend 访问 ai）
         key: AI_BACKEND
-        old: "beaver-s2s-agent_api-admin_api-3d9f6a2c8b1e5074d3a9f6c2b8e17405"
+        old: "beaver-s2s-agent-admin-3d9f6a2c8b1e5074d3a9f6c2b8e17405"
         new: "REPLACE_ME_AI_BACKEND"
       - name: ai 签发给 open（open 访问 ai）
         key: AI_OPEN
-        old: "beaver-s2s-agent_api-open_api-5f2c8a1d9e6b4073c5f2a8d1e9b60374"
+        old: "beaver-s2s-agent-open-5f2c8a1d9e6b4073c5f2a8d1e9b60374"
         new: "REPLACE_ME_AI_OPEN"
 
     # admin 团队签发（beaver-server-backend）
     admin:
       - name: admin 共用验票密钥（backend S2S.Secret + 东西向入站）
         key: ADMIN
-        old: "beaver-s2s-admin_api-2a8e5c1d7f4b6039a2c8e5d1f7b40639"
+        old: "beaver-s2s-admin-2a8e5c1d7f4b6039a2c8e5d1f7b40639"
         new: "REPLACE_ME_ADMIN"
 

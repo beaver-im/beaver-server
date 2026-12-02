@@ -1,8 +1,8 @@
 # RemoteProxy 唯一出站注册表：push_api 地址与 S2S Token凭据在此登记。
 RemoteProxy:
-  Push:
+  push:
     BaseURL: http://127.0.0.1:20500
-    ClientSecret: beaver-s2s-push_api-message_api-c9de861f26fb9c24c129d413f353b1e0
+    ClientSecret: beaver-s2s-push-message-c9de861f26fb9c24c129d413f353b1e0
 Name: message
 Host: 0.0.0.0
 Port: 20300
@@ -48,5 +48,16 @@ Assertion:
   JWKS: |
     {"keys":[{"alg":"ES256","crv":"P-256","kid":"gateway-2026-11","kty":"EC","use":"sig","x":"46Jx5dTVRu4EQsot-rtD1lBS302SYrVJ7EJsHblRtig","y":"wEbsT3a7M4uWO7nZLxM4tHCx9-QN-MnZAOn1jyqC6Zw"}]}
 S2S:
-  Secret: beaver-s2s-account_api-b0db00321ca84fc783a2ba81505e82b1
+  Secret: beaver-s2s-account-b0db00321ca84fc783a2ba81505e82b1
+  Clients:
+    social:
+      ClientSecret: beaver-s2s-message-social-4e2d763350139691c3bec8eea8cdd614
+    call:
+      ClientSecret: beaver-s2s-message-call-cf0ed1343d03c36182c309a04f1265fc
+    open:
+      ClientSecret: beaver-s2s-message-open-05f1864626499e820364af1e0b0ee633
+    admin:
+      ClientSecret: beaver-s2s-message-admin-60feed8c39315a97f6316c3f2c2a4323
+    agent:
+      ClientSecret: beaver-s2s-message-agent-d50d29c42173d58f03900edb3fc6bc52
 

@@ -1,5 +1,5 @@
 services:
-  push_api:
+  push:
     image: wsrh8888/push_api:3.0.5
     container_name: push_api
     network_mode: "host"

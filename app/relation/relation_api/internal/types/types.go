@@ -45,6 +45,18 @@ type AddGroupMemberRes struct {
 	MemberVersion int64 `json:"memberVersion,optional"` // 群成员列表版本号
 }
 
+type AuthTokenReq struct {
+	GrantType    string `json:"grantType,optional"`
+	ClientID     string `json:"clientId"`
+	ClientSecret string `json:"clientSecret"`
+}
+
+type AuthTokenRes struct {
+	AccessToken string `json:"accessToken"`
+	TokenType   string `json:"tokenType"`
+	ExpiresIn   int64  `json:"expiresIn"`
+}
+
 type BlockListReq struct {
 	UserID string `header:"Beaver-User-Id"` // 当前用户ID（网关注入的可信身份头）
 	Page   int    `form:"page,optional"`    // 页码，可选，默认1

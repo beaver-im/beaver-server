@@ -53,7 +53,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	versionGen := versionPkg.NewVersionGenerator(client, mysqlDb)
 
 	commonconfig.Load(c.RemoteProxy)
-	pushcli.Init("notification_api", c.RemoteProxy.Push.ClientSecret)
+	pushcli.Init("notification", c.RemoteProxy.Push.ClientSecret)
 
 	return &ServiceContext{
 		Config:     c,

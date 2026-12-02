@@ -9,7 +9,7 @@ services:
     restart: "no"
     pull_policy: always
 
-  message_api:
+  message:
     image: wsrh8888/message_api:3.0.5
     container_name: message_api
     network_mode: "host"

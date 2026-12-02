@@ -1,4 +1,5 @@
 import "api/friend.api"
 import "api/group.api"
+import "api/auth_public.api"
 
 // goctl api go -api relation_api.api -dir . --home ../../../template

@@ -1,0 +1,25 @@
+syntax = "v1"
+
+// 机器票换票：client_credentials → 受众 core:api。group 以 _public 结尾放行，靠 client_secret 自身鉴权。
+
+type (
+	AuthTokenReq {
+		GrantType    string `json:"grantType,optional"`
+		ClientID     string `json:"clientId"`
+		ClientSecret string `json:"clientSecret"`
+	}
+	AuthTokenRes {
+		AccessToken string `json:"accessToken"`
+		TokenType   string `json:"tokenType"`
+		ExpiresIn   int64  `json:"expiresIn"`
+	}
+)
+
+@server (
+	group: auth_public
+)
+service relation {
+	@doc "机器票签发（client_credentials）"
+	@handler authToken
+	post /beaver/api/relation/auth_public/v1/issue (AuthTokenReq) returns (AuthTokenRes)
+}

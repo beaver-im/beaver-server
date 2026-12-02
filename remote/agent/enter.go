@@ -24,7 +24,7 @@
 // beaver-agent 与本仓是跨团队边界：禁止 etcd gRPC 直连（团队铁律），统一走对方
 // 默认鉴权端点 /beaver-ai/api/agent/chat/v1/*。鉴权与 beaver-ai 其它端点一致：
 // client_credentials 换票 + Bearer（s2s.clients 按 client_id 白名单，本仓登记为 beaver-server）。
-// 域名由 commonconfig.Load 从 yaml 的 RemoteProxy.Agent.BaseURL 灌入 commonconfig.AgentUrl。
+// 域名由 commonconfig.Load 从 yaml 的 RemoteProxy.agent.BaseURL 灌入 commonconfig.AgentUrl。
 // 业务侧直接调包函数 SendMessageApi(...) / ListConversationsApi(...)。
 package agent
 
@@ -36,7 +36,7 @@ import (
 // client 本包唯一的出站客户端，Init 时装配。
 var client *Client
 
-// Init 装配 beaver-ai 分配给本仓的 client_credentials（与 RemoteProxy.Ai 同凭据，
+// Init 装配 beaver-ai 分配给本仓的 client_credentials（与 RemoteProxy.agent 同凭据，
 // 都是 beaver-ai 同一个服务），换票协议在 token.go。只在该服务装配依赖时调用一次。
 func Init(clientID, clientSecret string) {
 	client = &Client{clientID: clientID, clientSecret: clientSecret}

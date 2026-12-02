@@ -1,6 +1,6 @@
 
 services:
-  datasync_api:
+  datasync:
     image: wsrh8888/datasync_api:3.0.5
     container_name: datasync_api
     network_mode: "host"

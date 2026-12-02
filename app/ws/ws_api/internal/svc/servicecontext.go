@@ -65,7 +65,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	})
 
 	commonconfig.Load(c.RemoteProxy)
-	pushcli.Init(c.Name+"_api", c.RemoteProxy.Push.ClientSecret)
+	pushcli.Init(c.Name, c.RemoteProxy.Push.ClientSecret)
 
 	return &ServiceContext{
 		DB:         mysqlDb,

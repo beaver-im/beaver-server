@@ -69,6 +69,18 @@ type ArchitectureItem struct {
 	UpdatedAt   string `json:"updatedAt,optional"`   // 更新时间
 }
 
+type AuthTokenReq struct {
+	GrantType    string `json:"grantType,optional"`
+	ClientID     string `json:"clientId"`
+	ClientSecret string `json:"clientSecret"`
+}
+
+type AuthTokenRes struct {
+	AccessToken string `json:"accessToken"`
+	TokenType   string `json:"tokenType"`
+	ExpiresIn   int64  `json:"expiresIn"`
+}
+
 type ContentReportItem struct {
 	ID             uint64   `json:"id,optional"`             // 举报ID
 	ReporterUserID string   `json:"reporterUserId,optional"` // 举报人ID
@@ -417,13 +429,6 @@ type SubmitFeedbackReq struct {
 }
 
 type SubmitFeedbackRes struct {
-}
-
-type TrackReq struct {
-	Logs []map[string]interface{} `json:"logs"`
-}
-
-type TrackRes struct {
 }
 
 type UpdateArchitectureReq struct {
