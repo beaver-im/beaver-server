@@ -45,7 +45,21 @@ func NewCreateVersionLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Cre
 
 // CreateVersion 只做协议转换，业务规则全部留在 platform_rpc。
 func (l *CreateVersionLogic) CreateVersion(req *types.CreateVersionReq) (resp *types.CreateVersionRes, err error) {
-	rpcReq := &platformcli.CreateVersionReq{ArchitectureId: req.ArchitectureID, Version: req.Version, FileUrl: req.FileUrl, Description: req.Description, ReleaseNotes: req.ReleaseNotes}
+	var pkg *platformcli.InstallPackage
+	if req.Package != nil {
+		pkg = &platformcli.InstallPackage{BlockMapUrl: req.Package.BlockMapUrl}
+	}
+	rpcReq := &platformcli.CreateVersionReq{
+		ArchitectureId: req.ArchitectureID,
+		Version:        req.Version,
+		FileUrl:        req.FileUrl,
+		Description:    req.Description,
+		ReleaseNotes:   req.ReleaseNotes,
+		InstallMethod:  req.InstallMethod,
+		Size:           req.Size,
+		Sha512:         req.Sha512,
+		Package:        pkg,
+	}
 	rpcRes, err := l.svcCtx.PlatformRpc.CreateVersion(l.ctx, rpcReq)
 	if err != nil {
 		return nil, err

@@ -68,6 +68,10 @@ func (l *ListVersionsLogic) ListVersions(in *platform_rpc.ListVersionsReq) (*pla
 
 	items := make([]*platform_rpc.VersionItem, 0, len(list))
 	for _, ver := range list {
+		var pkg *platform_rpc.InstallPackage
+		if ver.Package != nil {
+			pkg = &platform_rpc.InstallPackage{BlockMapUrl: ver.Package.BlockMapUrl}
+		}
 		items = append(items, &platform_rpc.VersionItem{
 			VersionId:      uint64(ver.ID),
 			ArchitectureId: uint64(ver.ArchitectureID),
@@ -77,6 +81,10 @@ func (l *ListVersionsLogic) ListVersions(in *platform_rpc.ListVersionsReq) (*pla
 			ReleaseNotes:   ver.ReleaseNotes,
 			CreatedAt:      ver.CreatedAt.String(),
 			UpdatedAt:      ver.UpdatedAt.String(),
+			InstallMethod:  string(ver.InstallMethod),
+			Size:           ver.Size,
+			Sha512:         ver.Sha512,
+			Package:        pkg,
 		})
 	}
 

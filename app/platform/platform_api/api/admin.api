@@ -95,6 +95,10 @@ CreateVersionReq {
 		FileUrl        string `json:"fileUrl,optional"` // 安装包地址
 		Description    string `json:"description,optional"` // 描述
 		ReleaseNotes   string `json:"releaseNotes,optional"` // 发布说明
+		InstallMethod  string          `json:"installMethod,optional"` // 安装方式：self_hosted=自托管安装包，store=应用商店
+		Size           int64           `json:"size,optional"` // 安装包字节数，任何安装方式都填
+		Sha512         string          `json:"sha512,optional"` // 安装包SHA512（base64），仅自托管包填写
+		Package        *InstallPackage `json:"package,optional"` // 安装方式差异化配置（定义见 update_public.api），仅自托管包填写
 	}
 
 CreateVersionRes {
@@ -118,8 +122,12 @@ VersionItem {
 		FileUrl        string `json:"fileUrl,optional"` // 安装包地址
 		Description    string `json:"description,optional"` // 描述
 		ReleaseNotes   string `json:"releaseNotes,optional"` // 发布说明
-		CreatedAt      string `json:"createdAt,optional"` // 创建时间
-		UpdatedAt      string `json:"updatedAt,optional"` // 更新时间
+		CreatedAt      string          `json:"createdAt,optional"` // 创建时间
+		UpdatedAt      string          `json:"updatedAt,optional"` // 更新时间
+		InstallMethod  string          `json:"installMethod,optional"` // 安装方式：self_hosted=自托管安装包，store=应用商店
+		Size           int64           `json:"size,optional"` // 安装包字节数，任何安装方式都填
+		Sha512         string          `json:"sha512,optional"` // 安装包SHA512（base64），仅自托管包填写
+		Package        *InstallPackage `json:"package,optional"` // 安装方式差异化配置（定义见 update_public.api），仅自托管包填写
 	}
 
 ListVersionsReq {

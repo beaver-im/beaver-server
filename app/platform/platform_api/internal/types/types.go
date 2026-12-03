@@ -116,11 +116,15 @@ type CreateArchitectureRes struct {
 }
 
 type CreateVersionReq struct {
-	ArchitectureID uint64 `json:"architectureId,optional"` // 架构ID
-	Version        string `json:"version,optional"`        // 版本号
-	FileUrl        string `json:"fileUrl,optional"`        // 安装包地址
-	Description    string `json:"description,optional"`    // 描述
-	ReleaseNotes   string `json:"releaseNotes,optional"`   // 发布说明
+	ArchitectureID uint64          `json:"architectureId,optional"` // 架构ID
+	Version        string          `json:"version,optional"`        // 版本号
+	FileUrl        string          `json:"fileUrl,optional"`        // 安装包地址
+	Description    string          `json:"description,optional"`    // 描述
+	ReleaseNotes   string          `json:"releaseNotes,optional"`   // 发布说明
+	InstallMethod  string          `json:"installMethod,optional"`  // 安装方式：self_hosted=自托管安装包，store=应用商店
+	Size           int64           `json:"size,optional"`           // 安装包字节数，任何安装方式都填
+	Sha512         string          `json:"sha512,optional"`         // 安装包SHA512（base64），仅自托管包填写
+	Package        *InstallPackage `json:"package,optional"`        // 安装方式差异化配置（定义见 update_public.api），仅自托管包填写
 }
 
 type CreateVersionRes struct {
@@ -214,11 +218,6 @@ type GetFeedbackRes struct {
 	Feedback *FeedbackItem `json:"feedback,optional"` // 反馈详情
 }
 
-type GetInstanceRes struct {
-	OrgID string `json:"orgId"` // string 组织 ID
-	Name  string `json:"name"`  // string 组织名
-}
-
 type GetLatestVersionReq struct {
 	DeviceID   string `header:"deviceId"`
 	AppID      string `json:"appId"`
@@ -228,15 +227,28 @@ type GetLatestVersionReq struct {
 }
 
 type GetLatestVersionRes struct {
-	HasUpdate      bool   `json:"hasUpdate"`
-	ForceUpdate    bool   `json:"forceUpdate"`
-	ArchitectureID uint   `json:"architectureId,omitempty"`
-	Version        string `json:"version,omitempty"`
-	FileUrl        string `json:"fileUrl,omitempty"`
-	Size           int64  `json:"size"`
-	MD5            string `json:"md5"`
-	Description    string `json:"description,omitempty"`
-	ReleaseNotes   string `json:"releaseNotes,omitempty"`
+	HasUpdate      bool            `json:"hasUpdate"`
+	ForceUpdate    bool            `json:"forceUpdate"`
+	ArchitectureID uint            `json:"architectureId,omitempty"`
+	Version        string          `json:"version,omitempty"`
+	FileUrl        string          `json:"fileUrl,omitempty"`
+	Size           int64           `json:"size"` // 安装包字节数
+	MD5            string          `json:"md5"`
+	Description    string          `json:"description,omitempty"`
+	ReleaseNotes   string          `json:"releaseNotes,omitempty"`
+	InstallMethod  string          `json:"installMethod,omitempty"`
+	Package        *InstallPackage `json:"package,omitempty"` // 安装方式差异化配置，商店包或缺失时为空
+}
+
+type GetLatestYmlReq struct {
+	DeviceID   string `header:"deviceId"`
+	Version    string `header:"version"`
+	AppID      string `path:"appId"`
+	PlatformID uint   `path:"platformId"`
+	ArchID     uint   `path:"archId"`
+}
+
+type GetLatestYmlRes struct {
 }
 
 type GetOrganizationReq struct {
@@ -264,6 +276,10 @@ type HandleFeedbackReq struct {
 }
 
 type HandleFeedbackRes struct {
+}
+
+type InstallPackage struct {
+	BlockMapUrl string `json:"blockMapUrl,optional"` // 仅自托管：electron-updater 差分更新块映射地址
 }
 
 type ListAppVersionsReq struct {
@@ -485,14 +501,18 @@ type UpsertReleasePolicyRes struct {
 }
 
 type VersionItem struct {
-	VersionID      uint64 `json:"versionId,optional"`      // 版本ID
-	ArchitectureID uint64 `json:"architectureId,optional"` // 架构ID
-	Version        string `json:"version,optional"`        // 版本号
-	FileUrl        string `json:"fileUrl,optional"`        // 安装包地址
-	Description    string `json:"description,optional"`    // 描述
-	ReleaseNotes   string `json:"releaseNotes,optional"`   // 发布说明
-	CreatedAt      string `json:"createdAt,optional"`      // 创建时间
-	UpdatedAt      string `json:"updatedAt,optional"`      // 更新时间
+	VersionID      uint64          `json:"versionId,optional"`      // 版本ID
+	ArchitectureID uint64          `json:"architectureId,optional"` // 架构ID
+	Version        string          `json:"version,optional"`        // 版本号
+	FileUrl        string          `json:"fileUrl,optional"`        // 安装包地址
+	Description    string          `json:"description,optional"`    // 描述
+	ReleaseNotes   string          `json:"releaseNotes,optional"`   // 发布说明
+	CreatedAt      string          `json:"createdAt,optional"`      // 创建时间
+	UpdatedAt      string          `json:"updatedAt,optional"`      // 更新时间
+	InstallMethod  string          `json:"installMethod,optional"`  // 安装方式：self_hosted=自托管安装包，store=应用商店
+	Size           int64           `json:"size,optional"`           // 安装包字节数，任何安装方式都填
+	Sha512         string          `json:"sha512,optional"`         // 安装包SHA512（base64），仅自托管包填写
+	Package        *InstallPackage `json:"package,optional"`        // 安装方式差异化配置（定义见 update_public.api），仅自托管包填写
 }
 
 type WorkbenchAppItem struct {

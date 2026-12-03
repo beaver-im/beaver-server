@@ -26,8 +26,6 @@ import (
 	admin "beaver/app/platform/platform_api/internal/handler/admin"
 	auth_public "beaver/app/platform/platform_api/internal/handler/auth_public"
 	feedback "beaver/app/platform/platform_api/internal/handler/feedback"
-	instance_public "beaver/app/platform/platform_api/internal/handler/instance_public"
-	org "beaver/app/platform/platform_api/internal/handler/org"
 	update_public "beaver/app/platform/platform_api/internal/handler/update_public"
 	workbench "beaver/app/platform/platform_api/internal/handler/workbench"
 	"beaver/app/platform/platform_api/internal/svc"
@@ -210,42 +208,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 	server.AddRoutes(
 		[]rest.Route{
 			{
-				// 查询当前组织
+				// electron-updater 动态 latest.yml；无更新返回 404
 				Method:  http.MethodGet,
-				Path:    "/beaver/api/platform/instance_public/v1/instance",
-				Handler: instance_public.GetInstanceHandler(serverCtx),
+				Path:    "/beaver/api/platform/update_public/v1/feed/:appId/:platformId/:archId/latest.yml",
+				Handler: update_public.GetLatestYmlHandler(serverCtx),
 			},
-		},
-	)
-
-	server.AddRoutes(
-		rest.WithMiddlewares(
-			[]rest.Middleware{serverCtx.JwtS2s},
-			[]rest.Route{
-				{
-					// 部门树，节点带直属成员人数
-					Method:  http.MethodGet,
-					Path:    "/beaver/api/platform/org/v1/department_tree",
-					Handler: org.DepartmentTreeHandler(serverCtx),
-				},
-				{
-					// 成员列表，可按部门过滤
-					Method:  http.MethodGet,
-					Path:    "/beaver/api/platform/org/v1/member_list",
-					Handler: org.ListMemberHandler(serverCtx),
-				},
-				{
-					// 查询当前组织
-					Method:  http.MethodGet,
-					Path:    "/beaver/api/platform/org/v1/organization",
-					Handler: org.GetOrganizationHandler(serverCtx),
-				},
-			}...,
-		),
-	)
-
-	server.AddRoutes(
-		[]rest.Route{
 			{
 				// 获取最新版本
 				Method:  http.MethodPost,

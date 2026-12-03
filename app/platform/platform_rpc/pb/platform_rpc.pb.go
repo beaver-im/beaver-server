@@ -765,6 +765,52 @@ func (x *ListArchitecturesRes) GetArchitectures() []*ArchitectureItem {
 	return nil
 }
 
+// InstallPackage 是「安装方式差异化配置」的载体，JSON 聚合成一列存储。
+// 包的大小与 SHA512 是所有安装方式共有的属性，直接放在 UpdateVersion / 请求上，不在这里重复。
+type InstallPackage struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	BlockMapUrl   string                 `protobuf:"bytes,1,opt,name=block_map_url,json=blockMapUrl,proto3" json:"block_map_url,omitempty"` // string 仅自托管：electron-updater 差分更新块映射地址
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InstallPackage) Reset() {
+	*x = InstallPackage{}
+	mi := &file_platform_rpc_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InstallPackage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InstallPackage) ProtoMessage() {}
+
+func (x *InstallPackage) ProtoReflect() protoreflect.Message {
+	mi := &file_platform_rpc_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InstallPackage.ProtoReflect.Descriptor instead.
+func (*InstallPackage) Descriptor() ([]byte, []int) {
+	return file_platform_rpc_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *InstallPackage) GetBlockMapUrl() string {
+	if x != nil {
+		return x.BlockMapUrl
+	}
+	return ""
+}
+
 type VersionItem struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	VersionId      uint64                 `protobuf:"varint,1,opt,name=version_id,json=versionId,proto3" json:"version_id,omitempty"`                // uint64 版本 ID
@@ -775,13 +821,17 @@ type VersionItem struct {
 	ReleaseNotes   string                 `protobuf:"bytes,6,opt,name=release_notes,json=releaseNotes,proto3" json:"release_notes,omitempty"`        // string 更新日志
 	CreatedAt      string                 `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`                 // string 创建时间
 	UpdatedAt      string                 `protobuf:"bytes,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`                 // string 更新时间
+	InstallMethod  string                 `protobuf:"bytes,9,opt,name=install_method,json=installMethod,proto3" json:"install_method,omitempty"`     // string 安装方式：self_hosted=自托管安装包，store=应用商店
+	Size           int64                  `protobuf:"varint,10,opt,name=size,proto3" json:"size,omitempty"`                                          // int64 安装包字节数
+	Sha512         string                 `protobuf:"bytes,11,opt,name=sha512,proto3" json:"sha512,omitempty"`                                       // string 安装包 SHA512（base64），仅自托管包填写
+	Package        *InstallPackage        `protobuf:"bytes,12,opt,name=package,proto3" json:"package,omitempty"`                                     // object 安装方式差异化配置
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
 
 func (x *VersionItem) Reset() {
 	*x = VersionItem{}
-	mi := &file_platform_rpc_proto_msgTypes[12]
+	mi := &file_platform_rpc_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -793,7 +843,7 @@ func (x *VersionItem) String() string {
 func (*VersionItem) ProtoMessage() {}
 
 func (x *VersionItem) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[12]
+	mi := &file_platform_rpc_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -806,7 +856,7 @@ func (x *VersionItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VersionItem.ProtoReflect.Descriptor instead.
 func (*VersionItem) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{12}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *VersionItem) GetVersionId() uint64 {
@@ -865,6 +915,34 @@ func (x *VersionItem) GetUpdatedAt() string {
 	return ""
 }
 
+func (x *VersionItem) GetInstallMethod() string {
+	if x != nil {
+		return x.InstallMethod
+	}
+	return ""
+}
+
+func (x *VersionItem) GetSize() int64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+func (x *VersionItem) GetSha512() string {
+	if x != nil {
+		return x.Sha512
+	}
+	return ""
+}
+
+func (x *VersionItem) GetPackage() *InstallPackage {
+	if x != nil {
+		return x.Package
+	}
+	return nil
+}
+
 type CreateVersionReq struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	ArchitectureId uint64                 `protobuf:"varint,1,opt,name=architecture_id,json=architectureId,proto3" json:"architecture_id,omitempty"` // uint64 架构 ID
@@ -872,13 +950,17 @@ type CreateVersionReq struct {
 	FileUrl        string                 `protobuf:"bytes,3,opt,name=file_url,json=fileUrl,proto3" json:"file_url,omitempty"`                       // string 安装包完整 URL
 	Description    string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`                              // string 版本描述
 	ReleaseNotes   string                 `protobuf:"bytes,5,opt,name=release_notes,json=releaseNotes,proto3" json:"release_notes,omitempty"`        // string 更新日志
+	InstallMethod  string                 `protobuf:"bytes,6,opt,name=install_method,json=installMethod,proto3" json:"install_method,omitempty"`     // string 安装方式：self_hosted=自托管安装包，store=应用商店；空值按 self_hosted
+	Size           int64                  `protobuf:"varint,7,opt,name=size,proto3" json:"size,omitempty"`                                           // int64 安装包字节数，任何安装方式都填
+	Sha512         string                 `protobuf:"bytes,8,opt,name=sha512,proto3" json:"sha512,omitempty"`                                        // string 安装包 SHA512（base64），自托管包必填
+	Package        *InstallPackage        `protobuf:"bytes,9,opt,name=package,proto3" json:"package,omitempty"`                                      // object 安装方式差异化配置，自托管包填 blockMapUrl
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CreateVersionReq) Reset() {
 	*x = CreateVersionReq{}
-	mi := &file_platform_rpc_proto_msgTypes[13]
+	mi := &file_platform_rpc_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -890,7 +972,7 @@ func (x *CreateVersionReq) String() string {
 func (*CreateVersionReq) ProtoMessage() {}
 
 func (x *CreateVersionReq) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[13]
+	mi := &file_platform_rpc_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -903,7 +985,7 @@ func (x *CreateVersionReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateVersionReq.ProtoReflect.Descriptor instead.
 func (*CreateVersionReq) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{13}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *CreateVersionReq) GetArchitectureId() uint64 {
@@ -941,6 +1023,34 @@ func (x *CreateVersionReq) GetReleaseNotes() string {
 	return ""
 }
 
+func (x *CreateVersionReq) GetInstallMethod() string {
+	if x != nil {
+		return x.InstallMethod
+	}
+	return ""
+}
+
+func (x *CreateVersionReq) GetSize() int64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+func (x *CreateVersionReq) GetSha512() string {
+	if x != nil {
+		return x.Sha512
+	}
+	return ""
+}
+
+func (x *CreateVersionReq) GetPackage() *InstallPackage {
+	if x != nil {
+		return x.Package
+	}
+	return nil
+}
+
 type CreateVersionRes struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	VersionId     uint64                 `protobuf:"varint,1,opt,name=version_id,json=versionId,proto3" json:"version_id,omitempty"` // uint64 版本 ID
@@ -950,7 +1060,7 @@ type CreateVersionRes struct {
 
 func (x *CreateVersionRes) Reset() {
 	*x = CreateVersionRes{}
-	mi := &file_platform_rpc_proto_msgTypes[14]
+	mi := &file_platform_rpc_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -962,7 +1072,7 @@ func (x *CreateVersionRes) String() string {
 func (*CreateVersionRes) ProtoMessage() {}
 
 func (x *CreateVersionRes) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[14]
+	mi := &file_platform_rpc_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -975,7 +1085,7 @@ func (x *CreateVersionRes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateVersionRes.ProtoReflect.Descriptor instead.
 func (*CreateVersionRes) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{14}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *CreateVersionRes) GetVersionId() uint64 {
@@ -994,7 +1104,7 @@ type DeleteVersionReq struct {
 
 func (x *DeleteVersionReq) Reset() {
 	*x = DeleteVersionReq{}
-	mi := &file_platform_rpc_proto_msgTypes[15]
+	mi := &file_platform_rpc_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1006,7 +1116,7 @@ func (x *DeleteVersionReq) String() string {
 func (*DeleteVersionReq) ProtoMessage() {}
 
 func (x *DeleteVersionReq) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[15]
+	mi := &file_platform_rpc_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1019,7 +1129,7 @@ func (x *DeleteVersionReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteVersionReq.ProtoReflect.Descriptor instead.
 func (*DeleteVersionReq) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{15}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *DeleteVersionReq) GetVersionId() uint64 {
@@ -1037,7 +1147,7 @@ type DeleteVersionRes struct {
 
 func (x *DeleteVersionRes) Reset() {
 	*x = DeleteVersionRes{}
-	mi := &file_platform_rpc_proto_msgTypes[16]
+	mi := &file_platform_rpc_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1049,7 +1159,7 @@ func (x *DeleteVersionRes) String() string {
 func (*DeleteVersionRes) ProtoMessage() {}
 
 func (x *DeleteVersionRes) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[16]
+	mi := &file_platform_rpc_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1062,7 +1172,7 @@ func (x *DeleteVersionRes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteVersionRes.ProtoReflect.Descriptor instead.
 func (*DeleteVersionRes) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{16}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{17}
 }
 
 type ListVersionsReq struct {
@@ -1076,7 +1186,7 @@ type ListVersionsReq struct {
 
 func (x *ListVersionsReq) Reset() {
 	*x = ListVersionsReq{}
-	mi := &file_platform_rpc_proto_msgTypes[17]
+	mi := &file_platform_rpc_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1088,7 +1198,7 @@ func (x *ListVersionsReq) String() string {
 func (*ListVersionsReq) ProtoMessage() {}
 
 func (x *ListVersionsReq) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[17]
+	mi := &file_platform_rpc_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1101,7 +1211,7 @@ func (x *ListVersionsReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListVersionsReq.ProtoReflect.Descriptor instead.
 func (*ListVersionsReq) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{17}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ListVersionsReq) GetArchitectureId() uint64 {
@@ -1135,7 +1245,7 @@ type ListVersionsRes struct {
 
 func (x *ListVersionsRes) Reset() {
 	*x = ListVersionsRes{}
-	mi := &file_platform_rpc_proto_msgTypes[18]
+	mi := &file_platform_rpc_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1147,7 +1257,7 @@ func (x *ListVersionsRes) String() string {
 func (*ListVersionsRes) ProtoMessage() {}
 
 func (x *ListVersionsRes) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[18]
+	mi := &file_platform_rpc_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1160,7 +1270,7 @@ func (x *ListVersionsRes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListVersionsRes.ProtoReflect.Descriptor instead.
 func (*ListVersionsRes) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{18}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ListVersionsRes) GetTotal() int64 {
@@ -1187,7 +1297,7 @@ type AppVersionBrief struct {
 
 func (x *AppVersionBrief) Reset() {
 	*x = AppVersionBrief{}
-	mi := &file_platform_rpc_proto_msgTypes[19]
+	mi := &file_platform_rpc_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1199,7 +1309,7 @@ func (x *AppVersionBrief) String() string {
 func (*AppVersionBrief) ProtoMessage() {}
 
 func (x *AppVersionBrief) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[19]
+	mi := &file_platform_rpc_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1212,7 +1322,7 @@ func (x *AppVersionBrief) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AppVersionBrief.ProtoReflect.Descriptor instead.
 func (*AppVersionBrief) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{19}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *AppVersionBrief) GetVersionId() uint64 {
@@ -1241,7 +1351,7 @@ type AppVersionsArchItem struct {
 
 func (x *AppVersionsArchItem) Reset() {
 	*x = AppVersionsArchItem{}
-	mi := &file_platform_rpc_proto_msgTypes[20]
+	mi := &file_platform_rpc_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1253,7 +1363,7 @@ func (x *AppVersionsArchItem) String() string {
 func (*AppVersionsArchItem) ProtoMessage() {}
 
 func (x *AppVersionsArchItem) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[20]
+	mi := &file_platform_rpc_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1266,7 +1376,7 @@ func (x *AppVersionsArchItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AppVersionsArchItem.ProtoReflect.Descriptor instead.
 func (*AppVersionsArchItem) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{20}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *AppVersionsArchItem) GetArchitectureId() uint64 {
@@ -1308,7 +1418,7 @@ type ListAppVersionsReq struct {
 
 func (x *ListAppVersionsReq) Reset() {
 	*x = ListAppVersionsReq{}
-	mi := &file_platform_rpc_proto_msgTypes[21]
+	mi := &file_platform_rpc_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1320,7 +1430,7 @@ func (x *ListAppVersionsReq) String() string {
 func (*ListAppVersionsReq) ProtoMessage() {}
 
 func (x *ListAppVersionsReq) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[21]
+	mi := &file_platform_rpc_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1333,7 +1443,7 @@ func (x *ListAppVersionsReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAppVersionsReq.ProtoReflect.Descriptor instead.
 func (*ListAppVersionsReq) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{21}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ListAppVersionsReq) GetAppId() string {
@@ -1367,7 +1477,7 @@ type ListAppVersionsRes struct {
 
 func (x *ListAppVersionsRes) Reset() {
 	*x = ListAppVersionsRes{}
-	mi := &file_platform_rpc_proto_msgTypes[22]
+	mi := &file_platform_rpc_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1379,7 +1489,7 @@ func (x *ListAppVersionsRes) String() string {
 func (*ListAppVersionsRes) ProtoMessage() {}
 
 func (x *ListAppVersionsRes) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[22]
+	mi := &file_platform_rpc_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1392,7 +1502,7 @@ func (x *ListAppVersionsRes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAppVersionsRes.ProtoReflect.Descriptor instead.
 func (*ListAppVersionsRes) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{22}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ListAppVersionsRes) GetTotal() int64 {
@@ -1430,7 +1540,7 @@ type ReleasePolicyItem struct {
 
 func (x *ReleasePolicyItem) Reset() {
 	*x = ReleasePolicyItem{}
-	mi := &file_platform_rpc_proto_msgTypes[23]
+	mi := &file_platform_rpc_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1442,7 +1552,7 @@ func (x *ReleasePolicyItem) String() string {
 func (*ReleasePolicyItem) ProtoMessage() {}
 
 func (x *ReleasePolicyItem) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[23]
+	mi := &file_platform_rpc_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1455,7 +1565,7 @@ func (x *ReleasePolicyItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleasePolicyItem.ProtoReflect.Descriptor instead.
 func (*ReleasePolicyItem) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{23}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ReleasePolicyItem) GetId() uint64 {
@@ -1565,7 +1675,7 @@ type UpsertReleasePolicyReq struct {
 
 func (x *UpsertReleasePolicyReq) Reset() {
 	*x = UpsertReleasePolicyReq{}
-	mi := &file_platform_rpc_proto_msgTypes[24]
+	mi := &file_platform_rpc_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1577,7 +1687,7 @@ func (x *UpsertReleasePolicyReq) String() string {
 func (*UpsertReleasePolicyReq) ProtoMessage() {}
 
 func (x *UpsertReleasePolicyReq) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[24]
+	mi := &file_platform_rpc_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1590,7 +1700,7 @@ func (x *UpsertReleasePolicyReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpsertReleasePolicyReq.ProtoReflect.Descriptor instead.
 func (*UpsertReleasePolicyReq) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{24}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *UpsertReleasePolicyReq) GetAppId() string {
@@ -1658,7 +1768,7 @@ type UpsertReleasePolicyRes struct {
 
 func (x *UpsertReleasePolicyRes) Reset() {
 	*x = UpsertReleasePolicyRes{}
-	mi := &file_platform_rpc_proto_msgTypes[25]
+	mi := &file_platform_rpc_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1670,7 +1780,7 @@ func (x *UpsertReleasePolicyRes) String() string {
 func (*UpsertReleasePolicyRes) ProtoMessage() {}
 
 func (x *UpsertReleasePolicyRes) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[25]
+	mi := &file_platform_rpc_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1683,7 +1793,7 @@ func (x *UpsertReleasePolicyRes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpsertReleasePolicyRes.ProtoReflect.Descriptor instead.
 func (*UpsertReleasePolicyRes) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{25}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *UpsertReleasePolicyRes) GetId() uint64 {
@@ -1702,7 +1812,7 @@ type ListReleasePoliciesReq struct {
 
 func (x *ListReleasePoliciesReq) Reset() {
 	*x = ListReleasePoliciesReq{}
-	mi := &file_platform_rpc_proto_msgTypes[26]
+	mi := &file_platform_rpc_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1714,7 +1824,7 @@ func (x *ListReleasePoliciesReq) String() string {
 func (*ListReleasePoliciesReq) ProtoMessage() {}
 
 func (x *ListReleasePoliciesReq) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[26]
+	mi := &file_platform_rpc_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1727,7 +1837,7 @@ func (x *ListReleasePoliciesReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListReleasePoliciesReq.ProtoReflect.Descriptor instead.
 func (*ListReleasePoliciesReq) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{26}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ListReleasePoliciesReq) GetAppId() string {
@@ -1746,7 +1856,7 @@ type ListReleasePoliciesRes struct {
 
 func (x *ListReleasePoliciesRes) Reset() {
 	*x = ListReleasePoliciesRes{}
-	mi := &file_platform_rpc_proto_msgTypes[27]
+	mi := &file_platform_rpc_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1758,7 +1868,7 @@ func (x *ListReleasePoliciesRes) String() string {
 func (*ListReleasePoliciesRes) ProtoMessage() {}
 
 func (x *ListReleasePoliciesRes) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[27]
+	mi := &file_platform_rpc_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1771,7 +1881,7 @@ func (x *ListReleasePoliciesRes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListReleasePoliciesRes.ProtoReflect.Descriptor instead.
 func (*ListReleasePoliciesRes) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{27}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ListReleasePoliciesRes) GetPolicies() []*ReleasePolicyItem {
@@ -1800,7 +1910,7 @@ type FeedbackItem struct {
 
 func (x *FeedbackItem) Reset() {
 	*x = FeedbackItem{}
-	mi := &file_platform_rpc_proto_msgTypes[28]
+	mi := &file_platform_rpc_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1812,7 +1922,7 @@ func (x *FeedbackItem) String() string {
 func (*FeedbackItem) ProtoMessage() {}
 
 func (x *FeedbackItem) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[28]
+	mi := &file_platform_rpc_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1825,7 +1935,7 @@ func (x *FeedbackItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FeedbackItem.ProtoReflect.Descriptor instead.
 func (*FeedbackItem) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{28}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *FeedbackItem) GetId() uint64 {
@@ -1917,7 +2027,7 @@ type SubmitFeedbackReq struct {
 
 func (x *SubmitFeedbackReq) Reset() {
 	*x = SubmitFeedbackReq{}
-	mi := &file_platform_rpc_proto_msgTypes[29]
+	mi := &file_platform_rpc_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1929,7 +2039,7 @@ func (x *SubmitFeedbackReq) String() string {
 func (*SubmitFeedbackReq) ProtoMessage() {}
 
 func (x *SubmitFeedbackReq) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[29]
+	mi := &file_platform_rpc_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1942,7 +2052,7 @@ func (x *SubmitFeedbackReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitFeedbackReq.ProtoReflect.Descriptor instead.
 func (*SubmitFeedbackReq) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{29}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *SubmitFeedbackReq) GetUserId() string {
@@ -1982,7 +2092,7 @@ type SubmitFeedbackRes struct {
 
 func (x *SubmitFeedbackRes) Reset() {
 	*x = SubmitFeedbackRes{}
-	mi := &file_platform_rpc_proto_msgTypes[30]
+	mi := &file_platform_rpc_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1994,7 +2104,7 @@ func (x *SubmitFeedbackRes) String() string {
 func (*SubmitFeedbackRes) ProtoMessage() {}
 
 func (x *SubmitFeedbackRes) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[30]
+	mi := &file_platform_rpc_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2007,7 +2117,7 @@ func (x *SubmitFeedbackRes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitFeedbackRes.ProtoReflect.Descriptor instead.
 func (*SubmitFeedbackRes) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{30}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *SubmitFeedbackRes) GetId() uint64 {
@@ -2031,7 +2141,7 @@ type ListFeedbackReq struct {
 
 func (x *ListFeedbackReq) Reset() {
 	*x = ListFeedbackReq{}
-	mi := &file_platform_rpc_proto_msgTypes[31]
+	mi := &file_platform_rpc_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2043,7 +2153,7 @@ func (x *ListFeedbackReq) String() string {
 func (*ListFeedbackReq) ProtoMessage() {}
 
 func (x *ListFeedbackReq) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[31]
+	mi := &file_platform_rpc_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2056,7 +2166,7 @@ func (x *ListFeedbackReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListFeedbackReq.ProtoReflect.Descriptor instead.
 func (*ListFeedbackReq) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{31}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ListFeedbackReq) GetPage() int32 {
@@ -2111,7 +2221,7 @@ type ListFeedbackRes struct {
 
 func (x *ListFeedbackRes) Reset() {
 	*x = ListFeedbackRes{}
-	mi := &file_platform_rpc_proto_msgTypes[32]
+	mi := &file_platform_rpc_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2123,7 +2233,7 @@ func (x *ListFeedbackRes) String() string {
 func (*ListFeedbackRes) ProtoMessage() {}
 
 func (x *ListFeedbackRes) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[32]
+	mi := &file_platform_rpc_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2136,7 +2246,7 @@ func (x *ListFeedbackRes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListFeedbackRes.ProtoReflect.Descriptor instead.
 func (*ListFeedbackRes) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{32}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ListFeedbackRes) GetTotal() int64 {
@@ -2162,7 +2272,7 @@ type GetFeedbackReq struct {
 
 func (x *GetFeedbackReq) Reset() {
 	*x = GetFeedbackReq{}
-	mi := &file_platform_rpc_proto_msgTypes[33]
+	mi := &file_platform_rpc_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2174,7 +2284,7 @@ func (x *GetFeedbackReq) String() string {
 func (*GetFeedbackReq) ProtoMessage() {}
 
 func (x *GetFeedbackReq) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[33]
+	mi := &file_platform_rpc_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2187,7 +2297,7 @@ func (x *GetFeedbackReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFeedbackReq.ProtoReflect.Descriptor instead.
 func (*GetFeedbackReq) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{33}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *GetFeedbackReq) GetId() uint64 {
@@ -2206,7 +2316,7 @@ type GetFeedbackRes struct {
 
 func (x *GetFeedbackRes) Reset() {
 	*x = GetFeedbackRes{}
-	mi := &file_platform_rpc_proto_msgTypes[34]
+	mi := &file_platform_rpc_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2218,7 +2328,7 @@ func (x *GetFeedbackRes) String() string {
 func (*GetFeedbackRes) ProtoMessage() {}
 
 func (x *GetFeedbackRes) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[34]
+	mi := &file_platform_rpc_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2231,7 +2341,7 @@ func (x *GetFeedbackRes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFeedbackRes.ProtoReflect.Descriptor instead.
 func (*GetFeedbackRes) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{34}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *GetFeedbackRes) GetFeedback() *FeedbackItem {
@@ -2253,7 +2363,7 @@ type HandleFeedbackReq struct {
 
 func (x *HandleFeedbackReq) Reset() {
 	*x = HandleFeedbackReq{}
-	mi := &file_platform_rpc_proto_msgTypes[35]
+	mi := &file_platform_rpc_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2265,7 +2375,7 @@ func (x *HandleFeedbackReq) String() string {
 func (*HandleFeedbackReq) ProtoMessage() {}
 
 func (x *HandleFeedbackReq) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[35]
+	mi := &file_platform_rpc_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2278,7 +2388,7 @@ func (x *HandleFeedbackReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HandleFeedbackReq.ProtoReflect.Descriptor instead.
 func (*HandleFeedbackReq) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{35}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *HandleFeedbackReq) GetId() uint64 {
@@ -2317,7 +2427,7 @@ type HandleFeedbackRes struct {
 
 func (x *HandleFeedbackRes) Reset() {
 	*x = HandleFeedbackRes{}
-	mi := &file_platform_rpc_proto_msgTypes[36]
+	mi := &file_platform_rpc_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2329,7 +2439,7 @@ func (x *HandleFeedbackRes) String() string {
 func (*HandleFeedbackRes) ProtoMessage() {}
 
 func (x *HandleFeedbackRes) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[36]
+	mi := &file_platform_rpc_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2342,7 +2452,7 @@ func (x *HandleFeedbackRes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HandleFeedbackRes.ProtoReflect.Descriptor instead.
 func (*HandleFeedbackRes) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{36}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{37}
 }
 
 type DeleteFeedbackReq struct {
@@ -2354,7 +2464,7 @@ type DeleteFeedbackReq struct {
 
 func (x *DeleteFeedbackReq) Reset() {
 	*x = DeleteFeedbackReq{}
-	mi := &file_platform_rpc_proto_msgTypes[37]
+	mi := &file_platform_rpc_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2366,7 +2476,7 @@ func (x *DeleteFeedbackReq) String() string {
 func (*DeleteFeedbackReq) ProtoMessage() {}
 
 func (x *DeleteFeedbackReq) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[37]
+	mi := &file_platform_rpc_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2379,7 +2489,7 @@ func (x *DeleteFeedbackReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteFeedbackReq.ProtoReflect.Descriptor instead.
 func (*DeleteFeedbackReq) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{37}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *DeleteFeedbackReq) GetId() uint64 {
@@ -2397,7 +2507,7 @@ type DeleteFeedbackRes struct {
 
 func (x *DeleteFeedbackRes) Reset() {
 	*x = DeleteFeedbackRes{}
-	mi := &file_platform_rpc_proto_msgTypes[38]
+	mi := &file_platform_rpc_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2409,7 +2519,7 @@ func (x *DeleteFeedbackRes) String() string {
 func (*DeleteFeedbackRes) ProtoMessage() {}
 
 func (x *DeleteFeedbackRes) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[38]
+	mi := &file_platform_rpc_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2422,7 +2532,7 @@ func (x *DeleteFeedbackRes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteFeedbackRes.ProtoReflect.Descriptor instead.
 func (*DeleteFeedbackRes) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{38}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{39}
 }
 
 type ContentReportItem struct {
@@ -2445,7 +2555,7 @@ type ContentReportItem struct {
 
 func (x *ContentReportItem) Reset() {
 	*x = ContentReportItem{}
-	mi := &file_platform_rpc_proto_msgTypes[39]
+	mi := &file_platform_rpc_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2457,7 +2567,7 @@ func (x *ContentReportItem) String() string {
 func (*ContentReportItem) ProtoMessage() {}
 
 func (x *ContentReportItem) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[39]
+	mi := &file_platform_rpc_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2470,7 +2580,7 @@ func (x *ContentReportItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContentReportItem.ProtoReflect.Descriptor instead.
 func (*ContentReportItem) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{39}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *ContentReportItem) GetId() uint64 {
@@ -2571,7 +2681,7 @@ type SubmitContentReportReq struct {
 
 func (x *SubmitContentReportReq) Reset() {
 	*x = SubmitContentReportReq{}
-	mi := &file_platform_rpc_proto_msgTypes[40]
+	mi := &file_platform_rpc_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2583,7 +2693,7 @@ func (x *SubmitContentReportReq) String() string {
 func (*SubmitContentReportReq) ProtoMessage() {}
 
 func (x *SubmitContentReportReq) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[40]
+	mi := &file_platform_rpc_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2596,7 +2706,7 @@ func (x *SubmitContentReportReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitContentReportReq.ProtoReflect.Descriptor instead.
 func (*SubmitContentReportReq) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{40}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *SubmitContentReportReq) GetReporterUserId() string {
@@ -2650,7 +2760,7 @@ type SubmitContentReportRes struct {
 
 func (x *SubmitContentReportRes) Reset() {
 	*x = SubmitContentReportRes{}
-	mi := &file_platform_rpc_proto_msgTypes[41]
+	mi := &file_platform_rpc_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2662,7 +2772,7 @@ func (x *SubmitContentReportRes) String() string {
 func (*SubmitContentReportRes) ProtoMessage() {}
 
 func (x *SubmitContentReportRes) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[41]
+	mi := &file_platform_rpc_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2675,7 +2785,7 @@ func (x *SubmitContentReportRes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitContentReportRes.ProtoReflect.Descriptor instead.
 func (*SubmitContentReportRes) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{41}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *SubmitContentReportRes) GetId() uint64 {
@@ -2699,7 +2809,7 @@ type ListContentReportsReq struct {
 
 func (x *ListContentReportsReq) Reset() {
 	*x = ListContentReportsReq{}
-	mi := &file_platform_rpc_proto_msgTypes[42]
+	mi := &file_platform_rpc_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2711,7 +2821,7 @@ func (x *ListContentReportsReq) String() string {
 func (*ListContentReportsReq) ProtoMessage() {}
 
 func (x *ListContentReportsReq) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[42]
+	mi := &file_platform_rpc_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2724,7 +2834,7 @@ func (x *ListContentReportsReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListContentReportsReq.ProtoReflect.Descriptor instead.
 func (*ListContentReportsReq) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{42}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *ListContentReportsReq) GetPage() int32 {
@@ -2779,7 +2889,7 @@ type ListContentReportsRes struct {
 
 func (x *ListContentReportsRes) Reset() {
 	*x = ListContentReportsRes{}
-	mi := &file_platform_rpc_proto_msgTypes[43]
+	mi := &file_platform_rpc_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2791,7 +2901,7 @@ func (x *ListContentReportsRes) String() string {
 func (*ListContentReportsRes) ProtoMessage() {}
 
 func (x *ListContentReportsRes) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[43]
+	mi := &file_platform_rpc_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2804,7 +2914,7 @@ func (x *ListContentReportsRes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListContentReportsRes.ProtoReflect.Descriptor instead.
 func (*ListContentReportsRes) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{43}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *ListContentReportsRes) GetTotal() int64 {
@@ -2830,7 +2940,7 @@ type GetContentReportReq struct {
 
 func (x *GetContentReportReq) Reset() {
 	*x = GetContentReportReq{}
-	mi := &file_platform_rpc_proto_msgTypes[44]
+	mi := &file_platform_rpc_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2842,7 +2952,7 @@ func (x *GetContentReportReq) String() string {
 func (*GetContentReportReq) ProtoMessage() {}
 
 func (x *GetContentReportReq) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[44]
+	mi := &file_platform_rpc_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2855,7 +2965,7 @@ func (x *GetContentReportReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetContentReportReq.ProtoReflect.Descriptor instead.
 func (*GetContentReportReq) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{44}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *GetContentReportReq) GetId() uint64 {
@@ -2874,7 +2984,7 @@ type GetContentReportRes struct {
 
 func (x *GetContentReportRes) Reset() {
 	*x = GetContentReportRes{}
-	mi := &file_platform_rpc_proto_msgTypes[45]
+	mi := &file_platform_rpc_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2886,7 +2996,7 @@ func (x *GetContentReportRes) String() string {
 func (*GetContentReportRes) ProtoMessage() {}
 
 func (x *GetContentReportRes) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[45]
+	mi := &file_platform_rpc_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2899,7 +3009,7 @@ func (x *GetContentReportRes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetContentReportRes.ProtoReflect.Descriptor instead.
 func (*GetContentReportRes) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{45}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *GetContentReportRes) GetReport() *ContentReportItem {
@@ -2923,7 +3033,7 @@ type UpdateContentReportsReq struct {
 
 func (x *UpdateContentReportsReq) Reset() {
 	*x = UpdateContentReportsReq{}
-	mi := &file_platform_rpc_proto_msgTypes[46]
+	mi := &file_platform_rpc_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2935,7 +3045,7 @@ func (x *UpdateContentReportsReq) String() string {
 func (*UpdateContentReportsReq) ProtoMessage() {}
 
 func (x *UpdateContentReportsReq) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[46]
+	mi := &file_platform_rpc_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2948,7 +3058,7 @@ func (x *UpdateContentReportsReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateContentReportsReq.ProtoReflect.Descriptor instead.
 func (*UpdateContentReportsReq) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{46}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *UpdateContentReportsReq) GetIds() []uint64 {
@@ -2995,7 +3105,7 @@ type UpdateContentReportsRes struct {
 
 func (x *UpdateContentReportsRes) Reset() {
 	*x = UpdateContentReportsRes{}
-	mi := &file_platform_rpc_proto_msgTypes[47]
+	mi := &file_platform_rpc_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3007,7 +3117,7 @@ func (x *UpdateContentReportsRes) String() string {
 func (*UpdateContentReportsRes) ProtoMessage() {}
 
 func (x *UpdateContentReportsRes) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[47]
+	mi := &file_platform_rpc_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3020,7 +3130,7 @@ func (x *UpdateContentReportsRes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateContentReportsRes.ProtoReflect.Descriptor instead.
 func (*UpdateContentReportsRes) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{47}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *UpdateContentReportsRes) GetAffectedCount() int64 {
@@ -3041,7 +3151,7 @@ type WorkbenchEntryConfig struct {
 
 func (x *WorkbenchEntryConfig) Reset() {
 	*x = WorkbenchEntryConfig{}
-	mi := &file_platform_rpc_proto_msgTypes[48]
+	mi := &file_platform_rpc_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3053,7 +3163,7 @@ func (x *WorkbenchEntryConfig) String() string {
 func (*WorkbenchEntryConfig) ProtoMessage() {}
 
 func (x *WorkbenchEntryConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[48]
+	mi := &file_platform_rpc_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3066,7 +3176,7 @@ func (x *WorkbenchEntryConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkbenchEntryConfig.ProtoReflect.Descriptor instead.
 func (*WorkbenchEntryConfig) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{48}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *WorkbenchEntryConfig) GetType() int32 {
@@ -3115,7 +3225,7 @@ type WorkbenchAppItem struct {
 
 func (x *WorkbenchAppItem) Reset() {
 	*x = WorkbenchAppItem{}
-	mi := &file_platform_rpc_proto_msgTypes[49]
+	mi := &file_platform_rpc_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3127,7 +3237,7 @@ func (x *WorkbenchAppItem) String() string {
 func (*WorkbenchAppItem) ProtoMessage() {}
 
 func (x *WorkbenchAppItem) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[49]
+	mi := &file_platform_rpc_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3140,7 +3250,7 @@ func (x *WorkbenchAppItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkbenchAppItem.ProtoReflect.Descriptor instead.
 func (*WorkbenchAppItem) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{49}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *WorkbenchAppItem) GetId() uint64 {
@@ -3280,7 +3390,7 @@ type WorkbenchAppPublicItem struct {
 
 func (x *WorkbenchAppPublicItem) Reset() {
 	*x = WorkbenchAppPublicItem{}
-	mi := &file_platform_rpc_proto_msgTypes[50]
+	mi := &file_platform_rpc_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3292,7 +3402,7 @@ func (x *WorkbenchAppPublicItem) String() string {
 func (*WorkbenchAppPublicItem) ProtoMessage() {}
 
 func (x *WorkbenchAppPublicItem) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[50]
+	mi := &file_platform_rpc_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3305,7 +3415,7 @@ func (x *WorkbenchAppPublicItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkbenchAppPublicItem.ProtoReflect.Descriptor instead.
 func (*WorkbenchAppPublicItem) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{50}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *WorkbenchAppPublicItem) GetWorkbenchAppId() string {
@@ -3398,7 +3508,7 @@ type CreateWorkbenchAppReq struct {
 
 func (x *CreateWorkbenchAppReq) Reset() {
 	*x = CreateWorkbenchAppReq{}
-	mi := &file_platform_rpc_proto_msgTypes[51]
+	mi := &file_platform_rpc_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3410,7 +3520,7 @@ func (x *CreateWorkbenchAppReq) String() string {
 func (*CreateWorkbenchAppReq) ProtoMessage() {}
 
 func (x *CreateWorkbenchAppReq) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[51]
+	mi := &file_platform_rpc_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3423,7 +3533,7 @@ func (x *CreateWorkbenchAppReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateWorkbenchAppReq.ProtoReflect.Descriptor instead.
 func (*CreateWorkbenchAppReq) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{51}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *CreateWorkbenchAppReq) GetName() string {
@@ -3519,7 +3629,7 @@ type CreateWorkbenchAppRes struct {
 
 func (x *CreateWorkbenchAppRes) Reset() {
 	*x = CreateWorkbenchAppRes{}
-	mi := &file_platform_rpc_proto_msgTypes[52]
+	mi := &file_platform_rpc_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3531,7 +3641,7 @@ func (x *CreateWorkbenchAppRes) String() string {
 func (*CreateWorkbenchAppRes) ProtoMessage() {}
 
 func (x *CreateWorkbenchAppRes) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[52]
+	mi := &file_platform_rpc_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3544,7 +3654,7 @@ func (x *CreateWorkbenchAppRes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateWorkbenchAppRes.ProtoReflect.Descriptor instead.
 func (*CreateWorkbenchAppRes) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{52}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *CreateWorkbenchAppRes) GetWorkbenchAppId() string {
@@ -3575,7 +3685,7 @@ type UpdateWorkbenchAppReq struct {
 
 func (x *UpdateWorkbenchAppReq) Reset() {
 	*x = UpdateWorkbenchAppReq{}
-	mi := &file_platform_rpc_proto_msgTypes[53]
+	mi := &file_platform_rpc_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3587,7 +3697,7 @@ func (x *UpdateWorkbenchAppReq) String() string {
 func (*UpdateWorkbenchAppReq) ProtoMessage() {}
 
 func (x *UpdateWorkbenchAppReq) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[53]
+	mi := &file_platform_rpc_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3600,7 +3710,7 @@ func (x *UpdateWorkbenchAppReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateWorkbenchAppReq.ProtoReflect.Descriptor instead.
 func (*UpdateWorkbenchAppReq) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{53}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *UpdateWorkbenchAppReq) GetWorkbenchAppId() string {
@@ -3702,7 +3812,7 @@ type UpdateWorkbenchAppRes struct {
 
 func (x *UpdateWorkbenchAppRes) Reset() {
 	*x = UpdateWorkbenchAppRes{}
-	mi := &file_platform_rpc_proto_msgTypes[54]
+	mi := &file_platform_rpc_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3714,7 +3824,7 @@ func (x *UpdateWorkbenchAppRes) String() string {
 func (*UpdateWorkbenchAppRes) ProtoMessage() {}
 
 func (x *UpdateWorkbenchAppRes) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[54]
+	mi := &file_platform_rpc_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3727,7 +3837,7 @@ func (x *UpdateWorkbenchAppRes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateWorkbenchAppRes.ProtoReflect.Descriptor instead.
 func (*UpdateWorkbenchAppRes) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{54}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{55}
 }
 
 type DeleteWorkbenchAppReq struct {
@@ -3739,7 +3849,7 @@ type DeleteWorkbenchAppReq struct {
 
 func (x *DeleteWorkbenchAppReq) Reset() {
 	*x = DeleteWorkbenchAppReq{}
-	mi := &file_platform_rpc_proto_msgTypes[55]
+	mi := &file_platform_rpc_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3751,7 +3861,7 @@ func (x *DeleteWorkbenchAppReq) String() string {
 func (*DeleteWorkbenchAppReq) ProtoMessage() {}
 
 func (x *DeleteWorkbenchAppReq) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[55]
+	mi := &file_platform_rpc_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3764,7 +3874,7 @@ func (x *DeleteWorkbenchAppReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteWorkbenchAppReq.ProtoReflect.Descriptor instead.
 func (*DeleteWorkbenchAppReq) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{55}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *DeleteWorkbenchAppReq) GetWorkbenchAppId() string {
@@ -3782,7 +3892,7 @@ type DeleteWorkbenchAppRes struct {
 
 func (x *DeleteWorkbenchAppRes) Reset() {
 	*x = DeleteWorkbenchAppRes{}
-	mi := &file_platform_rpc_proto_msgTypes[56]
+	mi := &file_platform_rpc_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3794,7 +3904,7 @@ func (x *DeleteWorkbenchAppRes) String() string {
 func (*DeleteWorkbenchAppRes) ProtoMessage() {}
 
 func (x *DeleteWorkbenchAppRes) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[56]
+	mi := &file_platform_rpc_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3807,7 +3917,7 @@ func (x *DeleteWorkbenchAppRes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteWorkbenchAppRes.ProtoReflect.Descriptor instead.
 func (*DeleteWorkbenchAppRes) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{56}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{57}
 }
 
 type GetWorkbenchAppReq struct {
@@ -3819,7 +3929,7 @@ type GetWorkbenchAppReq struct {
 
 func (x *GetWorkbenchAppReq) Reset() {
 	*x = GetWorkbenchAppReq{}
-	mi := &file_platform_rpc_proto_msgTypes[57]
+	mi := &file_platform_rpc_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3831,7 +3941,7 @@ func (x *GetWorkbenchAppReq) String() string {
 func (*GetWorkbenchAppReq) ProtoMessage() {}
 
 func (x *GetWorkbenchAppReq) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[57]
+	mi := &file_platform_rpc_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3844,7 +3954,7 @@ func (x *GetWorkbenchAppReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWorkbenchAppReq.ProtoReflect.Descriptor instead.
 func (*GetWorkbenchAppReq) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{57}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *GetWorkbenchAppReq) GetWorkbenchAppId() string {
@@ -3863,7 +3973,7 @@ type GetWorkbenchAppRes struct {
 
 func (x *GetWorkbenchAppRes) Reset() {
 	*x = GetWorkbenchAppRes{}
-	mi := &file_platform_rpc_proto_msgTypes[58]
+	mi := &file_platform_rpc_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3875,7 +3985,7 @@ func (x *GetWorkbenchAppRes) String() string {
 func (*GetWorkbenchAppRes) ProtoMessage() {}
 
 func (x *GetWorkbenchAppRes) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[58]
+	mi := &file_platform_rpc_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3888,7 +3998,7 @@ func (x *GetWorkbenchAppRes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWorkbenchAppRes.ProtoReflect.Descriptor instead.
 func (*GetWorkbenchAppRes) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{58}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *GetWorkbenchAppRes) GetApp() *WorkbenchAppItem {
@@ -3911,7 +4021,7 @@ type ListWorkbenchAppsReq struct {
 
 func (x *ListWorkbenchAppsReq) Reset() {
 	*x = ListWorkbenchAppsReq{}
-	mi := &file_platform_rpc_proto_msgTypes[59]
+	mi := &file_platform_rpc_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3923,7 +4033,7 @@ func (x *ListWorkbenchAppsReq) String() string {
 func (*ListWorkbenchAppsReq) ProtoMessage() {}
 
 func (x *ListWorkbenchAppsReq) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[59]
+	mi := &file_platform_rpc_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3936,7 +4046,7 @@ func (x *ListWorkbenchAppsReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWorkbenchAppsReq.ProtoReflect.Descriptor instead.
 func (*ListWorkbenchAppsReq) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{59}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *ListWorkbenchAppsReq) GetPage() int32 {
@@ -3984,7 +4094,7 @@ type ListWorkbenchAppsRes struct {
 
 func (x *ListWorkbenchAppsRes) Reset() {
 	*x = ListWorkbenchAppsRes{}
-	mi := &file_platform_rpc_proto_msgTypes[60]
+	mi := &file_platform_rpc_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3996,7 +4106,7 @@ func (x *ListWorkbenchAppsRes) String() string {
 func (*ListWorkbenchAppsRes) ProtoMessage() {}
 
 func (x *ListWorkbenchAppsRes) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[60]
+	mi := &file_platform_rpc_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4009,7 +4119,7 @@ func (x *ListWorkbenchAppsRes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWorkbenchAppsRes.ProtoReflect.Descriptor instead.
 func (*ListWorkbenchAppsRes) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{60}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *ListWorkbenchAppsRes) GetTotal() int64 {
@@ -4036,7 +4146,7 @@ type ListEnabledWorkbenchAppsReq struct {
 
 func (x *ListEnabledWorkbenchAppsReq) Reset() {
 	*x = ListEnabledWorkbenchAppsReq{}
-	mi := &file_platform_rpc_proto_msgTypes[61]
+	mi := &file_platform_rpc_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4048,7 +4158,7 @@ func (x *ListEnabledWorkbenchAppsReq) String() string {
 func (*ListEnabledWorkbenchAppsReq) ProtoMessage() {}
 
 func (x *ListEnabledWorkbenchAppsReq) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[61]
+	mi := &file_platform_rpc_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4061,7 +4171,7 @@ func (x *ListEnabledWorkbenchAppsReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListEnabledWorkbenchAppsReq.ProtoReflect.Descriptor instead.
 func (*ListEnabledWorkbenchAppsReq) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{61}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *ListEnabledWorkbenchAppsReq) GetCategory() int32 {
@@ -4087,7 +4197,7 @@ type ListEnabledWorkbenchAppsRes struct {
 
 func (x *ListEnabledWorkbenchAppsRes) Reset() {
 	*x = ListEnabledWorkbenchAppsRes{}
-	mi := &file_platform_rpc_proto_msgTypes[62]
+	mi := &file_platform_rpc_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4099,7 +4209,7 @@ func (x *ListEnabledWorkbenchAppsRes) String() string {
 func (*ListEnabledWorkbenchAppsRes) ProtoMessage() {}
 
 func (x *ListEnabledWorkbenchAppsRes) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[62]
+	mi := &file_platform_rpc_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4112,7 +4222,7 @@ func (x *ListEnabledWorkbenchAppsRes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListEnabledWorkbenchAppsRes.ProtoReflect.Descriptor instead.
 func (*ListEnabledWorkbenchAppsRes) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{62}
+	return file_platform_rpc_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *ListEnabledWorkbenchAppsRes) GetList() []*WorkbenchAppPublicItem {
@@ -4120,454 +4230,6 @@ func (x *ListEnabledWorkbenchAppsRes) GetList() []*WorkbenchAppPublicItem {
 		return x.List
 	}
 	return nil
-}
-
-type CreateOrgDepartmentReq struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ParentId      string                 `protobuf:"bytes,1,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"` // string 父部门 ID，必须已存在
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`                         // string 部门名
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CreateOrgDepartmentReq) Reset() {
-	*x = CreateOrgDepartmentReq{}
-	mi := &file_platform_rpc_proto_msgTypes[63]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CreateOrgDepartmentReq) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CreateOrgDepartmentReq) ProtoMessage() {}
-
-func (x *CreateOrgDepartmentReq) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[63]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CreateOrgDepartmentReq.ProtoReflect.Descriptor instead.
-func (*CreateOrgDepartmentReq) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{63}
-}
-
-func (x *CreateOrgDepartmentReq) GetParentId() string {
-	if x != nil {
-		return x.ParentId
-	}
-	return ""
-}
-
-func (x *CreateOrgDepartmentReq) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-type CreateOrgDepartmentRes struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	DeptId        string                 `protobuf:"bytes,1,opt,name=dept_id,json=deptId,proto3" json:"dept_id,omitempty"` // string 新部门 ID
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CreateOrgDepartmentRes) Reset() {
-	*x = CreateOrgDepartmentRes{}
-	mi := &file_platform_rpc_proto_msgTypes[64]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CreateOrgDepartmentRes) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CreateOrgDepartmentRes) ProtoMessage() {}
-
-func (x *CreateOrgDepartmentRes) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[64]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CreateOrgDepartmentRes.ProtoReflect.Descriptor instead.
-func (*CreateOrgDepartmentRes) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{64}
-}
-
-func (x *CreateOrgDepartmentRes) GetDeptId() string {
-	if x != nil {
-		return x.DeptId
-	}
-	return ""
-}
-
-type UpdateOrgDepartmentReq struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	DeptId        string                 `protobuf:"bytes,1,opt,name=dept_id,json=deptId,proto3" json:"dept_id,omitempty"`             // string 部门 ID
-	ParentId      *string                `protobuf:"bytes,2,opt,name=parent_id,json=parentId,proto3,oneof" json:"parent_id,omitempty"` // string 新父部门，不传则不改。根部门不能改父级
-	Name          *string                `protobuf:"bytes,3,opt,name=name,proto3,oneof" json:"name,omitempty"`                         // string 新名称，不传则不改
-	Sort          *int32                 `protobuf:"varint,4,opt,name=sort,proto3,oneof" json:"sort,omitempty"`                        // int32 新排序，不传则不改
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *UpdateOrgDepartmentReq) Reset() {
-	*x = UpdateOrgDepartmentReq{}
-	mi := &file_platform_rpc_proto_msgTypes[65]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UpdateOrgDepartmentReq) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UpdateOrgDepartmentReq) ProtoMessage() {}
-
-func (x *UpdateOrgDepartmentReq) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[65]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UpdateOrgDepartmentReq.ProtoReflect.Descriptor instead.
-func (*UpdateOrgDepartmentReq) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{65}
-}
-
-func (x *UpdateOrgDepartmentReq) GetDeptId() string {
-	if x != nil {
-		return x.DeptId
-	}
-	return ""
-}
-
-func (x *UpdateOrgDepartmentReq) GetParentId() string {
-	if x != nil && x.ParentId != nil {
-		return *x.ParentId
-	}
-	return ""
-}
-
-func (x *UpdateOrgDepartmentReq) GetName() string {
-	if x != nil && x.Name != nil {
-		return *x.Name
-	}
-	return ""
-}
-
-func (x *UpdateOrgDepartmentReq) GetSort() int32 {
-	if x != nil && x.Sort != nil {
-		return *x.Sort
-	}
-	return 0
-}
-
-type UpdateOrgDepartmentRes struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *UpdateOrgDepartmentRes) Reset() {
-	*x = UpdateOrgDepartmentRes{}
-	mi := &file_platform_rpc_proto_msgTypes[66]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UpdateOrgDepartmentRes) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UpdateOrgDepartmentRes) ProtoMessage() {}
-
-func (x *UpdateOrgDepartmentRes) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[66]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UpdateOrgDepartmentRes.ProtoReflect.Descriptor instead.
-func (*UpdateOrgDepartmentRes) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{66}
-}
-
-type DeleteOrgDepartmentReq struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	DeptId        string                 `protobuf:"bytes,1,opt,name=dept_id,json=deptId,proto3" json:"dept_id,omitempty"` // string 部门 ID
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *DeleteOrgDepartmentReq) Reset() {
-	*x = DeleteOrgDepartmentReq{}
-	mi := &file_platform_rpc_proto_msgTypes[67]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DeleteOrgDepartmentReq) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DeleteOrgDepartmentReq) ProtoMessage() {}
-
-func (x *DeleteOrgDepartmentReq) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[67]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DeleteOrgDepartmentReq.ProtoReflect.Descriptor instead.
-func (*DeleteOrgDepartmentReq) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{67}
-}
-
-func (x *DeleteOrgDepartmentReq) GetDeptId() string {
-	if x != nil {
-		return x.DeptId
-	}
-	return ""
-}
-
-type DeleteOrgDepartmentRes struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *DeleteOrgDepartmentRes) Reset() {
-	*x = DeleteOrgDepartmentRes{}
-	mi := &file_platform_rpc_proto_msgTypes[68]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DeleteOrgDepartmentRes) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DeleteOrgDepartmentRes) ProtoMessage() {}
-
-func (x *DeleteOrgDepartmentRes) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[68]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DeleteOrgDepartmentRes.ProtoReflect.Descriptor instead.
-func (*DeleteOrgDepartmentRes) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{68}
-}
-
-type AddOrgMemberReq struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"` // string 已注册用户 ID
-	DeptId        string                 `protobuf:"bytes,2,opt,name=dept_id,json=deptId,proto3" json:"dept_id,omitempty"` // string 目标部门
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *AddOrgMemberReq) Reset() {
-	*x = AddOrgMemberReq{}
-	mi := &file_platform_rpc_proto_msgTypes[69]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AddOrgMemberReq) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AddOrgMemberReq) ProtoMessage() {}
-
-func (x *AddOrgMemberReq) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[69]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use AddOrgMemberReq.ProtoReflect.Descriptor instead.
-func (*AddOrgMemberReq) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{69}
-}
-
-func (x *AddOrgMemberReq) GetUserId() string {
-	if x != nil {
-		return x.UserId
-	}
-	return ""
-}
-
-func (x *AddOrgMemberReq) GetDeptId() string {
-	if x != nil {
-		return x.DeptId
-	}
-	return ""
-}
-
-type AddOrgMemberRes struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *AddOrgMemberRes) Reset() {
-	*x = AddOrgMemberRes{}
-	mi := &file_platform_rpc_proto_msgTypes[70]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AddOrgMemberRes) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AddOrgMemberRes) ProtoMessage() {}
-
-func (x *AddOrgMemberRes) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[70]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use AddOrgMemberRes.ProtoReflect.Descriptor instead.
-func (*AddOrgMemberRes) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{70}
-}
-
-type RemoveOrgMemberReq struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"` // string 要移出的用户 ID。不能移出拥有者
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RemoveOrgMemberReq) Reset() {
-	*x = RemoveOrgMemberReq{}
-	mi := &file_platform_rpc_proto_msgTypes[71]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RemoveOrgMemberReq) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RemoveOrgMemberReq) ProtoMessage() {}
-
-func (x *RemoveOrgMemberReq) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[71]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RemoveOrgMemberReq.ProtoReflect.Descriptor instead.
-func (*RemoveOrgMemberReq) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{71}
-}
-
-func (x *RemoveOrgMemberReq) GetUserId() string {
-	if x != nil {
-		return x.UserId
-	}
-	return ""
-}
-
-type RemoveOrgMemberRes struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RemoveOrgMemberRes) Reset() {
-	*x = RemoveOrgMemberRes{}
-	mi := &file_platform_rpc_proto_msgTypes[72]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RemoveOrgMemberRes) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RemoveOrgMemberRes) ProtoMessage() {}
-
-func (x *RemoveOrgMemberRes) ProtoReflect() protoreflect.Message {
-	mi := &file_platform_rpc_proto_msgTypes[72]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RemoveOrgMemberRes.ProtoReflect.Descriptor instead.
-func (*RemoveOrgMemberRes) Descriptor() ([]byte, []int) {
-	return file_platform_rpc_proto_rawDescGZIP(), []int{72}
 }
 
 var File_platform_rpc_proto protoreflect.FileDescriptor
@@ -4635,7 +4297,9 @@ const file_platform_rpc_proto_rawDesc = "" +
 	"_is_active\"r\n" +
 	"\x14ListArchitecturesRes\x12\x14\n" +
 	"\x05total\x18\x01 \x01(\x03R\x05total\x12D\n" +
-	"\rarchitectures\x18\x02 \x03(\v2\x1e.platform_rpc.ArchitectureItemR\rarchitectures\"\x8f\x02\n" +
+	"\rarchitectures\x18\x02 \x03(\v2\x1e.platform_rpc.ArchitectureItemR\rarchitectures\"4\n" +
+	"\x0eInstallPackage\x12\"\n" +
+	"\rblock_map_url\x18\x01 \x01(\tR\vblockMapUrl\"\x9a\x03\n" +
 	"\vVersionItem\x12\x1d\n" +
 	"\n" +
 	"version_id\x18\x01 \x01(\x04R\tversionId\x12'\n" +
@@ -4647,13 +4311,22 @@ const file_platform_rpc_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\a \x01(\tR\tcreatedAt\x12\x1d\n" +
 	"\n" +
-	"updated_at\x18\b \x01(\tR\tupdatedAt\"\xb7\x01\n" +
+	"updated_at\x18\b \x01(\tR\tupdatedAt\x12%\n" +
+	"\x0einstall_method\x18\t \x01(\tR\rinstallMethod\x12\x12\n" +
+	"\x04size\x18\n" +
+	" \x01(\x03R\x04size\x12\x16\n" +
+	"\x06sha512\x18\v \x01(\tR\x06sha512\x126\n" +
+	"\apackage\x18\f \x01(\v2\x1c.platform_rpc.InstallPackageR\apackage\"\xc2\x02\n" +
 	"\x10CreateVersionReq\x12'\n" +
 	"\x0farchitecture_id\x18\x01 \x01(\x04R\x0earchitectureId\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\tR\aversion\x12\x19\n" +
 	"\bfile_url\x18\x03 \x01(\tR\afileUrl\x12 \n" +
 	"\vdescription\x18\x04 \x01(\tR\vdescription\x12#\n" +
-	"\rrelease_notes\x18\x05 \x01(\tR\freleaseNotes\"1\n" +
+	"\rrelease_notes\x18\x05 \x01(\tR\freleaseNotes\x12%\n" +
+	"\x0einstall_method\x18\x06 \x01(\tR\rinstallMethod\x12\x12\n" +
+	"\x04size\x18\a \x01(\x03R\x04size\x12\x16\n" +
+	"\x06sha512\x18\b \x01(\tR\x06sha512\x126\n" +
+	"\apackage\x18\t \x01(\v2\x1c.platform_rpc.InstallPackageR\apackage\"1\n" +
 	"\x10CreateVersionRes\x12\x1d\n" +
 	"\n" +
 	"version_id\x18\x01 \x01(\x04R\tversionId\"1\n" +
@@ -4924,32 +4597,7 @@ const file_platform_rpc_proto_rawDesc = "" +
 	"\fclient_scope\x18\x02 \x01(\x05R\vclientScopeB\v\n" +
 	"\t_category\"W\n" +
 	"\x1bListEnabledWorkbenchAppsRes\x128\n" +
-	"\x04list\x18\x01 \x03(\v2$.platform_rpc.WorkbenchAppPublicItemR\x04list\"I\n" +
-	"\x16CreateOrgDepartmentReq\x12\x1b\n" +
-	"\tparent_id\x18\x01 \x01(\tR\bparentId\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"1\n" +
-	"\x16CreateOrgDepartmentRes\x12\x17\n" +
-	"\adept_id\x18\x01 \x01(\tR\x06deptId\"\xa5\x01\n" +
-	"\x16UpdateOrgDepartmentReq\x12\x17\n" +
-	"\adept_id\x18\x01 \x01(\tR\x06deptId\x12 \n" +
-	"\tparent_id\x18\x02 \x01(\tH\x00R\bparentId\x88\x01\x01\x12\x17\n" +
-	"\x04name\x18\x03 \x01(\tH\x01R\x04name\x88\x01\x01\x12\x17\n" +
-	"\x04sort\x18\x04 \x01(\x05H\x02R\x04sort\x88\x01\x01B\f\n" +
-	"\n" +
-	"_parent_idB\a\n" +
-	"\x05_nameB\a\n" +
-	"\x05_sort\"\x18\n" +
-	"\x16UpdateOrgDepartmentRes\"1\n" +
-	"\x16DeleteOrgDepartmentReq\x12\x17\n" +
-	"\adept_id\x18\x01 \x01(\tR\x06deptId\"\x18\n" +
-	"\x16DeleteOrgDepartmentRes\"C\n" +
-	"\x0fAddOrgMemberReq\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x17\n" +
-	"\adept_id\x18\x02 \x01(\tR\x06deptId\"\x11\n" +
-	"\x0fAddOrgMemberRes\"-\n" +
-	"\x12RemoveOrgMemberReq\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\tR\x06userId\"\x14\n" +
-	"\x12RemoveOrgMemberRes2\xb6\a\n" +
+	"\x04list\x18\x01 \x03(\v2$.platform_rpc.WorkbenchAppPublicItemR\x04list2\xb6\a\n" +
 	"\x03app\x12C\n" +
 	"\tCreateApp\x12\x1a.platform_rpc.CreateAppReq\x1a\x1a.platform_rpc.CreateAppRes\x12@\n" +
 	"\bListApps\x12\x19.platform_rpc.ListAppsReq\x1a\x19.platform_rpc.ListAppsRes\x12^\n" +
@@ -4979,13 +4627,7 @@ const file_platform_rpc_proto_rawDesc = "" +
 	"\x12DeleteWorkbenchApp\x12#.platform_rpc.DeleteWorkbenchAppReq\x1a#.platform_rpc.DeleteWorkbenchAppRes\x12U\n" +
 	"\x0fGetWorkbenchApp\x12 .platform_rpc.GetWorkbenchAppReq\x1a .platform_rpc.GetWorkbenchAppRes\x12[\n" +
 	"\x11ListWorkbenchApps\x12\".platform_rpc.ListWorkbenchAppsReq\x1a\".platform_rpc.ListWorkbenchAppsRes\x12p\n" +
-	"\x18ListEnabledWorkbenchApps\x12).platform_rpc.ListEnabledWorkbenchAppsReq\x1a).platform_rpc.ListEnabledWorkbenchAppsRes2\xd3\x03\n" +
-	"\x03org\x12a\n" +
-	"\x13CreateOrgDepartment\x12$.platform_rpc.CreateOrgDepartmentReq\x1a$.platform_rpc.CreateOrgDepartmentRes\x12a\n" +
-	"\x13UpdateOrgDepartment\x12$.platform_rpc.UpdateOrgDepartmentReq\x1a$.platform_rpc.UpdateOrgDepartmentRes\x12a\n" +
-	"\x13DeleteOrgDepartment\x12$.platform_rpc.DeleteOrgDepartmentReq\x1a$.platform_rpc.DeleteOrgDepartmentRes\x12L\n" +
-	"\fAddOrgMember\x12\x1d.platform_rpc.AddOrgMemberReq\x1a\x1d.platform_rpc.AddOrgMemberRes\x12U\n" +
-	"\x0fRemoveOrgMember\x12 .platform_rpc.RemoveOrgMemberReq\x1a .platform_rpc.RemoveOrgMemberResB\x06Z\x04./pbb\x06proto3"
+	"\x18ListEnabledWorkbenchApps\x12).platform_rpc.ListEnabledWorkbenchAppsReq\x1a).platform_rpc.ListEnabledWorkbenchAppsResB\x06Z\x04./pbb\x06proto3"
 
 var (
 	file_platform_rpc_proto_rawDescOnce sync.Once
@@ -4999,7 +4641,7 @@ func file_platform_rpc_proto_rawDescGZIP() []byte {
 	return file_platform_rpc_proto_rawDescData
 }
 
-var file_platform_rpc_proto_msgTypes = make([]protoimpl.MessageInfo, 73)
+var file_platform_rpc_proto_msgTypes = make([]protoimpl.MessageInfo, 64)
 var file_platform_rpc_proto_goTypes = []any{
 	(*AppItem)(nil),                     // 0: platform_rpc.AppItem
 	(*CreateAppReq)(nil),                // 1: platform_rpc.CreateAppReq
@@ -5013,153 +4655,136 @@ var file_platform_rpc_proto_goTypes = []any{
 	(*UpdateArchitectureRes)(nil),       // 9: platform_rpc.UpdateArchitectureRes
 	(*ListArchitecturesReq)(nil),        // 10: platform_rpc.ListArchitecturesReq
 	(*ListArchitecturesRes)(nil),        // 11: platform_rpc.ListArchitecturesRes
-	(*VersionItem)(nil),                 // 12: platform_rpc.VersionItem
-	(*CreateVersionReq)(nil),            // 13: platform_rpc.CreateVersionReq
-	(*CreateVersionRes)(nil),            // 14: platform_rpc.CreateVersionRes
-	(*DeleteVersionReq)(nil),            // 15: platform_rpc.DeleteVersionReq
-	(*DeleteVersionRes)(nil),            // 16: platform_rpc.DeleteVersionRes
-	(*ListVersionsReq)(nil),             // 17: platform_rpc.ListVersionsReq
-	(*ListVersionsRes)(nil),             // 18: platform_rpc.ListVersionsRes
-	(*AppVersionBrief)(nil),             // 19: platform_rpc.AppVersionBrief
-	(*AppVersionsArchItem)(nil),         // 20: platform_rpc.AppVersionsArchItem
-	(*ListAppVersionsReq)(nil),          // 21: platform_rpc.ListAppVersionsReq
-	(*ListAppVersionsRes)(nil),          // 22: platform_rpc.ListAppVersionsRes
-	(*ReleasePolicyItem)(nil),           // 23: platform_rpc.ReleasePolicyItem
-	(*UpsertReleasePolicyReq)(nil),      // 24: platform_rpc.UpsertReleasePolicyReq
-	(*UpsertReleasePolicyRes)(nil),      // 25: platform_rpc.UpsertReleasePolicyRes
-	(*ListReleasePoliciesReq)(nil),      // 26: platform_rpc.ListReleasePoliciesReq
-	(*ListReleasePoliciesRes)(nil),      // 27: platform_rpc.ListReleasePoliciesRes
-	(*FeedbackItem)(nil),                // 28: platform_rpc.FeedbackItem
-	(*SubmitFeedbackReq)(nil),           // 29: platform_rpc.SubmitFeedbackReq
-	(*SubmitFeedbackRes)(nil),           // 30: platform_rpc.SubmitFeedbackRes
-	(*ListFeedbackReq)(nil),             // 31: platform_rpc.ListFeedbackReq
-	(*ListFeedbackRes)(nil),             // 32: platform_rpc.ListFeedbackRes
-	(*GetFeedbackReq)(nil),              // 33: platform_rpc.GetFeedbackReq
-	(*GetFeedbackRes)(nil),              // 34: platform_rpc.GetFeedbackRes
-	(*HandleFeedbackReq)(nil),           // 35: platform_rpc.HandleFeedbackReq
-	(*HandleFeedbackRes)(nil),           // 36: platform_rpc.HandleFeedbackRes
-	(*DeleteFeedbackReq)(nil),           // 37: platform_rpc.DeleteFeedbackReq
-	(*DeleteFeedbackRes)(nil),           // 38: platform_rpc.DeleteFeedbackRes
-	(*ContentReportItem)(nil),           // 39: platform_rpc.ContentReportItem
-	(*SubmitContentReportReq)(nil),      // 40: platform_rpc.SubmitContentReportReq
-	(*SubmitContentReportRes)(nil),      // 41: platform_rpc.SubmitContentReportRes
-	(*ListContentReportsReq)(nil),       // 42: platform_rpc.ListContentReportsReq
-	(*ListContentReportsRes)(nil),       // 43: platform_rpc.ListContentReportsRes
-	(*GetContentReportReq)(nil),         // 44: platform_rpc.GetContentReportReq
-	(*GetContentReportRes)(nil),         // 45: platform_rpc.GetContentReportRes
-	(*UpdateContentReportsReq)(nil),     // 46: platform_rpc.UpdateContentReportsReq
-	(*UpdateContentReportsRes)(nil),     // 47: platform_rpc.UpdateContentReportsRes
-	(*WorkbenchEntryConfig)(nil),        // 48: platform_rpc.WorkbenchEntryConfig
-	(*WorkbenchAppItem)(nil),            // 49: platform_rpc.WorkbenchAppItem
-	(*WorkbenchAppPublicItem)(nil),      // 50: platform_rpc.WorkbenchAppPublicItem
-	(*CreateWorkbenchAppReq)(nil),       // 51: platform_rpc.CreateWorkbenchAppReq
-	(*CreateWorkbenchAppRes)(nil),       // 52: platform_rpc.CreateWorkbenchAppRes
-	(*UpdateWorkbenchAppReq)(nil),       // 53: platform_rpc.UpdateWorkbenchAppReq
-	(*UpdateWorkbenchAppRes)(nil),       // 54: platform_rpc.UpdateWorkbenchAppRes
-	(*DeleteWorkbenchAppReq)(nil),       // 55: platform_rpc.DeleteWorkbenchAppReq
-	(*DeleteWorkbenchAppRes)(nil),       // 56: platform_rpc.DeleteWorkbenchAppRes
-	(*GetWorkbenchAppReq)(nil),          // 57: platform_rpc.GetWorkbenchAppReq
-	(*GetWorkbenchAppRes)(nil),          // 58: platform_rpc.GetWorkbenchAppRes
-	(*ListWorkbenchAppsReq)(nil),        // 59: platform_rpc.ListWorkbenchAppsReq
-	(*ListWorkbenchAppsRes)(nil),        // 60: platform_rpc.ListWorkbenchAppsRes
-	(*ListEnabledWorkbenchAppsReq)(nil), // 61: platform_rpc.ListEnabledWorkbenchAppsReq
-	(*ListEnabledWorkbenchAppsRes)(nil), // 62: platform_rpc.ListEnabledWorkbenchAppsRes
-	(*CreateOrgDepartmentReq)(nil),      // 63: platform_rpc.CreateOrgDepartmentReq
-	(*CreateOrgDepartmentRes)(nil),      // 64: platform_rpc.CreateOrgDepartmentRes
-	(*UpdateOrgDepartmentReq)(nil),      // 65: platform_rpc.UpdateOrgDepartmentReq
-	(*UpdateOrgDepartmentRes)(nil),      // 66: platform_rpc.UpdateOrgDepartmentRes
-	(*DeleteOrgDepartmentReq)(nil),      // 67: platform_rpc.DeleteOrgDepartmentReq
-	(*DeleteOrgDepartmentRes)(nil),      // 68: platform_rpc.DeleteOrgDepartmentRes
-	(*AddOrgMemberReq)(nil),             // 69: platform_rpc.AddOrgMemberReq
-	(*AddOrgMemberRes)(nil),             // 70: platform_rpc.AddOrgMemberRes
-	(*RemoveOrgMemberReq)(nil),          // 71: platform_rpc.RemoveOrgMemberReq
-	(*RemoveOrgMemberRes)(nil),          // 72: platform_rpc.RemoveOrgMemberRes
+	(*InstallPackage)(nil),              // 12: platform_rpc.InstallPackage
+	(*VersionItem)(nil),                 // 13: platform_rpc.VersionItem
+	(*CreateVersionReq)(nil),            // 14: platform_rpc.CreateVersionReq
+	(*CreateVersionRes)(nil),            // 15: platform_rpc.CreateVersionRes
+	(*DeleteVersionReq)(nil),            // 16: platform_rpc.DeleteVersionReq
+	(*DeleteVersionRes)(nil),            // 17: platform_rpc.DeleteVersionRes
+	(*ListVersionsReq)(nil),             // 18: platform_rpc.ListVersionsReq
+	(*ListVersionsRes)(nil),             // 19: platform_rpc.ListVersionsRes
+	(*AppVersionBrief)(nil),             // 20: platform_rpc.AppVersionBrief
+	(*AppVersionsArchItem)(nil),         // 21: platform_rpc.AppVersionsArchItem
+	(*ListAppVersionsReq)(nil),          // 22: platform_rpc.ListAppVersionsReq
+	(*ListAppVersionsRes)(nil),          // 23: platform_rpc.ListAppVersionsRes
+	(*ReleasePolicyItem)(nil),           // 24: platform_rpc.ReleasePolicyItem
+	(*UpsertReleasePolicyReq)(nil),      // 25: platform_rpc.UpsertReleasePolicyReq
+	(*UpsertReleasePolicyRes)(nil),      // 26: platform_rpc.UpsertReleasePolicyRes
+	(*ListReleasePoliciesReq)(nil),      // 27: platform_rpc.ListReleasePoliciesReq
+	(*ListReleasePoliciesRes)(nil),      // 28: platform_rpc.ListReleasePoliciesRes
+	(*FeedbackItem)(nil),                // 29: platform_rpc.FeedbackItem
+	(*SubmitFeedbackReq)(nil),           // 30: platform_rpc.SubmitFeedbackReq
+	(*SubmitFeedbackRes)(nil),           // 31: platform_rpc.SubmitFeedbackRes
+	(*ListFeedbackReq)(nil),             // 32: platform_rpc.ListFeedbackReq
+	(*ListFeedbackRes)(nil),             // 33: platform_rpc.ListFeedbackRes
+	(*GetFeedbackReq)(nil),              // 34: platform_rpc.GetFeedbackReq
+	(*GetFeedbackRes)(nil),              // 35: platform_rpc.GetFeedbackRes
+	(*HandleFeedbackReq)(nil),           // 36: platform_rpc.HandleFeedbackReq
+	(*HandleFeedbackRes)(nil),           // 37: platform_rpc.HandleFeedbackRes
+	(*DeleteFeedbackReq)(nil),           // 38: platform_rpc.DeleteFeedbackReq
+	(*DeleteFeedbackRes)(nil),           // 39: platform_rpc.DeleteFeedbackRes
+	(*ContentReportItem)(nil),           // 40: platform_rpc.ContentReportItem
+	(*SubmitContentReportReq)(nil),      // 41: platform_rpc.SubmitContentReportReq
+	(*SubmitContentReportRes)(nil),      // 42: platform_rpc.SubmitContentReportRes
+	(*ListContentReportsReq)(nil),       // 43: platform_rpc.ListContentReportsReq
+	(*ListContentReportsRes)(nil),       // 44: platform_rpc.ListContentReportsRes
+	(*GetContentReportReq)(nil),         // 45: platform_rpc.GetContentReportReq
+	(*GetContentReportRes)(nil),         // 46: platform_rpc.GetContentReportRes
+	(*UpdateContentReportsReq)(nil),     // 47: platform_rpc.UpdateContentReportsReq
+	(*UpdateContentReportsRes)(nil),     // 48: platform_rpc.UpdateContentReportsRes
+	(*WorkbenchEntryConfig)(nil),        // 49: platform_rpc.WorkbenchEntryConfig
+	(*WorkbenchAppItem)(nil),            // 50: platform_rpc.WorkbenchAppItem
+	(*WorkbenchAppPublicItem)(nil),      // 51: platform_rpc.WorkbenchAppPublicItem
+	(*CreateWorkbenchAppReq)(nil),       // 52: platform_rpc.CreateWorkbenchAppReq
+	(*CreateWorkbenchAppRes)(nil),       // 53: platform_rpc.CreateWorkbenchAppRes
+	(*UpdateWorkbenchAppReq)(nil),       // 54: platform_rpc.UpdateWorkbenchAppReq
+	(*UpdateWorkbenchAppRes)(nil),       // 55: platform_rpc.UpdateWorkbenchAppRes
+	(*DeleteWorkbenchAppReq)(nil),       // 56: platform_rpc.DeleteWorkbenchAppReq
+	(*DeleteWorkbenchAppRes)(nil),       // 57: platform_rpc.DeleteWorkbenchAppRes
+	(*GetWorkbenchAppReq)(nil),          // 58: platform_rpc.GetWorkbenchAppReq
+	(*GetWorkbenchAppRes)(nil),          // 59: platform_rpc.GetWorkbenchAppRes
+	(*ListWorkbenchAppsReq)(nil),        // 60: platform_rpc.ListWorkbenchAppsReq
+	(*ListWorkbenchAppsRes)(nil),        // 61: platform_rpc.ListWorkbenchAppsRes
+	(*ListEnabledWorkbenchAppsReq)(nil), // 62: platform_rpc.ListEnabledWorkbenchAppsReq
+	(*ListEnabledWorkbenchAppsRes)(nil), // 63: platform_rpc.ListEnabledWorkbenchAppsRes
 }
 var file_platform_rpc_proto_depIdxs = []int32{
 	0,  // 0: platform_rpc.ListAppsRes.apps:type_name -> platform_rpc.AppItem
 	5,  // 1: platform_rpc.ListArchitecturesRes.architectures:type_name -> platform_rpc.ArchitectureItem
-	12, // 2: platform_rpc.ListVersionsRes.versions:type_name -> platform_rpc.VersionItem
-	19, // 3: platform_rpc.AppVersionsArchItem.versions:type_name -> platform_rpc.AppVersionBrief
-	20, // 4: platform_rpc.ListAppVersionsRes.architectures:type_name -> platform_rpc.AppVersionsArchItem
-	23, // 5: platform_rpc.ListReleasePoliciesRes.policies:type_name -> platform_rpc.ReleasePolicyItem
-	28, // 6: platform_rpc.ListFeedbackRes.list:type_name -> platform_rpc.FeedbackItem
-	28, // 7: platform_rpc.GetFeedbackRes.feedback:type_name -> platform_rpc.FeedbackItem
-	39, // 8: platform_rpc.ListContentReportsRes.list:type_name -> platform_rpc.ContentReportItem
-	39, // 9: platform_rpc.GetContentReportRes.report:type_name -> platform_rpc.ContentReportItem
-	48, // 10: platform_rpc.WorkbenchAppItem.entry_config:type_name -> platform_rpc.WorkbenchEntryConfig
-	48, // 11: platform_rpc.WorkbenchAppPublicItem.entry_config:type_name -> platform_rpc.WorkbenchEntryConfig
-	48, // 12: platform_rpc.CreateWorkbenchAppReq.entry_config:type_name -> platform_rpc.WorkbenchEntryConfig
-	48, // 13: platform_rpc.UpdateWorkbenchAppReq.entry_config:type_name -> platform_rpc.WorkbenchEntryConfig
-	49, // 14: platform_rpc.GetWorkbenchAppRes.app:type_name -> platform_rpc.WorkbenchAppItem
-	49, // 15: platform_rpc.ListWorkbenchAppsRes.list:type_name -> platform_rpc.WorkbenchAppItem
-	50, // 16: platform_rpc.ListEnabledWorkbenchAppsRes.list:type_name -> platform_rpc.WorkbenchAppPublicItem
-	1,  // 17: platform_rpc.app.CreateApp:input_type -> platform_rpc.CreateAppReq
-	3,  // 18: platform_rpc.app.ListApps:input_type -> platform_rpc.ListAppsReq
-	6,  // 19: platform_rpc.app.CreateArchitecture:input_type -> platform_rpc.CreateArchitectureReq
-	8,  // 20: platform_rpc.app.UpdateArchitecture:input_type -> platform_rpc.UpdateArchitectureReq
-	10, // 21: platform_rpc.app.ListArchitectures:input_type -> platform_rpc.ListArchitecturesReq
-	13, // 22: platform_rpc.app.CreateVersion:input_type -> platform_rpc.CreateVersionReq
-	15, // 23: platform_rpc.app.DeleteVersion:input_type -> platform_rpc.DeleteVersionReq
-	17, // 24: platform_rpc.app.ListVersions:input_type -> platform_rpc.ListVersionsReq
-	21, // 25: platform_rpc.app.ListAppVersions:input_type -> platform_rpc.ListAppVersionsReq
-	24, // 26: platform_rpc.app.UpsertReleasePolicy:input_type -> platform_rpc.UpsertReleasePolicyReq
-	26, // 27: platform_rpc.app.ListReleasePolicies:input_type -> platform_rpc.ListReleasePoliciesReq
-	29, // 28: platform_rpc.feedback.SubmitFeedback:input_type -> platform_rpc.SubmitFeedbackReq
-	31, // 29: platform_rpc.feedback.ListFeedback:input_type -> platform_rpc.ListFeedbackReq
-	33, // 30: platform_rpc.feedback.GetFeedback:input_type -> platform_rpc.GetFeedbackReq
-	35, // 31: platform_rpc.feedback.HandleFeedback:input_type -> platform_rpc.HandleFeedbackReq
-	37, // 32: platform_rpc.feedback.DeleteFeedback:input_type -> platform_rpc.DeleteFeedbackReq
-	40, // 33: platform_rpc.report.SubmitContentReport:input_type -> platform_rpc.SubmitContentReportReq
-	42, // 34: platform_rpc.report.ListContentReports:input_type -> platform_rpc.ListContentReportsReq
-	44, // 35: platform_rpc.report.GetContentReport:input_type -> platform_rpc.GetContentReportReq
-	46, // 36: platform_rpc.report.UpdateContentReports:input_type -> platform_rpc.UpdateContentReportsReq
-	51, // 37: platform_rpc.workbench.CreateWorkbenchApp:input_type -> platform_rpc.CreateWorkbenchAppReq
-	53, // 38: platform_rpc.workbench.UpdateWorkbenchApp:input_type -> platform_rpc.UpdateWorkbenchAppReq
-	55, // 39: platform_rpc.workbench.DeleteWorkbenchApp:input_type -> platform_rpc.DeleteWorkbenchAppReq
-	57, // 40: platform_rpc.workbench.GetWorkbenchApp:input_type -> platform_rpc.GetWorkbenchAppReq
-	59, // 41: platform_rpc.workbench.ListWorkbenchApps:input_type -> platform_rpc.ListWorkbenchAppsReq
-	61, // 42: platform_rpc.workbench.ListEnabledWorkbenchApps:input_type -> platform_rpc.ListEnabledWorkbenchAppsReq
-	63, // 43: platform_rpc.org.CreateOrgDepartment:input_type -> platform_rpc.CreateOrgDepartmentReq
-	65, // 44: platform_rpc.org.UpdateOrgDepartment:input_type -> platform_rpc.UpdateOrgDepartmentReq
-	67, // 45: platform_rpc.org.DeleteOrgDepartment:input_type -> platform_rpc.DeleteOrgDepartmentReq
-	69, // 46: platform_rpc.org.AddOrgMember:input_type -> platform_rpc.AddOrgMemberReq
-	71, // 47: platform_rpc.org.RemoveOrgMember:input_type -> platform_rpc.RemoveOrgMemberReq
-	2,  // 48: platform_rpc.app.CreateApp:output_type -> platform_rpc.CreateAppRes
-	4,  // 49: platform_rpc.app.ListApps:output_type -> platform_rpc.ListAppsRes
-	7,  // 50: platform_rpc.app.CreateArchitecture:output_type -> platform_rpc.CreateArchitectureRes
-	9,  // 51: platform_rpc.app.UpdateArchitecture:output_type -> platform_rpc.UpdateArchitectureRes
-	11, // 52: platform_rpc.app.ListArchitectures:output_type -> platform_rpc.ListArchitecturesRes
-	14, // 53: platform_rpc.app.CreateVersion:output_type -> platform_rpc.CreateVersionRes
-	16, // 54: platform_rpc.app.DeleteVersion:output_type -> platform_rpc.DeleteVersionRes
-	18, // 55: platform_rpc.app.ListVersions:output_type -> platform_rpc.ListVersionsRes
-	22, // 56: platform_rpc.app.ListAppVersions:output_type -> platform_rpc.ListAppVersionsRes
-	25, // 57: platform_rpc.app.UpsertReleasePolicy:output_type -> platform_rpc.UpsertReleasePolicyRes
-	27, // 58: platform_rpc.app.ListReleasePolicies:output_type -> platform_rpc.ListReleasePoliciesRes
-	30, // 59: platform_rpc.feedback.SubmitFeedback:output_type -> platform_rpc.SubmitFeedbackRes
-	32, // 60: platform_rpc.feedback.ListFeedback:output_type -> platform_rpc.ListFeedbackRes
-	34, // 61: platform_rpc.feedback.GetFeedback:output_type -> platform_rpc.GetFeedbackRes
-	36, // 62: platform_rpc.feedback.HandleFeedback:output_type -> platform_rpc.HandleFeedbackRes
-	38, // 63: platform_rpc.feedback.DeleteFeedback:output_type -> platform_rpc.DeleteFeedbackRes
-	41, // 64: platform_rpc.report.SubmitContentReport:output_type -> platform_rpc.SubmitContentReportRes
-	43, // 65: platform_rpc.report.ListContentReports:output_type -> platform_rpc.ListContentReportsRes
-	45, // 66: platform_rpc.report.GetContentReport:output_type -> platform_rpc.GetContentReportRes
-	47, // 67: platform_rpc.report.UpdateContentReports:output_type -> platform_rpc.UpdateContentReportsRes
-	52, // 68: platform_rpc.workbench.CreateWorkbenchApp:output_type -> platform_rpc.CreateWorkbenchAppRes
-	54, // 69: platform_rpc.workbench.UpdateWorkbenchApp:output_type -> platform_rpc.UpdateWorkbenchAppRes
-	56, // 70: platform_rpc.workbench.DeleteWorkbenchApp:output_type -> platform_rpc.DeleteWorkbenchAppRes
-	58, // 71: platform_rpc.workbench.GetWorkbenchApp:output_type -> platform_rpc.GetWorkbenchAppRes
-	60, // 72: platform_rpc.workbench.ListWorkbenchApps:output_type -> platform_rpc.ListWorkbenchAppsRes
-	62, // 73: platform_rpc.workbench.ListEnabledWorkbenchApps:output_type -> platform_rpc.ListEnabledWorkbenchAppsRes
-	64, // 74: platform_rpc.org.CreateOrgDepartment:output_type -> platform_rpc.CreateOrgDepartmentRes
-	66, // 75: platform_rpc.org.UpdateOrgDepartment:output_type -> platform_rpc.UpdateOrgDepartmentRes
-	68, // 76: platform_rpc.org.DeleteOrgDepartment:output_type -> platform_rpc.DeleteOrgDepartmentRes
-	70, // 77: platform_rpc.org.AddOrgMember:output_type -> platform_rpc.AddOrgMemberRes
-	72, // 78: platform_rpc.org.RemoveOrgMember:output_type -> platform_rpc.RemoveOrgMemberRes
-	48, // [48:79] is the sub-list for method output_type
-	17, // [17:48] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	12, // 2: platform_rpc.VersionItem.package:type_name -> platform_rpc.InstallPackage
+	12, // 3: platform_rpc.CreateVersionReq.package:type_name -> platform_rpc.InstallPackage
+	13, // 4: platform_rpc.ListVersionsRes.versions:type_name -> platform_rpc.VersionItem
+	20, // 5: platform_rpc.AppVersionsArchItem.versions:type_name -> platform_rpc.AppVersionBrief
+	21, // 6: platform_rpc.ListAppVersionsRes.architectures:type_name -> platform_rpc.AppVersionsArchItem
+	24, // 7: platform_rpc.ListReleasePoliciesRes.policies:type_name -> platform_rpc.ReleasePolicyItem
+	29, // 8: platform_rpc.ListFeedbackRes.list:type_name -> platform_rpc.FeedbackItem
+	29, // 9: platform_rpc.GetFeedbackRes.feedback:type_name -> platform_rpc.FeedbackItem
+	40, // 10: platform_rpc.ListContentReportsRes.list:type_name -> platform_rpc.ContentReportItem
+	40, // 11: platform_rpc.GetContentReportRes.report:type_name -> platform_rpc.ContentReportItem
+	49, // 12: platform_rpc.WorkbenchAppItem.entry_config:type_name -> platform_rpc.WorkbenchEntryConfig
+	49, // 13: platform_rpc.WorkbenchAppPublicItem.entry_config:type_name -> platform_rpc.WorkbenchEntryConfig
+	49, // 14: platform_rpc.CreateWorkbenchAppReq.entry_config:type_name -> platform_rpc.WorkbenchEntryConfig
+	49, // 15: platform_rpc.UpdateWorkbenchAppReq.entry_config:type_name -> platform_rpc.WorkbenchEntryConfig
+	50, // 16: platform_rpc.GetWorkbenchAppRes.app:type_name -> platform_rpc.WorkbenchAppItem
+	50, // 17: platform_rpc.ListWorkbenchAppsRes.list:type_name -> platform_rpc.WorkbenchAppItem
+	51, // 18: platform_rpc.ListEnabledWorkbenchAppsRes.list:type_name -> platform_rpc.WorkbenchAppPublicItem
+	1,  // 19: platform_rpc.app.CreateApp:input_type -> platform_rpc.CreateAppReq
+	3,  // 20: platform_rpc.app.ListApps:input_type -> platform_rpc.ListAppsReq
+	6,  // 21: platform_rpc.app.CreateArchitecture:input_type -> platform_rpc.CreateArchitectureReq
+	8,  // 22: platform_rpc.app.UpdateArchitecture:input_type -> platform_rpc.UpdateArchitectureReq
+	10, // 23: platform_rpc.app.ListArchitectures:input_type -> platform_rpc.ListArchitecturesReq
+	14, // 24: platform_rpc.app.CreateVersion:input_type -> platform_rpc.CreateVersionReq
+	16, // 25: platform_rpc.app.DeleteVersion:input_type -> platform_rpc.DeleteVersionReq
+	18, // 26: platform_rpc.app.ListVersions:input_type -> platform_rpc.ListVersionsReq
+	22, // 27: platform_rpc.app.ListAppVersions:input_type -> platform_rpc.ListAppVersionsReq
+	25, // 28: platform_rpc.app.UpsertReleasePolicy:input_type -> platform_rpc.UpsertReleasePolicyReq
+	27, // 29: platform_rpc.app.ListReleasePolicies:input_type -> platform_rpc.ListReleasePoliciesReq
+	30, // 30: platform_rpc.feedback.SubmitFeedback:input_type -> platform_rpc.SubmitFeedbackReq
+	32, // 31: platform_rpc.feedback.ListFeedback:input_type -> platform_rpc.ListFeedbackReq
+	34, // 32: platform_rpc.feedback.GetFeedback:input_type -> platform_rpc.GetFeedbackReq
+	36, // 33: platform_rpc.feedback.HandleFeedback:input_type -> platform_rpc.HandleFeedbackReq
+	38, // 34: platform_rpc.feedback.DeleteFeedback:input_type -> platform_rpc.DeleteFeedbackReq
+	41, // 35: platform_rpc.report.SubmitContentReport:input_type -> platform_rpc.SubmitContentReportReq
+	43, // 36: platform_rpc.report.ListContentReports:input_type -> platform_rpc.ListContentReportsReq
+	45, // 37: platform_rpc.report.GetContentReport:input_type -> platform_rpc.GetContentReportReq
+	47, // 38: platform_rpc.report.UpdateContentReports:input_type -> platform_rpc.UpdateContentReportsReq
+	52, // 39: platform_rpc.workbench.CreateWorkbenchApp:input_type -> platform_rpc.CreateWorkbenchAppReq
+	54, // 40: platform_rpc.workbench.UpdateWorkbenchApp:input_type -> platform_rpc.UpdateWorkbenchAppReq
+	56, // 41: platform_rpc.workbench.DeleteWorkbenchApp:input_type -> platform_rpc.DeleteWorkbenchAppReq
+	58, // 42: platform_rpc.workbench.GetWorkbenchApp:input_type -> platform_rpc.GetWorkbenchAppReq
+	60, // 43: platform_rpc.workbench.ListWorkbenchApps:input_type -> platform_rpc.ListWorkbenchAppsReq
+	62, // 44: platform_rpc.workbench.ListEnabledWorkbenchApps:input_type -> platform_rpc.ListEnabledWorkbenchAppsReq
+	2,  // 45: platform_rpc.app.CreateApp:output_type -> platform_rpc.CreateAppRes
+	4,  // 46: platform_rpc.app.ListApps:output_type -> platform_rpc.ListAppsRes
+	7,  // 47: platform_rpc.app.CreateArchitecture:output_type -> platform_rpc.CreateArchitectureRes
+	9,  // 48: platform_rpc.app.UpdateArchitecture:output_type -> platform_rpc.UpdateArchitectureRes
+	11, // 49: platform_rpc.app.ListArchitectures:output_type -> platform_rpc.ListArchitecturesRes
+	15, // 50: platform_rpc.app.CreateVersion:output_type -> platform_rpc.CreateVersionRes
+	17, // 51: platform_rpc.app.DeleteVersion:output_type -> platform_rpc.DeleteVersionRes
+	19, // 52: platform_rpc.app.ListVersions:output_type -> platform_rpc.ListVersionsRes
+	23, // 53: platform_rpc.app.ListAppVersions:output_type -> platform_rpc.ListAppVersionsRes
+	26, // 54: platform_rpc.app.UpsertReleasePolicy:output_type -> platform_rpc.UpsertReleasePolicyRes
+	28, // 55: platform_rpc.app.ListReleasePolicies:output_type -> platform_rpc.ListReleasePoliciesRes
+	31, // 56: platform_rpc.feedback.SubmitFeedback:output_type -> platform_rpc.SubmitFeedbackRes
+	33, // 57: platform_rpc.feedback.ListFeedback:output_type -> platform_rpc.ListFeedbackRes
+	35, // 58: platform_rpc.feedback.GetFeedback:output_type -> platform_rpc.GetFeedbackRes
+	37, // 59: platform_rpc.feedback.HandleFeedback:output_type -> platform_rpc.HandleFeedbackRes
+	39, // 60: platform_rpc.feedback.DeleteFeedback:output_type -> platform_rpc.DeleteFeedbackRes
+	42, // 61: platform_rpc.report.SubmitContentReport:output_type -> platform_rpc.SubmitContentReportRes
+	44, // 62: platform_rpc.report.ListContentReports:output_type -> platform_rpc.ListContentReportsRes
+	46, // 63: platform_rpc.report.GetContentReport:output_type -> platform_rpc.GetContentReportRes
+	48, // 64: platform_rpc.report.UpdateContentReports:output_type -> platform_rpc.UpdateContentReportsRes
+	53, // 65: platform_rpc.workbench.CreateWorkbenchApp:output_type -> platform_rpc.CreateWorkbenchAppRes
+	55, // 66: platform_rpc.workbench.UpdateWorkbenchApp:output_type -> platform_rpc.UpdateWorkbenchAppRes
+	57, // 67: platform_rpc.workbench.DeleteWorkbenchApp:output_type -> platform_rpc.DeleteWorkbenchAppRes
+	59, // 68: platform_rpc.workbench.GetWorkbenchApp:output_type -> platform_rpc.GetWorkbenchAppRes
+	61, // 69: platform_rpc.workbench.ListWorkbenchApps:output_type -> platform_rpc.ListWorkbenchAppsRes
+	63, // 70: platform_rpc.workbench.ListEnabledWorkbenchApps:output_type -> platform_rpc.ListEnabledWorkbenchAppsRes
+	45, // [45:71] is the sub-list for method output_type
+	19, // [19:45] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_platform_rpc_proto_init() }
@@ -5169,19 +4794,18 @@ func file_platform_rpc_proto_init() {
 	}
 	file_platform_rpc_proto_msgTypes[3].OneofWrappers = []any{}
 	file_platform_rpc_proto_msgTypes[10].OneofWrappers = []any{}
-	file_platform_rpc_proto_msgTypes[53].OneofWrappers = []any{}
-	file_platform_rpc_proto_msgTypes[59].OneofWrappers = []any{}
-	file_platform_rpc_proto_msgTypes[61].OneofWrappers = []any{}
-	file_platform_rpc_proto_msgTypes[65].OneofWrappers = []any{}
+	file_platform_rpc_proto_msgTypes[54].OneofWrappers = []any{}
+	file_platform_rpc_proto_msgTypes[60].OneofWrappers = []any{}
+	file_platform_rpc_proto_msgTypes[62].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_platform_rpc_proto_rawDesc), len(file_platform_rpc_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   73,
+			NumMessages:   64,
 			NumExtensions: 0,
-			NumServices:   5,
+			NumServices:   4,
 		},
 		GoTypes:           file_platform_rpc_proto_goTypes,
 		DependencyIndexes: file_platform_rpc_proto_depIdxs,

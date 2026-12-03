@@ -45,7 +45,15 @@ func NewCreateVersionLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Cre
 }
 
 func (l *CreateVersionLogic) CreateVersion(in *platform_rpc.CreateVersionReq) (*platform_rpc.CreateVersionRes, error) {
-	if in.FileUrl == "" {
+	installMethod := update_models.InstallMethod(in.InstallMethod)
+	if installMethod == "" {
+		installMethod = update_models.InstallMethodSelfHosted
+	}
+	if installMethod != update_models.InstallMethodSelfHosted && installMethod != update_models.InstallMethodStore {
+		return nil, status.Error(codes.InvalidArgument, "installMethod非法：仅支持self_hosted或store")
+	}
+	// 商店包可留空 fileUrl（可选填商店跳转链接），自托管包必须有下载地址。
+	if installMethod == update_models.InstallMethodSelfHosted && in.FileUrl == "" {
 		return nil, status.Error(codes.InvalidArgument, "fileUrl不能为空")
 	}
 	var arch update_models.UpdateArchitecture
@@ -57,12 +65,22 @@ func (l *CreateVersionLogic) CreateVersion(in *platform_rpc.CreateVersionReq) (*
 		return nil, err
 	}
 
+	// 差异化配置整体缺省时存 nil，保持"未填写"语义；给了 Package 就聚合为一列。
+	var pkg *update_models.InstallPackage
+	if p := in.Package; p != nil {
+		pkg = &update_models.InstallPackage{BlockMapUrl: p.BlockMapUrl}
+	}
+
 	version := update_models.UpdateVersion{
 		ArchitectureID: uint(in.ArchitectureId),
 		Version:        in.Version,
 		FileUrl:        in.FileUrl,
 		Description:    in.Description,
 		ReleaseNotes:   in.ReleaseNotes,
+		InstallMethod:  installMethod,
+		Size:           in.Size,
+		Sha512:         in.Sha512,
+		Package:        pkg,
 	}
 	if err := l.svcCtx.DB.Create(&version).Error; err != nil {
 		l.logger.Error(model.LogMsg{Text: "创建版本失败", Data: map[string]any{"architectureId": in.ArchitectureId, "version": in.Version, "err": err.Error()}})

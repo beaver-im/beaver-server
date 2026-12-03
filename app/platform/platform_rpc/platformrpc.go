@@ -29,7 +29,6 @@ import (
 	feedbackServer "beaver/app/platform/platform_rpc/internal/server/feedback"
 	reportServer "beaver/app/platform/platform_rpc/internal/server/report"
 	workbenchServer "beaver/app/platform/platform_rpc/internal/server/workbench"
-	orgServer "beaver/app/platform/platform_rpc/internal/server/org"
 	"beaver/app/platform/platform_rpc/internal/svc"
 	platform_rpc "beaver/app/platform/platform_rpc/pb"
 	"beaver/utils/beaverlog"
@@ -56,7 +55,6 @@ func main() {
 		platform_rpc.RegisterFeedbackServer(grpcServer, feedbackServer.NewFeedbackServer(ctx))
 		platform_rpc.RegisterReportServer(grpcServer, reportServer.NewReportServer(ctx))
 		platform_rpc.RegisterWorkbenchServer(grpcServer, workbenchServer.NewWorkbenchServer(ctx))
-		platform_rpc.RegisterOrgServer(grpcServer, orgServer.NewOrgServer(ctx))
 
 		if c.Mode == service.DevMode || c.Mode == service.TestMode {
 			reflection.Register(grpcServer)

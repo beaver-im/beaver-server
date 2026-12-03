@@ -45,6 +45,7 @@ type (
 	CreateVersionRes       = pb.CreateVersionRes
 	DeleteVersionReq       = pb.DeleteVersionReq
 	DeleteVersionRes       = pb.DeleteVersionRes
+	InstallPackage         = pb.InstallPackage
 	ListAppVersionsReq     = pb.ListAppVersionsReq
 	ListAppVersionsRes     = pb.ListAppVersionsRes
 	ListAppsReq            = pb.ListAppsReq

@@ -67,6 +67,7 @@ type (
 	GetWorkbenchAppRes          = platform_rpc.GetWorkbenchAppRes
 	HandleFeedbackReq           = platform_rpc.HandleFeedbackReq
 	HandleFeedbackRes           = platform_rpc.HandleFeedbackRes
+	InstallPackage              = platform_rpc.InstallPackage
 	ListAppVersionsReq          = platform_rpc.ListAppVersionsReq
 	ListAppVersionsRes          = platform_rpc.ListAppVersionsRes
 	ListAppsReq                 = platform_rpc.ListAppsReq

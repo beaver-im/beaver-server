@@ -52,7 +52,24 @@ func (l *ListVersionsLogic) ListVersions(req *types.ListVersionsReq) (resp *type
 	}
 	tmp2 := make([]types.VersionItem, 0, len(rpcRes.Versions))
 	for _, it1 := range rpcRes.Versions {
-		tmp2 = append(tmp2, types.VersionItem{VersionID: it1.VersionId, ArchitectureID: it1.ArchitectureId, Version: it1.Version, FileUrl: it1.FileUrl, Description: it1.Description, ReleaseNotes: it1.ReleaseNotes, CreatedAt: it1.CreatedAt, UpdatedAt: it1.UpdatedAt})
+		var pkg *types.InstallPackage
+		if it1.Package != nil {
+			pkg = &types.InstallPackage{BlockMapUrl: it1.Package.BlockMapUrl}
+		}
+		tmp2 = append(tmp2, types.VersionItem{
+			VersionID:      it1.VersionId,
+			ArchitectureID: it1.ArchitectureId,
+			Version:        it1.Version,
+			FileUrl:        it1.FileUrl,
+			Description:    it1.Description,
+			ReleaseNotes:   it1.ReleaseNotes,
+			CreatedAt:      it1.CreatedAt,
+			UpdatedAt:      it1.UpdatedAt,
+			InstallMethod:  it1.InstallMethod,
+			Size:           it1.Size,
+			Sha512:         it1.Sha512,
+			Package:        pkg,
+		})
 	}
 	return &types.ListVersionsRes{Total: rpcRes.Total, Versions: tmp2}, nil
 }

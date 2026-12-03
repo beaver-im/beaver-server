@@ -80,6 +80,12 @@ message ListArchitecturesRes {
   repeated ArchitectureItem architectures = 2; // array 架构列表
 }
 
+// InstallPackage 是「安装方式差异化配置」的载体，JSON 聚合成一列存储。
+// 包的大小与 SHA512 是所有安装方式共有的属性，直接放在 UpdateVersion / 请求上，不在这里重复。
+message InstallPackage {
+  string block_map_url = 1; // string 仅自托管：electron-updater 差分更新块映射地址
+}
+
 message VersionItem {
   uint64 version_id = 1; // uint64 版本 ID
   uint64 architecture_id = 2; // uint64 架构 ID
@@ -89,6 +95,10 @@ message VersionItem {
   string release_notes = 6; // string 更新日志
   string created_at = 7; // string 创建时间
   string updated_at = 8; // string 更新时间
+  string install_method = 9; // string 安装方式：self_hosted=自托管安装包，store=应用商店
+  int64 size = 10; // int64 安装包字节数
+  string sha512 = 11; // string 安装包 SHA512（base64），仅自托管包填写
+  InstallPackage package = 12; // object 安装方式差异化配置
 }
 
 message CreateVersionReq {
@@ -97,6 +107,10 @@ message CreateVersionReq {
   string file_url = 3; // string 安装包完整 URL
   string description = 4; // string 版本描述
   string release_notes = 5; // string 更新日志
+  string install_method = 6; // string 安装方式：self_hosted=自托管安装包，store=应用商店；空值按 self_hosted
+  int64 size = 7; // int64 安装包字节数，任何安装方式都填
+  string sha512 = 8; // string 安装包 SHA512（base64），自托管包必填
+  InstallPackage package = 9; // object 安装方式差异化配置，自托管包填 blockMapUrl
 }
 
 message CreateVersionRes {
@@ -425,45 +439,6 @@ message ListEnabledWorkbenchAppsRes {
   repeated WorkbenchAppPublicItem list = 1; // array 上架应用列表
 }
 
-// ==================== 组织（后台调整：新增、修改、删除）====================
-
-message CreateOrgDepartmentReq {
-  string parent_id = 1; // string 父部门 ID，必须已存在
-  string name = 2; // string 部门名
-}
-
-message CreateOrgDepartmentRes {
-  string dept_id = 1; // string 新部门 ID
-}
-
-message UpdateOrgDepartmentReq {
-  string dept_id = 1; // string 部门 ID
-  optional string parent_id = 2; // string 新父部门，不传则不改。根部门不能改父级
-  optional string name = 3; // string 新名称，不传则不改
-  optional int32 sort = 4; // int32 新排序，不传则不改
-}
-
-message UpdateOrgDepartmentRes {}
-
-message DeleteOrgDepartmentReq {
-  string dept_id = 1; // string 部门 ID
-}
-
-message DeleteOrgDepartmentRes {}
-
-message AddOrgMemberReq {
-  string user_id = 1; // string 已注册用户 ID
-  string dept_id = 2; // string 目标部门
-}
-
-message AddOrgMemberRes {}
-
-message RemoveOrgMemberReq {
-  string user_id = 1; // string 要移出的用户 ID。不能移出拥有者
-}
-
-message RemoveOrgMemberRes {}
-
 // （AI 业务 message 已随 AI 服务拆分至 beaver-ai 仓 ai_rpc.proto）
 // app 域
 service app {
@@ -507,12 +482,4 @@ service workbench {
   rpc ListEnabledWorkbenchApps(ListEnabledWorkbenchAppsReq) returns (ListEnabledWorkbenchAppsRes);
 }
 
-// org 域
-service org {
-  rpc CreateOrgDepartment(CreateOrgDepartmentReq) returns (CreateOrgDepartmentRes);
-  rpc UpdateOrgDepartment(UpdateOrgDepartmentReq) returns (UpdateOrgDepartmentRes);
-  rpc DeleteOrgDepartment(DeleteOrgDepartmentReq) returns (DeleteOrgDepartmentRes);
-  rpc AddOrgMember(AddOrgMemberReq) returns (AddOrgMemberRes);
-  rpc RemoveOrgMember(RemoveOrgMemberReq) returns (RemoveOrgMemberRes);
-}
 // goctl rpc protoc platform_rpc.proto --go_out=. --go-grpc_out=. --zrpc_out=. --home ../../../template
