@@ -1,15 +1,74 @@
 syntax = "v1"
 
-// ==================== 用户反馈（需登录，middleware: JwtS2s 由本服务校验）====================
+// ==================== 用户反馈（反馈域）====================
 
 type (
-	SubmitFeedbackReq {
+SubmitFeedbackReq {
 		UserID string `header:"Beaver-User-Id"` // 当前用户ID（网关注入的可信身份头）
 		Content   string   `json:"content"`
 		Type      int      `json:"type"`
 		FileNames []string `json:"fileNames,optional"`
 	}
 	SubmitFeedbackRes {}
+)
+
+type (
+FeedbackItem {
+		ID           uint64   `json:"id,optional"` // 反馈ID
+		UserID       string   `json:"userId,optional"` // 用户ID
+		Content      string   `json:"content,optional"` // 反馈内容
+		Type         int32    `json:"type,optional"` // 反馈类型
+		Status       int32    `json:"status,optional"` // 状态
+		FileNames    []string `json:"fileNames,optional"` // 附件
+		HandlerID    int64    `json:"handlerId,optional"` // 处理人ID
+		HandleTime   string   `json:"handleTime,optional"` // 处理时间
+		HandleResult string   `json:"handleResult,optional"` // 处理结果
+		CreatedAt    string   `json:"createdAt,optional"` // 创建时间
+		UpdatedAt    string   `json:"updatedAt,optional"` // 更新时间
+	}
+
+ListFeedbackReq {
+		Page     int32  `json:"page,optional"` // 页码
+		PageSize int32  `json:"pageSize,optional"` // 每页条数
+		Status   int32  `json:"status,optional"` // 状态筛选
+		Type     int32  `json:"type,optional"` // 类型筛选
+		UserID   string `json:"userId,optional"` // 用户ID筛选
+		Keywords string `json:"keywords,optional"` // 关键词
+	}
+
+ListFeedbackRes {
+		Total int64          `json:"total,optional"` // 总数
+		List  []FeedbackItem `json:"list,optional"` // 反馈列表
+	}
+)
+
+type (
+GetFeedbackReq {
+		ID uint64 `json:"id,optional"` // 反馈ID
+	}
+
+GetFeedbackRes {
+		Feedback *FeedbackItem `json:"feedback,optional"` // 反馈详情
+	}
+)
+
+type (
+HandleFeedbackReq {
+		ID           uint64 `json:"id,optional"` // 反馈ID
+		Status       int32  `json:"status,optional"` // 目标状态
+		HandleResult string `json:"handleResult,optional"` // 处理结果
+		HandlerID    string `json:"handlerId,optional"` // 处理人ID
+	}
+
+HandleFeedbackRes {}
+)
+
+type (
+DeleteFeedbackReq {
+		ID uint64 `json:"id,optional"` // 反馈ID
+	}
+
+DeleteFeedbackRes {}
 )
 
 @server (
@@ -20,4 +79,20 @@ service platform {
 	@doc "提交用户反馈"
 	@handler SubmitFeedback
 	post /beaver/api/platform/feedback/v1/submit_feedback (SubmitFeedbackReq) returns (SubmitFeedbackRes)
+
+	@doc "分页查询用户反馈"
+	@handler listFeedback
+	post /beaver/api/platform/feedback/v1/list_feedback (ListFeedbackReq) returns (ListFeedbackRes)
+
+	@doc "查询单条用户反馈"
+	@handler getFeedback
+	post /beaver/api/platform/feedback/v1/get_feedback (GetFeedbackReq) returns (GetFeedbackRes)
+
+	@doc "处理用户反馈"
+	@handler handleFeedback
+	post /beaver/api/platform/feedback/v1/handle_feedback (HandleFeedbackReq) returns (HandleFeedbackRes)
+
+	@doc "删除用户反馈"
+	@handler deleteFeedback
+	post /beaver/api/platform/feedback/v1/delete_feedback (DeleteFeedbackReq) returns (DeleteFeedbackRes)
 }

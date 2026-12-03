@@ -63,6 +63,6 @@ S2S:
       ClientSecret: beaver-s2s-notification-call-d187109b8dc4f8315b9df391ee1b787f
     open:
       ClientSecret: beaver-s2s-notification-open-3b5f339564b7554e7dcddef6f377624b
-    admin:
+    admin_api:
       ClientSecret: beaver-s2s-notification-admin-620cc8033100a623e9c754b92126f770
 

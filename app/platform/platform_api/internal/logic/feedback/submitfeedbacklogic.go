@@ -25,7 +25,7 @@ import (
 
 	"beaver/app/platform/platform_api/internal/svc"
 	"beaver/app/platform/platform_api/internal/types"
-	platform_rpc "beaver/app/platform/platform_rpc/pb"
+	feedback_models "beaver/app/platform/platform_models/feedback"
 	beaverlog "beaver/utils/beaverlog"
 	"beaver/utils/beaverlog/model"
 )
@@ -55,13 +55,14 @@ func (l *SubmitFeedbackLogic) SubmitFeedback(req *types.SubmitFeedbackReq) (*typ
 		return nil, errors.New("反馈类型不合法")
 	}
 
-	_, err := l.svcCtx.PlatformRpc.SubmitFeedback(l.ctx, &platform_rpc.SubmitFeedbackReq{
-		UserId:    req.UserID,
+	feedback := feedback_models.FeedbackModel{
+		UserID:    req.UserID,
 		Content:   req.Content,
-		Type:      int32(req.Type),
-		FileNames: req.FileNames,
-	})
-	if err != nil {
+		Type:      feedback_models.FeedbackType(req.Type),
+		Status:    feedback_models.FeedbackStatusPending,
+		FileNames: feedback_models.FileNames(req.FileNames),
+	}
+	if err := l.svcCtx.DB.Create(&feedback).Error; err != nil {
 		l.logger.Error(model.LogMsg{Text: "提交反馈失败", Data: map[string]any{"userId": req.UserID, "err": err.Error()}})
 		return nil, errors.New("提交反馈失败")
 	}

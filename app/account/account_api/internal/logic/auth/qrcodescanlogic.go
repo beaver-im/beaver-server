@@ -49,7 +49,7 @@ func NewQrcodeScanLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Qrcode
 }
 
 func (l *QrcodeScanLogic) QrcodeScan(req *types.QrcodeScanReq) (*types.QrcodeScanRes, error) {
-	claims, err := jwts.ParseToken(req.AuthToken, l.svcCtx.Config.Auth.AccessSecret)
+	claims, err := jwts.ParseToken(req.AuthToken, l.svcCtx.Config.Auth.User.AccessSecret)
 	if err != nil {
 		l.logger.Warn(model.LogMsg{
 			Text: "扫码鉴权失败",

@@ -31,6 +31,23 @@ const (
 	AuthClientCredentials = "client_credentials"
 )
 
+// JWTConf 单个外部票种的签名/验签参数。
+// AccessSecret 是密钥，AccessExpire 是签发有效期（秒）；只验票的服务不需要填 AccessExpire。
+type JWTConf struct {
+	AccessSecret string `json:",optional"`
+	AccessExpire int    `json:",optional"`
+}
+
+// AuthConfigs 四类外部票的统一配置槽位。
+// 按票种固定为 User / Developer / Admin / Upload，不负责的票种留空；各服务密钥独立、可单独轮换。
+// Upload 是 asset 签发的短时上传能力票（beaver:upload），不下发登录票受众。
+type AuthConfigs struct {
+	User      JWTConf `json:",optional"`
+	Developer JWTConf `json:",optional"`
+	Admin     JWTConf `json:",optional"`
+	Upload    JWTConf `json:",optional"`
+}
+
 // Endpoint 出站被调方 S2S 端点项：域名 + 鉴权方式 + 凭据。
 //
 // 没有 ClientID 字段：出站身份取本服务 Name 短名（与 S2S.Clients 键一致；同域 rpc 显式传同一短名）。

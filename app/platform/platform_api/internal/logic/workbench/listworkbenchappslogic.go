@@ -26,7 +26,7 @@ import (
 
 	"beaver/app/platform/platform_api/internal/svc"
 	"beaver/app/platform/platform_api/internal/types"
-	platform_rpc "beaver/app/platform/platform_rpc/pb"
+	workbench_models "beaver/app/platform/platform_models/workbench"
 	beaverlog "beaver/utils/beaverlog"
 	"beaver/utils/beaverlog/model"
 )
@@ -65,36 +65,39 @@ func (l *ListWorkbenchAppsLogic) ListWorkbenchApps(req *types.ListWorkbenchAppsR
 		return nil, errors.New("用户ID不能为空")
 	}
 
-	rpcRes, err := l.svcCtx.PlatformRpc.ListEnabledWorkbenchApps(l.ctx, &platform_rpc.ListEnabledWorkbenchAppsReq{
-		ClientScope: int32(req.ClientScope),
-	})
-	if err != nil {
+	db := l.svcCtx.DB.Model(&workbench_models.WorkbenchApp{}).Where("status = ?", 1)
+	// client_scope: 0=全部端可见；1/2 仅对应端；请求 1/2 时同时返回 0
+	if req.ClientScope == 1 || req.ClientScope == 2 {
+		db = db.Where("client_scope IN ?", []int8{0, int8(req.ClientScope)})
+	}
+	var apps []workbench_models.WorkbenchApp
+	if err := db.Order("sort ASC, id DESC").Find(&apps).Error; err != nil {
 		l.logger.Error(model.LogMsg{Text: "获取工作台应用列表失败", Data: map[string]any{"userId": req.UserID, "err": err.Error()}})
 		return nil, errors.New("获取工作台应用列表失败")
 	}
 
 	grouped := make(map[int][]types.ListWorkbenchAppsItem)
-	for _, item := range rpcRes.List {
+	for _, app := range apps {
 		entry := types.WorkbenchEntryConfig{}
-		if item.EntryConfig != nil {
+		if app.EntryConfig.Type == 0 || app.EntryConfig.Type == 1 {
 			entry = types.WorkbenchEntryConfig{
-				Type:   int(item.EntryConfig.Type),
-				PC:     item.EntryConfig.Pc,
-				Mobile: item.EntryConfig.Mobile,
+				Type:   int(app.EntryConfig.Type),
+				PC:     app.EntryConfig.PC,
+				Mobile: app.EntryConfig.Mobile,
 			}
 		}
-		category := int(item.Category)
+		category := int(app.Category)
 		grouped[category] = append(grouped[category], types.ListWorkbenchAppsItem{
-			WorkbenchAppID: item.WorkbenchAppId,
-			Name:           item.Name,
-			Description:    item.Description,
-			Icon:           item.Icon,
-			AppType:        int(item.AppType),
-			ClientScope:    int(item.ClientScope),
+			WorkbenchAppID: app.WorkbenchAppID,
+			Name:           app.Name,
+			Description:    app.Description,
+			Icon:           app.Icon,
+			AppType:        int(app.AppType),
+			ClientScope:    int(app.ClientScope),
 			EntryConfig:    entry,
 			Category:       category,
-			Sort:           int(item.Sort),
-			OpenMode:       int(item.OpenMode),
+			Sort:           int(app.Sort),
+			OpenMode:       int(app.OpenMode),
 		})
 	}
 

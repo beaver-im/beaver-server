@@ -35,9 +35,8 @@ type Config struct {
 		Password string
 		Db       int
 	}
-	Auth struct {
-		AccessSecret string
-	}
+	// Auth 握手时用 User 槽位密钥复验用户票，只用 User 槽位。
+	Auth commonconfig.AuthConfigs `json:",optional"`
 	// RemoteProxy 唯一出站注册表：push_api 地址与 S2S Token凭据在此登记。
 	RemoteProxy commonconfig.RemoteProxy `json:",optional"`
 	// Assertion 北向：用 JWKS 验网关 ES256 断言（iss + kid），不是共享 HMAC。
@@ -55,7 +54,7 @@ type Config struct {
 		SecretKey string `json:",optional"`
 	}
 	InstanceID string `json:",optional"`
-	WebSocket struct {
+	WebSocket  struct {
 		PongWait             int
 		WriteWait            int
 		PingPeriod           int

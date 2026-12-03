@@ -1,22 +1,3 @@
-/*
- * Copyright (c) 2024-2026 Beaver IM Team
- * SPDX-License-Identifier: MIT
- * Project: beaver-server
- * https://github.com/beaver-im/beaver-server
- *
- * 中文：
- * 本文件为海狸 IM（Beaver IM）开源项目源代码。
- * 版权所有 © 2024-2026 Beaver IM Team，基于 MIT 协议授权。
- * 禁止删除、篡改或替换本文件头部版权与许可声明。
- * 使用与商业授权说明：https://beaver-im.github.io/beaver-docs/community/license.html
- *
- * English:
- * This file is part of the Beaver IM open-source project.
- * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
- * Do not remove, alter, or replace this copyright and license header.
- * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
- */
-
 package common
 
 import (
@@ -435,28 +416,29 @@ func DefaultStorage(svcCtx *svc.ServiceContext) (Storage, file_models.FileSource
 	}
 }
 
-// buildFileURL 按文件来源拼接对外访问URL
-func buildFileURL(svcCtx *svc.ServiceContext, source file_models.FileSource, m *file_models.FileModel) string {
-	switch source {
+// BuildFileURL 按文件来源拼接对外访问 URL。
+// 存储域（Domain/Qiniu.Domain）只归 asset 持有；机器面向调用方直接返回完整 URL。
+func BuildFileURL(svcCtx *svc.ServiceContext, source, path, fileKey string) string {
+	switch file_models.FileSource(source) {
 	case file_models.QiniuSource:
 		domain := svcCtx.Config.Qiniu.Domain
 		if domain != "" && domain != "your_qiniu_domain" {
-			return fmt.Sprintf("https://%s/%s", domain, m.Path)
+			return fmt.Sprintf("https://%s/%s", strings.TrimRight(domain, "/"), strings.TrimLeft(path, "/"))
 		}
 		return ""
-	case file_models.MinioSource:
-		// 走预览端点，由 previewhandler 生成 MinIO 预签名URL重定向
+	case file_models.MinioSource, file_models.LocalSource:
+		// 本地/MinIO 统一走预览端点，由 preview 逻辑按来源输出文件流或预签名 URL。
 		if svcCtx.Config.Domain != "" {
-			return fmt.Sprintf("%s/beaver/api/asset/file_public/v1/preview?fileKey=%s", svcCtx.Config.Domain, m.FileKey)
+			return fmt.Sprintf("%s/beaver/api/asset/file_public/v1/preview?fileKey=%s", strings.TrimRight(svcCtx.Config.Domain, "/"), fileKey)
 		}
-		return fmt.Sprintf("/beaver/api/asset/file_public/v1/preview?fileKey=%s", m.FileKey)
-	case file_models.LocalSource:
-		if svcCtx.Config.Domain != "" {
-			return fmt.Sprintf("%s/beaver/api/asset/file_public/v1/preview?fileKey=%s", svcCtx.Config.Domain, m.FileKey)
-		}
-		return fmt.Sprintf("/beaver/api/asset/file_public/v1/preview?fileKey=%s", m.FileKey)
+		return fmt.Sprintf("/beaver/api/asset/file_public/v1/preview?fileKey=%s", fileKey)
 	}
 	return ""
+}
+
+// buildFileURL 保留包内调用的兼容包装。
+func buildFileURL(svcCtx *svc.ServiceContext, source file_models.FileSource, m *file_models.FileModel) string {
+	return BuildFileURL(svcCtx, string(source), m.Path, m.FileKey)
 }
 
 // projectNameFor 按来源取对应的项目名前缀
@@ -533,4 +515,3 @@ func PresignMinioURL(ctx context.Context, client *minio.Client, bucket, objectKe
 	}
 	return u.String(), nil
 }
-

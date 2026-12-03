@@ -28,7 +28,6 @@ import (
 	message_models "beaver/app/message/message_models/chat"
 	notification_models "beaver/app/notification/notification_models/notification"
 	feedback_models "beaver/app/platform/platform_models/feedback"
-	org_models "beaver/app/platform/platform_models/org"
 	report_models "beaver/app/platform/platform_models/report"
 	update_models "beaver/app/platform/platform_models/update"
 	workbench_models "beaver/app/platform/platform_models/workbench"
@@ -160,11 +159,6 @@ func main() {
 					&update_models.UpdateReleasePolicy{},
 					&update_models.UpdateReport{},
 					&workbench_models.WorkbenchApp{},
-					&org_models.Organization{},
-					&org_models.Department{},
-					&org_models.Staff{},
-					&org_models.DeptUser{},
-					&org_models.Admin{},
 				)
 			},
 		},

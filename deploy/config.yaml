@@ -69,7 +69,7 @@ rules:
       old: "Host: smtp.qq.com"
       new: "REPLACE_ME_SMTP_HOST_LINE"
     - name: SMTP 密码
-      old: "123456"
+      old: "123456a"
       new: "REPLACE_ME_SMTP_PASSWORD"
 
   qiniu:
@@ -96,23 +96,23 @@ rules:
       new: "REPLACE_ME_PUSH_BASEURL"
 
   # ========== JWT 用户票签名 ==========
-  # 三类外部票密钥各自独立，靠 claims.Audience 分平面；网关按 AuthBeaver/AuthOpen/AuthAdmin 段分别验签。
-  # section = 只在 yaml 里该段标题下替换（gateway 一份文件三段共存）；default = 文件无该段时全局替换（account/ws 等单段服务）。
+  # 三类外部票密钥各自独立，靠 claims.Audience 分平面；统一放在 Auth.User / Auth.Developer / Auth.Admin，字段名都是 AccessSecret。
+  # section = 只在 yaml 里该段标题下替换（gateway 一份文件三段共存）；default = 文件无该段时全局替换。
   jwt:
-    - name: JWT 主站用户票（account 签发、ws 验握手、网关 AuthBeaver 验票）
+    - name: JWT 主站用户票（account 签发、ws 验握手、网关 Auth.User 验票）
       key: JWT_BEAVER
-      section: AuthBeaver
+      section: User
       default: true
       old: "beaver-jwt-user-5a99dd68227b4aa4bca260349995d485"
       new: "REPLACE_ME_JWT_BEAVER"
-    - name: JWT 开放平台开发者票（beaver-server-open developer 签发、网关 AuthOpen 验票）
+    - name: JWT 开放平台开发者票（beaver-server-open developer 签发、网关 Auth.Developer 验票）
       key: JWT_OPEN
-      section: AuthOpen
+      section: Developer
       old: "beaver-jwt-open-089b1407d2b0408dbef868f651750d4b"
       new: "REPLACE_ME_JWT_OPEN"
-    - name: JWT 后台管理员票（beaver-server-backend 签发、网关 AuthAdmin 验票）
+    - name: JWT 后台管理员票（beaver-server-backend 签发、网关 Auth.Admin 验票）
       key: JWT_ADMIN
-      section: AuthAdmin
+      section: Admin
       old: "beaver-jwt-admin-b2135d16210e40058bc10319272bb994"
       new: "REPLACE_ME_JWT_ADMIN"
 

@@ -3,37 +3,11 @@ Host: 0.0.0.0
 Port: 21600
 Mysql:
   DataSource: root:123456@tcp(127.0.0.1:3306)/beaver_platform?charset=utf8mb4&parseTime=True&loc=Local
-Redis:
-  Addr: 127.0.0.1:6379
-  Password: '123456'
-  DB: 0
 Log:
   Encoding: json
   TimeFormat: 2006-01-02T15:04:05
   Stat: false
 Etcd: 127.0.0.1:2379
-RocketMQ:
-  Addr: 127.0.0.1:9876
-  AccessKey: rootuser
-  SecretKey: '123456a'
-FileRpc:
-  NonBlock: true
-  Etcd:
-    Hosts:
-      - 127.0.0.1:2379
-    Key: assetrpc.rpc
-PlatformRpc:
-  NonBlock: true
-  Etcd:
-    Hosts:
-      - 127.0.0.1:2379
-    Key: platformrpc.rpc
-UserRpc:
-  NonBlock: true
-  Etcd:
-    Hosts:
-      - 127.0.0.1:2379
-    Key: accountrpc.rpc
 # 北向：JWKS 验网关 ES256 断言（公钥材料，可公开；轮换时 JWKS 可挂多 kid）。
 Assertion:
   Issuer: beaver-gateway
@@ -42,5 +16,5 @@ Assertion:
 S2S:
   Secret: beaver-s2s-account-b0db00321ca84fc783a2ba81505e82b1
   Clients:
-    admin:
+    admin_api:
       ClientSecret: beaver-s2s-platform-admin-412460e146a231c1e1bbee109f49c1eb

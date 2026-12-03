@@ -20,19 +20,12 @@
 package update_public
 
 import (
-	"beaver/common/identity"
 	"context"
-	"errors"
-	"fmt"
 
 	"beaver/app/platform/platform_api/internal/svc"
 	"beaver/app/platform/platform_api/internal/types"
-	update_models "beaver/app/platform/platform_models/update"
-	"beaver/core/coreupdate"
 	beaverlog "beaver/utils/beaverlog"
 	"beaver/utils/beaverlog/model"
-
-	"gorm.io/gorm"
 )
 
 type GetLatestVersionLogic struct {
@@ -50,97 +43,55 @@ func NewGetLatestVersionLogic(ctx context.Context, svcCtx *svc.ServiceContext) *
 }
 
 func (l *GetLatestVersionLogic) GetLatestVersion(req *types.GetLatestVersionReq) (*types.GetLatestVersionRes, error) {
-	if req.ArchID == 0 {
+	decision, err := ResolveUpdateDecision(l.ctx, l.svcCtx, l.logger,
+		req.AppID, req.PlatformID, req.ArchID, req.DeviceID, req.Version)
+	if err != nil {
+		return nil, err
+	}
+	if decision == nil {
 		return &types.GetLatestVersionRes{HasUpdate: false}, nil
 	}
 
-	var app update_models.UpdateApp
-	if err := l.svcCtx.DB.Where("app_id = ? AND is_active = ?", req.AppID, true).First(&app).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, fmt.Errorf("应用不存在或已停用")
+	target := decision.Target
+	var pkg *types.InstallPackage
+	if target.Package != nil {
+		pkg = &types.InstallPackage{Type: target.Type}
+		if target.Package.SelfHosted != nil {
+			pkg.SelfHosted = &types.SelfHostedPackage{
+				BlockMapUrl: target.Package.SelfHosted.BlockMapUrl,
+				Sha512:      target.Package.SelfHosted.Sha512,
+			}
 		}
-		l.logger.Error(model.LogMsg{Text: "查询应用失败", Data: map[string]any{"appId": req.AppID, "err": err.Error()}})
-		return nil, fmt.Errorf("查询应用失败")
-	}
-
-	var architecture update_models.UpdateArchitecture
-	if err := l.svcCtx.DB.Where("app_id = ? AND platform_id = ? AND arch_id = ? AND is_active = ?",
-		req.AppID, req.PlatformID, req.ArchID, true).First(&architecture).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, fmt.Errorf("不支持的平台或架构")
+		if target.Package.Store != nil {
+			pkg.Store = &types.StorePackage{}
 		}
-		l.logger.Error(model.LogMsg{Text: "查询架构失败", Data: map[string]any{"appId": req.AppID, "platformId": req.PlatformID, "archId": req.ArchID, "err": err.Error()}})
-		return nil, fmt.Errorf("查询架构失败")
 	}
-
-	stableID, grayID, rollout, minVer, forceFlag, active := l.loadPolicy(architecture)
-
-	resolved := coreupdate.Resolve(coreupdate.ResolveInput{
-		AppID:           req.AppID,
-		ArchitectureID:  architecture.ID,
-		DeviceID:        req.DeviceID,
-		UserID:          identity.UserID(l.ctx),
-		CurrentVersion:  req.Version,
-		StableVersionID: stableID,
-		GrayVersionID:   grayID,
-		RolloutPercent:  rollout,
-		MinVersion:      minVer,
-		ForceUpdate:     forceFlag,
-		PolicyActive:    active,
-	})
-
-	if resolved.TargetVersionID == 0 {
-		return &types.GetLatestVersionRes{HasUpdate: false}, nil
-	}
-
-	var target update_models.UpdateVersion
-	if err := l.svcCtx.DB.First(&target, resolved.TargetVersionID).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return &types.GetLatestVersionRes{HasUpdate: false}, nil
-		}
-		l.logger.Error(model.LogMsg{Text: "查询目标版本失败", Data: map[string]any{"targetVersionId": resolved.TargetVersionID, "err": err.Error()}})
-		return nil, fmt.Errorf("查询目标版本失败")
-	}
-
-	if !coreupdate.CompareVersion(target.Version, req.Version) {
-		return &types.GetLatestVersionRes{HasUpdate: false}, nil
-	}
-
 	resp := &types.GetLatestVersionRes{
 		HasUpdate:      true,
-		ForceUpdate:    resolved.ForceUpdate,
-		ArchitectureID: architecture.ID,
+		ForceUpdate:    decision.ResolveResult.ForceUpdate,
+		ArchitectureID: decision.ArchitectureID,
 		Version:        target.Version,
 		FileUrl:        target.FileUrl,
+		Size:           target.Size,
+		MD5:            target.Md5,
 		Description:    target.Description,
 		ReleaseNotes:   target.ReleaseNotes,
+		Type:           target.Type,
+		Package:        pkg,
 	}
 
 	l.logger.Info(model.LogMsg{
 		Text: "检查更新",
 		Data: map[string]interface{}{
 			"appId":          req.AppID,
-			"archId":         architecture.ID,
+			"archId":         decision.ArchitectureID,
 			"currentVersion": req.Version,
 			"targetVersion":  target.Version,
-			"inGrayRollout":  resolved.InGrayRollout,
-			"forceUpdate":    resolved.ForceUpdate,
+			"type":           target.Type,
+			"inGrayRollout":  decision.ResolveResult.InGrayRollout,
+			"forceUpdate":    decision.ResolveResult.ForceUpdate,
 		},
 	})
 
 	return resp, nil
-}
-
-func (l *GetLatestVersionLogic) loadPolicy(arch update_models.UpdateArchitecture) (stableID, grayID, rollout uint, minVer string, forceFlag, active bool) {
-	var policy update_models.UpdateReleasePolicy
-	err := l.svcCtx.DB.Where("architecture_id = ? AND is_active = ?", arch.ID, true).First(&policy).Error
-	if err == nil {
-		return policy.StableVersionID, policy.GrayVersionID, policy.RolloutPercent, policy.MinVersion, policy.ForceUpdate, true
-	}
-
-	var latest update_models.UpdateVersion
-	if err := l.svcCtx.DB.Where("architecture_id = ?", arch.ID).Order("created_at DESC").First(&latest).Error; err == nil {
-		return latest.ID, 0, 0, "", false, true
-	}
-	return 0, 0, 0, "", false, false
 }

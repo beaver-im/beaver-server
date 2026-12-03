@@ -19,31 +19,6 @@
 
 package utils
 
-import (
-	"regexp"
-
-	beaverlog "beaver/utils/beaverlog"
-	"beaver/utils/beaverlog/model"
-)
-
-func InListByRegex(list []string, key string) (ok bool) {
-
-	for _, s := range list {
-		regex, err := regexp.Compile(s)
-		if err != nil {
-			beaverlog.New("list").Error(model.LogMsg{
-				Text: "正则表达式编译失败",
-				Data: map[string]any{"expr": s, "err": err.Error()},
-			})
-			return
-		}
-		if regex.MatchString(key) {
-			return true
-		}
-	}
-	return false
-}
-
 func InList(list []string, key string) bool {
 	for _, i := range list {
 		if i == key {

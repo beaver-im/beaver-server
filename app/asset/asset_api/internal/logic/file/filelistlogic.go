@@ -22,6 +22,7 @@ package logic
 import (
 	"context"
 
+	"beaver/app/asset/asset_api/internal/handler/common"
 	"beaver/app/asset/asset_api/internal/svc"
 	"beaver/app/asset/asset_api/internal/types"
 	assettypes "beaver/app/asset/asset_rpc/pb"
@@ -52,7 +53,7 @@ func (l *FileListLogic) FileList(req *types.ListFilesReq) (resp *types.ListFiles
 	}
 	tmp2 := make([]types.FileItem, 0, len(rpcRes.List))
 	for _, it1 := range rpcRes.List {
-		tmp2 = append(tmp2, types.FileItem{ID: it1.Id, FileKey: it1.FileKey, OriginalName: it1.OriginalName, Size: it1.Size, Path: it1.Path, Md5: it1.Md5, Type: it1.Type, Source: it1.Source, CreatedAt: it1.CreatedAt, UpdatedAt: it1.UpdatedAt})
+		tmp2 = append(tmp2, types.FileItem{ID: it1.Id, FileKey: it1.FileKey, OriginalName: it1.OriginalName, Size: it1.Size, Path: it1.Path, Md5: it1.Md5, Type: it1.Type, Source: it1.Source, Url: common.BuildFileURL(l.svcCtx, it1.Source, it1.Path, it1.FileKey), CreatedAt: it1.CreatedAt, UpdatedAt: it1.UpdatedAt})
 	}
 	return &types.ListFilesRes{Total: rpcRes.Total, List: tmp2}, nil
 }

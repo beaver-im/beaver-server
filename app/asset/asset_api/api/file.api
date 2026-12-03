@@ -1,6 +1,6 @@
 syntax = "v1"
 
-// 队间文件记录面（S2S）。对外上传见 file_public.api（第三平面）。
+// 队间文件面（S2S）：文件记录 + 上传能力票换发。对外上传见 file_public.api。
 
 type (
 	SaveFileReq {
@@ -28,6 +28,7 @@ type (
 		Md5          string `json:"md5,optional"`
 		Type         string `json:"type,optional"`
 		Source       string `json:"source,optional"`
+		Url          string `json:"url,optional"` // 完整访问 URL，由 asset 按来源生成
 		CreatedAt    string `json:"createdAt,optional"`
 		UpdatedAt    string `json:"updatedAt,optional"`
 	}
@@ -86,6 +87,18 @@ type (
 )
 
 type (
+	// 平台 BFF 经 S2S 代领短时上传能力票；调用方身份取 X-Client-Id。
+	GetUploadTokenReq {
+		UserID string `json:"userId"` // 上传归属主体（BFF 在已登录上下文填入）
+	}
+
+	GetUploadTokenRes {
+		UploadToken string `json:"uploadToken"` // 短时上传能力票 beaver:upload
+		ExpiresIn   int64  `json:"expiresIn"`   // 有效期（秒）
+	}
+)
+
+type (
 	GetFileDetailReq {
 		FileKey string `json:"fileKey,optional"`
 	}
@@ -97,6 +110,7 @@ type (
 		Path         string `json:"path,optional"`
 		Md5          string `json:"md5,optional"`
 		Type         string `json:"type,optional"`
+		Url          string `json:"url,optional"` // 完整访问 URL，由 asset 按来源生成
 		CreatedAt    string `json:"createdAt,optional"`
 		UpdatedAt    string `json:"updatedAt,optional"`
 	}
@@ -134,4 +148,8 @@ service asset {
 	@doc "队间：按文件Key取详情"
 	@handler FileDetailByKey
 	post /beaver/api/asset/file/v1/detail_by_key (GetFileDetailReq) returns (GetFileDetailRes)
+
+	@doc "队间：代领短时上传能力票（调用方由 S2S 票据确定）"
+	@handler GetUploadToken
+	post /beaver/api/asset/file/v1/upload_token (GetUploadTokenReq) returns (GetUploadTokenRes)
 }

@@ -56,13 +56,13 @@ func (l *FileUploadLogic) FileUpload(req *types.FileUploadReq, file multipart.Fi
 	return common.UploadFile(l.ctx, l.svcCtx, file, fileHead, fileInfoStr, store, source)
 }
 
-// VerifyUploadToken 校验第三平面短时上传票，返回归属 userId。
+// VerifyUploadToken 校验 beaver:upload 短时上传能力票，返回归属 userId。
 func VerifyUploadToken(svcCtx *svc.ServiceContext, rawToken string) (string, error) {
 	token := strings.TrimSpace(rawToken)
 	if token == "" {
 		return "", errors.New("缺少上传凭证")
 	}
-	secret := strings.TrimSpace(svcCtx.Config.Upload.AccessSecret)
+	secret := strings.TrimSpace(svcCtx.Config.Auth.Upload.AccessSecret)
 	if secret == "" {
 		return "", errors.New("上传凭证配置不完整")
 	}

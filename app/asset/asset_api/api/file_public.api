@@ -1,8 +1,8 @@
 syntax = "v1"
 
-// 第三平面：asset 对外上传产品面（经网关，group 以 _public 结尾）。
-// 平台持 Upload.Clients 秘钥换短时 beaver:upload 票；浏览器带票经网关上传。
-// 与登录票、内部 S2S 平行，互不冒充。
+// asset 对外上传产品面（经网关，group 以 _public 结尾）。
+// 平台 BFF 先经 S2S 在 file.api 换短时 beaver:upload 票；浏览器带票经本面上传。
+// 换票口不在本文件：本面只放无需登录票的公开端点。
 
 type (
 	PreviewReq {
@@ -16,19 +16,6 @@ type (
 		LocalPath    string `json:"localPath,optional"`
 		ContentType  string `json:"contentType,optional"`
 		OriginalName string `json:"originalName,optional"`
-	}
-)
-
-type (
-	GetUploadTokenReq {
-		ClientID     string `json:"clientId"`     // 平台 clientId（asset Upload.Clients 键）
-		ClientSecret string `json:"clientSecret"` // 平台秘钥
-		UserID       string `json:"userId"`       // 上传归属主体（持钥平台在已登录上下文填入）
-	}
-
-	GetUploadTokenRes {
-		UploadToken string `json:"uploadToken"` // 短时上传能力票 beaver:upload
-		ExpiresIn   int64  `json:"expiresIn"`   // 有效期（秒）
 	}
 )
 
@@ -70,10 +57,6 @@ service asset {
 	@doc "文件预览（公开面，返回文件流或重定向）"
 	@handler Preview
 	get /beaver/api/asset/file_public/v1/preview (PreviewReq) returns (PreviewRes)
-
-	@doc "平台换取短时上传能力票（第三平面凭据）"
-	@handler GetUploadToken
-	post /beaver/api/asset/file_public/v1/upload_token (GetUploadTokenReq) returns (GetUploadTokenRes)
 
 	@doc "文件上传（经网关；Bearer 须为 beaver:upload）"
 	@handler FileUpload

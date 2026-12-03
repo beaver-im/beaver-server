@@ -19,7 +19,11 @@
 
 package types
 
-import "github.com/zeromicro/go-zero/core/logx"
+import (
+	"beaver/commonconfig"
+
+	"github.com/zeromicro/go-zero/core/logx"
+)
 
 // Config 网关负责：验外部票 → 写可信身份头 → 签网关身份断言 → 转发。
 // 业务用 JWKS 验网关公钥（北向）或本团队 S2S.Secret（东西向）；网关不持有任何团队签发密钥。
@@ -32,28 +36,16 @@ type Config struct {
 	Log          logx.LogConf
 	Limit        LimitConfig
 
-	Auth           AuthConfigs     `json:",optional"`
-	Assertion      AssertionConfig `json:",optional"`
-	PublicPatterns []string        `json:",optional"`
-	AuthRules      []AuthRule      `json:",optional"`
+	Auth           commonconfig.AuthConfigs `json:",optional"`
+	Assertion      AssertionConfig          `json:",optional"`
+	PublicPatterns []string                 `json:",optional"`
+	AuthRules      []AuthRule               `json:",optional"`
 }
 
 // AuthRule 一条鉴权平面规则：路径正则 → 外部票类型（beaver/open/admin/public）。
 type AuthRule struct {
 	Pattern string `json:",optional"`
 	Ticket  string `json:",optional"`
-}
-
-// AuthConfigs 三类外部票的验签密钥集合，按平面各占一段、三把独立。
-type AuthConfigs struct {
-	AuthBeaver AuthConfig `json:",optional"`
-	AuthOpen   AuthConfig `json:",optional"`
-	AuthAdmin  AuthConfig `json:",optional"`
-}
-
-// AuthConfig 单个平面的外部票验签密钥。
-type AuthConfig struct {
-	AccessSecret string `json:",optional"`
 }
 
 // AssertionConfig 网关北向身份断言（ES256）签发配置。

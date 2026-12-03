@@ -17,7 +17,8 @@ Log:
   TimeFormat: 2006-01-02T15:04:05
   Stat: false
 Auth:
-  AccessSecret: beaver-jwt-user-5a99dd68227b4aa4bca260349995d485
+  User:
+    AccessSecret: beaver-jwt-user-5a99dd68227b4aa4bca260349995d485
 # 入站 S2S Token：本团队业务面共用一套凭据，票据受众统一 core:api。
 # 北向：JWKS 验网关 ES256 断言（公钥材料，可公开；轮换时 JWKS 可挂多 kid）。
 Assertion:
