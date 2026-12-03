@@ -65,6 +65,6 @@ S2S:
       ClientSecret: beaver-s2s-relation-call-9c7779c8d6fefb51664e92010b2ee080
     open:
       ClientSecret: beaver-s2s-relation-open-909ff59fa17eae2a96e41d100e49705b
-    admin:
+    admin_api:
       ClientSecret: beaver-s2s-relation-admin-2326dd82db0d78cd09ea1831cab2f2fc
 

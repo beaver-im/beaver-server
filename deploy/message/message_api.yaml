@@ -56,7 +56,7 @@ S2S:
       ClientSecret: beaver-s2s-message-call-cf0ed1343d03c36182c309a04f1265fc
     open:
       ClientSecret: beaver-s2s-message-open-05f1864626499e820364af1e0b0ee633
-    admin:
+    admin_api:
       ClientSecret: beaver-s2s-message-admin-60feed8c39315a97f6316c3f2c2a4323
     agent:
       ClientSecret: beaver-s2s-message-agent-d50d29c42173d58f03900edb3fc6bc52

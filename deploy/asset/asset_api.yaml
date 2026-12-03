@@ -100,6 +100,6 @@ S2S:
   Clients:
     open:
       ClientSecret: beaver-s2s-asset-open-42b85e166a37291645c08942b47bfe9d
-    admin:
+    admin_api:
       ClientSecret: beaver-s2s-asset-admin-4921668b75718a793a30f5ac7fe8f9f5
 
