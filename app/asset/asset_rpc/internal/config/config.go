@@ -30,10 +30,4 @@ type Config struct {
 		Password string
 		Db       int
 	}
-	Qiniu struct {
-		AK         string
-		SK         string
-		Bucket     string
-		ExpireTime int64
-	}
 }

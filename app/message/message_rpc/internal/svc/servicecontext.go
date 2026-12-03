@@ -33,13 +33,9 @@ import (
 	"beaver/app/notification/notification_rpc/notification"
 	opencli "beaver/remote/open"
 
-	"beaver/app/platform/platform_rpc/platform"
-
 	"beaver/app/account/account_rpc/client/user"
 
 	"beaver/common/zrpc_interceptor"
-
-	"beaver/core/corepush"
 
 	"beaver/commonconfig"
 	"beaver/core/coregorm"
@@ -49,7 +45,6 @@ import (
 	"beaver/core/corerocketmq"
 
 	"beaver/core/corewebhook"
-
 
 	versionPkg "beaver/core/version"
 
@@ -77,13 +72,9 @@ type ServiceContext struct {
 
 	NotificationRpc notification.Notification
 
-	PlatformRpc platform.Platform
-
 	RocketMQ *corerocketmq.Client
 
 	WebhookSender *corewebhook.WebhookSender
-
-	PushSender *corepush.PushSender
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -104,8 +95,6 @@ func NewServiceContext(c config.Config) *ServiceContext {
 
 	notificationRpc := notification.NewNotification(zrpc.MustNewClient(c.NotificationRpc, rpcOpt))
 
-	platformRpc := platform.NewPlatform(zrpc.MustNewClient(c.PlatformRpc, rpcOpt))
-
 	// 装配各跨仓对端的 S2S 出站客户端（域名与凭据来自本服务 yaml）：
 	// open=beaver-open；agent=beaver-ai（py）。
 	commonconfig.Load(c.RemoteProxy)
@@ -118,7 +107,6 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		AccessKey: c.RocketMQ.AccessKey,
 		SecretKey: c.RocketMQ.SecretKey,
 	})
-
 
 	return &ServiceContext{
 		Config: c,
@@ -137,8 +125,6 @@ func NewServiceContext(c config.Config) *ServiceContext {
 
 		NotificationRpc: notificationRpc,
 
-		PlatformRpc: platformRpc,
-
 		RocketMQ: mqClient,
 
 		WebhookSender: corewebhook.NewWebhookSender(
@@ -147,35 +133,6 @@ func NewServiceContext(c config.Config) *ServiceContext {
 
 			newOpenWebhookLogWriter(),
 		),
-
-		PushSender: corepush.NewPushSender(corepush.Config{
-
-			Enabled: c.Push.Enabled,
-
-			FCM: corepush.FCMConfig{
-
-				Enabled: c.Push.FCM.Enabled,
-
-				ProjectID: c.Push.FCM.ProjectID,
-
-				CredentialsFile: c.Push.FCM.CredentialsFile,
-			},
-
-			APNs: corepush.APNsConfig{
-
-				Enabled: c.Push.APNs.Enabled,
-
-				KeyFile: c.Push.APNs.KeyFile,
-
-				KeyID: c.Push.APNs.KeyID,
-
-				TeamID: c.Push.APNs.TeamID,
-
-				BundleID: c.Push.APNs.BundleID,
-
-				Production: c.Push.APNs.Production,
-			},
-		}),
 	}
 
 }

@@ -1,7 +1,7 @@
-import "api/update_public.api"
+import "api/update.api"
 import "api/feedback.api"
 import "api/workbench.api"
-import "api/admin.api"
+import "api/report.api"
 import "api/auth_public.api"
 
 // goctl api go -api platform_api.api -dir . --home ../../../template

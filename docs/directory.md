@@ -230,7 +230,6 @@ app/account/account_models/
 | `corerocketmq/` | RocketMQ 生产者/消费者 |
 | `coreetcd/` | etcd 服务注册发现 |
 | ~~`coreopensearch/`~~ | 已移除：OpenSearch 属于日志增值服务，在独立仓 `beaver-server-observability` |
-| `corepush/` | 推送通道 |
 | `coreonline/` | 在线状态 |
 | `coreupdate/` | 版本发布（`release.go`） |
 | `corewebhook/` | Webhook 投递 |

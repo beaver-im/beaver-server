@@ -28,9 +28,6 @@ Redis:
   Addr: 127.0.0.1:6379
   Password: '123456'
   DB: 0
-WhiteList:
-  - /beaver/api/account/auth_public/.*
-  - /beaver/api/asset/file_public/v1/preview
 Email:
   QQ:
     Host: smtp.qq.com

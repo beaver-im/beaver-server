@@ -37,7 +37,6 @@ type Config struct {
 		Password string
 		Db       int
 	}
-	WhiteList []string
 	// AccountRpc 本域 rpc（user + auth 同进程，etcd accountrpc.rpc）
 	AccountRpc      zrpc.RpcClientConf
 	RelationRpc     zrpc.RpcClientConf // relation_rpc（friend+group）

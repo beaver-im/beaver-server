@@ -14,8 +14,3 @@ RedisConf:
   Addr: 127.0.0.1:6379
   Password: '123456'
   DB: 0
-Qiniu:
-  AK: 380CCZeJZztGl2g3mX-OhufNPkkYaE-HqL2ybfvc
-  SK: CSaNAQG2hiDUHSpQNJWJmktCA9mj9M2_0qYkRqLr
-  Bucket: beaver-im
-  ExpireTime: 3600 # 签名URL有效期, 单位：秒

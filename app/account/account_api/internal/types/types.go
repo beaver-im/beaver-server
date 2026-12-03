@@ -33,8 +33,7 @@ type AuthTokenRes struct {
 }
 
 type AuthenticationReq struct {
-	Token     string `header:"Token,optional"`
-	ValidPath string `header:"ValidPath,optional"`
+	Token string `header:"Token,optional"`
 }
 
 type AuthenticationRes struct {

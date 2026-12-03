@@ -24,7 +24,6 @@ import (
 	assettypes "beaver/app/asset/asset_rpc/pb"
 	"beaver/app/platform/platform_api/internal/config"
 	"beaver/app/platform/platform_api/internal/middleware"
-	platformcli "beaver/app/platform/platform_rpc/platform"
 	"beaver/common/zrpc_interceptor"
 	"beaver/core/coregorm"
 	"beaver/core/coreredis"
@@ -41,7 +40,6 @@ type ServiceContext struct {
 	DB          *gorm.DB
 	Redis       *redis.Client
 	FileRpc     assettypes.FileClient
-	PlatformRpc platformcli.Platform
 	RocketMQ    *corerocketmq.Client
 	// JwtS2s 由 .api 的 @server 声明接线（用户票 / 机器票分开挂）。
 	JwtS2s rest.Middleware
@@ -62,7 +60,6 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		DB:          mysqlDb,
 		Redis:       client,
 		FileRpc:     file.NewFile(zrpc.MustNewClient(c.FileRpc, rpcOpt)),
-		PlatformRpc: platformcli.NewPlatform(zrpc.MustNewClient(c.PlatformRpc, rpcOpt)),
 		RocketMQ:    mqClient,
 		JwtS2s:      middleware.NewJwtS2sMiddleware(c).Handle,
 	}

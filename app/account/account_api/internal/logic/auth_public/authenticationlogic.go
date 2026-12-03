@@ -31,7 +31,6 @@ import (
 	beaverlog "beaver/utils/beaverlog"
 	"beaver/utils/beaverlog/model"
 	"beaver/utils/jwts"
-	utils "beaver/utils/list"
 )
 
 type AuthenticationLogic struct {
@@ -49,9 +48,6 @@ func NewAuthenticationLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Au
 }
 
 func (l *AuthenticationLogic) Authentication(req *types.AuthenticationReq) (*types.AuthenticationRes, error) {
-	if utils.InListByRegex(l.svcCtx.Config.WhiteList, req.ValidPath) {
-		return &types.AuthenticationRes{}, nil
-	}
 	if req.Token == "" {
 		return nil, errors.New("token不能为空")
 	}
@@ -60,7 +56,7 @@ func (l *AuthenticationLogic) Authentication(req *types.AuthenticationReq) (*typ
 	if err != nil {
 		l.logger.Warn(model.LogMsg{
 			Text: "令牌解析失败",
-			Data: map[string]any{"path": req.ValidPath, "err": err.Error()},
+			Data: map[string]any{"err": err.Error()},
 		})
 		return nil, errors.New("认证失败")
 	}
@@ -106,7 +102,7 @@ func (l *AuthenticationLogic) Authentication(req *types.AuthenticationReq) (*typ
 	if loginInfo == nil {
 		l.logger.Warn(model.LogMsg{
 			Text: "令牌已失效",
-			Data: map[string]any{"userId": claims.UserID, "path": req.ValidPath},
+			Data: map[string]any{"userId": claims.UserID},
 		})
 		return nil, errors.New("token已失效")
 	}

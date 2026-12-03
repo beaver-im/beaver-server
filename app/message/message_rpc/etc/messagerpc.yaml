@@ -59,29 +59,10 @@ NotificationRpc:
     Hosts:
     - 127.0.0.1:2379
     Key: notificationrpc.rpc
-PlatformRpc:
-  NonBlock: true
-  Etcd:
-    Hosts:
-    - 127.0.0.1:2379
-    Key: platformrpc.rpc
 RocketMQ:
   Addr: 127.0.0.1:9876
   AccessKey: rootuser
   SecretKey: '123456a'
-Push:
-  Enabled: false
-  FCM:
-    Enabled: false
-    ProjectID: ""
-    CredentialsFile: ""
-  APNs:
-    Enabled: false
-    KeyFile: ""
-    KeyID: ""
-    TeamID: ""
-    BundleID: ""
-    Production: false
 
 S2S:
   Secret: beaver-s2s-account-b0db00321ca84fc783a2ba81505e82b1

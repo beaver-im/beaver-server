@@ -22,12 +22,6 @@ FileRpc:
     Hosts:
       - 127.0.0.1:2379
     Key: assetrpc.rpc
-PlatformRpc:
-  NonBlock: true
-  Etcd:
-    Hosts:
-      - 127.0.0.1:2379
-    Key: platformrpc.rpc
 UserRpc:
   NonBlock: true
   Etcd:

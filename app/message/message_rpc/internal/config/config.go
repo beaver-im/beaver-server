@@ -44,23 +44,6 @@ type Config struct {
 	FriendRpc       zrpc.RpcClientConf
 	GroupRpc        zrpc.RpcClientConf
 	NotificationRpc zrpc.RpcClientConf
-	PlatformRpc     zrpc.RpcClientConf
-	Push            struct {
-		Enabled bool
-		FCM     struct {
-			Enabled         bool
-			ProjectID       string
-			CredentialsFile string
-		}
-		APNs struct {
-			Enabled    bool
-			KeyFile    string
-			KeyID      string
-			TeamID     string
-			BundleID   string
-			Production bool
-		}
-	}
 	// RemoteProxy 唯一出站注册表：本仓出站到其它团队走各自标准 HTTP 契约 + 机器票 Bearer；
 	// 外仓打 A 主体（Beaver）统一走 gateway_api 的 /beaver/api/... 标准契约，业务能力只有这一套 HTTP 契约；
 	// 本仓出站不使用任何 /internal/* 私有端点，只走对端标准 .api 路径。

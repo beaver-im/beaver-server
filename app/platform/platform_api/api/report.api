@@ -1,0 +1,76 @@
+syntax = "v1"
+
+// ==================== 内容举报（举报域）====================
+
+type (
+ContentReportItem {
+		ID             uint64   `json:"id,optional"` // 举报ID
+		ReporterUserID string   `json:"reporterUserId,optional"` // 举报人ID
+		TargetType     int32    `json:"targetType,optional"` // 对象类型 1用户 2消息 3动态 4群组
+		TargetID       string   `json:"targetId,optional"` // 对象ID
+		ReasonType     int32    `json:"reasonType,optional"` // 原因类型
+		Content        string   `json:"content,optional"` // 补充说明
+		FileNames      []string `json:"fileNames,optional"` // 证据附件
+		Status         int32    `json:"status,optional"` // 状态
+		CaseID         uint64   `json:"caseId,optional"` // 关联工单ID
+		HandlerID      string   `json:"handlerId,optional"` // 处理人ID
+		HandleRemark   string   `json:"handleRemark,optional"` // 处理备注
+		CreatedAt      string   `json:"createdAt,optional"` // 创建时间
+	}
+
+ListContentReportsReq {
+		Page           int32  `json:"page,optional"` // 页码
+		PageSize       int32  `json:"pageSize,optional"` // 每页条数
+		Status         int32  `json:"status,optional"` // 状态筛选
+		TargetType     int32  `json:"targetType,optional"` // 对象类型筛选
+		TargetID       string `json:"targetId,optional"` // 对象ID筛选
+		ReporterUserID string `json:"reporterUserId,optional"` // 举报人筛选
+	}
+
+ListContentReportsRes {
+		Total int64               `json:"total,optional"` // 总数
+		List  []ContentReportItem `json:"list,optional"` // 举报列表
+	}
+)
+
+type (
+GetContentReportReq {
+		ID uint64 `json:"id,optional"` // 举报ID
+	}
+
+GetContentReportRes {
+		Report *ContentReportItem `json:"report,optional"` // 举报详情
+	}
+)
+
+type (
+UpdateContentReportsReq {
+		IDs          []uint64 `json:"ids,optional"` // 举报ID列表
+		Action       int32    `json:"action,optional"` // 批量操作
+		HandlerID    string   `json:"handlerId,optional"` // 处理人ID
+		HandleRemark string   `json:"handleRemark,optional"` // 处理备注
+		CaseID       uint64   `json:"caseId,optional"` // 关联工单ID
+	}
+
+UpdateContentReportsRes {
+		AffectedCount int64 `json:"affectedCount,optional"` // 影响条数
+	}
+)
+
+@server (
+	group: report
+	middleware: JwtS2s
+)
+service platform {
+	@doc "分页查询内容举报"
+	@handler listContentReports
+	post /beaver/api/platform/report/v1/list_content_reports (ListContentReportsReq) returns (ListContentReportsRes)
+
+	@doc "查询单条内容举报"
+	@handler getContentReport
+	post /beaver/api/platform/report/v1/get_content_report (GetContentReportReq) returns (GetContentReportRes)
+
+	@doc "批量处理内容举报"
+	@handler updateContentReports
+	post /beaver/api/platform/report/v1/update_content_reports (UpdateContentReportsReq) returns (UpdateContentReportsRes)
+}
