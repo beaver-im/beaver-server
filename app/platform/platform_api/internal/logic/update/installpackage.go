@@ -20,8 +20,8 @@
 package update
 
 import (
-	"beaver/app/platform/platform_models/update"
 	"beaver/app/platform/platform_api/internal/types"
+	"beaver/app/platform/platform_models/update"
 )
 
 // toModelPackage 把协议对象转成落库形态；整体缺省返回 nil，保持「未填写」语义。
