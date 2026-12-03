@@ -55,7 +55,7 @@ func (l *GetLatestVersionLogic) GetLatestVersion(req *types.GetLatestVersionReq)
 	target := decision.Target
 	var pkg *types.InstallPackage
 	if target.Package != nil {
-		pkg = &types.InstallPackage{}
+		pkg = &types.InstallPackage{Type: target.Type}
 		if target.Package.SelfHosted != nil {
 			pkg.SelfHosted = &types.SelfHostedPackage{
 				BlockMapUrl: target.Package.SelfHosted.BlockMapUrl,
