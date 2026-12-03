@@ -37,12 +37,6 @@ type Config struct {
 		Password string
 		Db       int
 	}
-	// Auth 用户 JWT 签名密钥，本服务独立签发并校验用户票：
-	// 本服务独立验用户票，不信任任何外部直接塞进来的 Beaver-User-Id。
-	Auth struct {
-		AccessSecret string
-		AccessExpire int // 秒
-	}
 	Domain      string // 项目对外访问域名（用于生成本地文件完整URL）
 	FileMaxSize map[string]float64
 	WhiteList   []string

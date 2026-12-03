@@ -52,7 +52,7 @@ func (l *AuthenticationLogic) Authentication(req *types.AuthenticationReq) (*typ
 		return nil, errors.New("token不能为空")
 	}
 
-	claims, err := jwts.ParseToken(req.Token, l.svcCtx.Config.Auth.AccessSecret)
+	claims, err := jwts.ParseToken(req.Token, l.svcCtx.Config.Auth.User.AccessSecret)
 	if err != nil {
 		l.logger.Warn(model.LogMsg{
 			Text: "令牌解析失败",
@@ -109,7 +109,7 @@ func (l *AuthenticationLogic) Authentication(req *types.AuthenticationReq) (*typ
 
 	loginInfo["last_active"] = time.Now().Format("2006-01-02 15:04:05")
 	updated, _ := json.Marshal(loginInfo)
-	l.svcCtx.Redis.Set(sessionKey, string(updated), time.Hour*time.Duration(l.svcCtx.Config.Auth.AccessExpire))
+	l.svcCtx.Redis.Set(sessionKey, string(updated), time.Hour*time.Duration(l.svcCtx.Config.Auth.User.AccessExpire))
 
 	return &types.AuthenticationRes{UserID: claims.UserID}, nil
 }

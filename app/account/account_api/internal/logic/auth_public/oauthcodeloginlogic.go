@@ -92,7 +92,7 @@ func (l *OAuthCodeLoginLogic) OAuthCodeLogin(req *types.OAuthCodeLoginReq) (*typ
 		NickName: userInfo.NickName,
 		UserID:   userInfo.UserId,
 		DeviceID: req.DeviceID,
-	}, l.svcCtx.Config.Auth.AccessSecret, l.svcCtx.Config.Auth.AccessExpire, jwts.AudienceUser)
+	}, l.svcCtx.Config.Auth.User.AccessSecret, l.svcCtx.Config.Auth.User.AccessExpire, jwts.AudienceUser)
 	if err != nil {
 		return nil, errors.New("服务内部异常")
 	}
@@ -101,7 +101,7 @@ func (l *OAuthCodeLoginLogic) OAuthCodeLogin(req *types.OAuthCodeLoginReq) (*typ
 		"token": token, "device_id": req.DeviceID, "device_type": preciseType,
 		"device_group": deviceGroup, "login_time": time.Now().Format("2006-01-02 15:04:05"),
 	})
-	if err = l.svcCtx.Redis.Set(key, string(loginInfo), time.Hour*time.Duration(l.svcCtx.Config.Auth.AccessExpire)).Err(); err != nil {
+	if err = l.svcCtx.Redis.Set(key, string(loginInfo), time.Hour*time.Duration(l.svcCtx.Config.Auth.User.AccessExpire)).Err(); err != nil {
 		return nil, errors.New("服务内部异常")
 	}
 
