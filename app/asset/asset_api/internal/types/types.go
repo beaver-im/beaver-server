@@ -172,6 +172,7 @@ type FileItem struct {
 	Md5          string `json:"md5,optional"`
 	Type         string `json:"type,optional"`
 	Source       string `json:"source,optional"`
+	Url          string `json:"url,optional"` // 完整访问 URL，由 asset 按来源生成
 	CreatedAt    string `json:"createdAt,optional"`
 	UpdatedAt    string `json:"updatedAt,optional"`
 }
