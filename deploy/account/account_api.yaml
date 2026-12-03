@@ -34,7 +34,7 @@ Email:
     Host: smtp.qq.com
     Port: 465
     Username: 123456@qq.com
-    Password: "123456"
+    Password: "123456a"
   # 未来可以添加其他邮箱服务商
   # Gmail:
   #   Host: smtp.gmail.com

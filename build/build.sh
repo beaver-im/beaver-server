@@ -32,7 +32,6 @@ declare -A BIN_PATHS=(
     [notification_api]="notification_api/notification"
     [notification_rpc]="notification_rpc/notificationrpc"
     [platform_api]="platform_api/platform"
-    [platform_rpc]="platform_rpc/platformrpc"
     [relation_api]="relation_api/relation"
     [relation_rpc]="relation_rpc/relationrpc"
     [push_api]="push_api/push"

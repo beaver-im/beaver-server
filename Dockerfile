@@ -54,8 +54,6 @@ RUN go build -ldflags="-s -w" -o notification_rpc/notificationrpc app/notificati
 # ==================== PLATFORM 相关服务 ====================
 # platform_api
 RUN go build -ldflags="-s -w" -o platform_api/platform app/platform/platform_api/platform.go
-# platform_rpc
-RUN go build -ldflags="-s -w" -o platform_rpc/platformrpc app/platform/platform_rpc/platformrpc.go
 
 # ==================== RELATION 相关服务（friend + group 合并）====================
 # relation_api

@@ -69,7 +69,7 @@ rules:
       old: "Host: smtp.qq.com"
       new: "REPLACE_ME_SMTP_HOST_LINE"
     - name: SMTP 密码
-      old: "123456"
+      old: "123456a"
       new: "REPLACE_ME_SMTP_PASSWORD"
 
   qiniu:

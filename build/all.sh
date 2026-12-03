@@ -31,7 +31,6 @@ modules=(
     "asset_rpc"
     "message_rpc"
     "notification_rpc"
-    "platform_rpc"
     "relation_rpc"
 
     # ==================== API 服务 ====================
