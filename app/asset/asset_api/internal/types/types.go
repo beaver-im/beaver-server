@@ -388,14 +388,13 @@ type GetFileDetailRes struct {
 	Path         string `json:"path,optional"`
 	Md5          string `json:"md5,optional"`
 	Type         string `json:"type,optional"`
+	Url          string `json:"url,optional"` // 完整访问 URL，由 asset 按来源生成
 	CreatedAt    string `json:"createdAt,optional"`
 	UpdatedAt    string `json:"updatedAt,optional"`
 }
 
 type GetUploadTokenReq struct {
-	ClientID     string `json:"clientId"`     // 平台 clientId（asset Upload.Clients 键）
-	ClientSecret string `json:"clientSecret"` // 平台秘钥
-	UserID       string `json:"userId"`       // 上传归属主体（持钥平台在已登录上下文填入）
+	UserID string `json:"userId"` // 上传归属主体（BFF 在已登录上下文填入）
 }
 
 type GetUploadTokenRes struct {

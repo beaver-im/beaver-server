@@ -218,6 +218,12 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Path:    "/beaver/api/asset/file/v1/save",
 					Handler: file.FileSaveHandler(serverCtx),
 				},
+				{
+					// 队间：代领短时上传能力票（调用方由 S2S 票据确定）
+					Method:  http.MethodPost,
+					Path:    "/beaver/api/asset/file/v1/upload_token",
+					Handler: file.GetUploadTokenHandler(serverCtx),
+				},
 			}...,
 		),
 	)
@@ -235,12 +241,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Method:  http.MethodPost,
 				Path:    "/beaver/api/asset/file_public/v1/upload",
 				Handler: file_public.FileUploadHandler(serverCtx),
-			},
-			{
-				// 平台换取短时上传能力票（第三平面凭据）
-				Method:  http.MethodPost,
-				Path:    "/beaver/api/asset/file_public/v1/upload_token",
-				Handler: file_public.GetUploadTokenHandler(serverCtx),
 			},
 		},
 	)

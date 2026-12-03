@@ -22,6 +22,7 @@ package logic
 import (
 	"context"
 
+	"beaver/app/asset/asset_api/internal/handler/common"
 	"beaver/app/asset/asset_api/internal/svc"
 	"beaver/app/asset/asset_api/internal/types"
 	assettypes "beaver/app/asset/asset_rpc/pb"
@@ -55,5 +56,5 @@ func (l *FileByMd5Logic) FileByMd5(req *types.GetFileByMd5Req) (resp *types.GetF
 	if rpcRes.File == nil {
 		return &types.GetFileByMd5Res{}, nil
 	}
-	return &types.GetFileByMd5Res{File: &types.FileItem{ID: rpcRes.File.Id, FileKey: rpcRes.File.FileKey, OriginalName: rpcRes.File.OriginalName, Size: rpcRes.File.Size, Path: rpcRes.File.Path, Md5: rpcRes.File.Md5, Type: rpcRes.File.Type, Source: rpcRes.File.Source, CreatedAt: rpcRes.File.CreatedAt, UpdatedAt: rpcRes.File.UpdatedAt}}, nil
+	return &types.GetFileByMd5Res{File: &types.FileItem{ID: rpcRes.File.Id, FileKey: rpcRes.File.FileKey, OriginalName: rpcRes.File.OriginalName, Size: rpcRes.File.Size, Path: rpcRes.File.Path, Md5: rpcRes.File.Md5, Type: rpcRes.File.Type, Source: rpcRes.File.Source, Url: common.BuildFileURL(l.svcCtx, rpcRes.File.Source, rpcRes.File.Path, rpcRes.File.FileKey), CreatedAt: rpcRes.File.CreatedAt, UpdatedAt: rpcRes.File.UpdatedAt}}, nil
 }

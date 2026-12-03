@@ -70,16 +70,11 @@ type Config struct {
 	RemoteProxy commonconfig.RemoteProxy `json:",optional"`
 	// Assertion 北向：用 JWKS 验网关 ES256 断言（iss + kid），不是共享 HMAC。
 	Assertion commonconfig.AssertionVerify `json:",optional"`
+	// Auth 外部票：asset 只负责 Upload 槽位（签发与校验 beaver:upload），不验登录票。
+	Auth commonconfig.AuthConfigs `json:",optional"`
 	// S2S 入站机器票：东西向队间调用与本服务共用同一套路由，凭据受众统一 core:api。
 	S2S struct {
 		Secret  string                     `json:",optional"`
 		Clients map[string]s2s.ClientEntry `json:",optional"`
-	}
-	// Upload 第三平面：asset 作为签发方发给各平台的产品凭据 + 短时上传票。
-	// ClientSecret 命名 beaver-asset-{接收方}-…；与登录票、S2S 平行；Clients 空则无法换票。
-	Upload struct {
-		AccessSecret string                     `json:",optional"` // 签发/校验 beaver:upload
-		AccessExpire int                        `json:",optional"` // 秒
-		Clients      map[string]s2s.ClientEntry `json:",optional"` // 平台 clientId → beaver-asset-*_api 秘钥
 	}
 }

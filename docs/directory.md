@@ -181,7 +181,7 @@ app/account/account_models/
 | `gateway.yaml` | 三条平级前缀规则 + 机器票 team/surface 映射 + 上游服务表 |
 | `core/gateway_api.go` | 路由匹配与反向代理主流程 |
 | `core/auth.go` | 剥身份头 → 验票 → 按平面重建身份头 → 注入机器票 |
-| `core/jwtBeaver.go` / `jwtOpen.go` / `jwtAdmin.go` | 三类外部票的验签实现 |
+| `core/jwtBeaver.go` / `jwtOpen.go` / `jwtAdmin.go` | 三类登录外部票的验签实现 |
 | `core/proxy.go` | 上游发现（etcd）、转发、响应回写 |
 | `types/config.go` | 配置结构 |
 

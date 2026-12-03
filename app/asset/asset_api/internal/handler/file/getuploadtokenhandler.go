@@ -20,7 +20,7 @@
 package handler
 
 import (
-	"beaver/app/asset/asset_api/internal/logic/file_public"
+	logic "beaver/app/asset/asset_api/internal/logic/file"
 	"beaver/app/asset/asset_api/internal/svc"
 	"beaver/app/asset/asset_api/internal/types"
 	"beaver/common/response"
@@ -37,7 +37,7 @@ func GetUploadTokenHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			return
 		}
 
-		l := file_public.NewGetUploadTokenLogic(r.Context(), svcCtx)
+		l := logic.NewGetUploadTokenLogic(r.Context(), svcCtx)
 		resp, err := l.GetUploadToken(&req)
 		response.Response(r, w, resp, err)
 	}

@@ -17,7 +17,7 @@
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
  */
 
-package file_public
+package logic
 
 import (
 	"context"
@@ -39,7 +39,7 @@ type GetUploadTokenLogic struct {
 	logger *beaverlog.Logger
 }
 
-// 平台换取短时上传能力票（第三平面凭据）
+// 平台 BFF 经 S2S 代领短时上传能力票：调用方由 JwtS2s 验签确定，不再传静态秘钥。
 func NewGetUploadTokenLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetUploadTokenLogic {
 	return &GetUploadTokenLogic{
 		ctx:    ctx,
@@ -49,17 +49,17 @@ func NewGetUploadTokenLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Ge
 }
 
 func (l *GetUploadTokenLogic) GetUploadToken(req *types.GetUploadTokenReq) (*types.GetUploadTokenRes, error) {
-	if !s2s.AuthenticateClient(l.svcCtx.Config.Upload.Clients, req.ClientID, req.ClientSecret) {
-		l.logger.Error(model.LogMsg{Text: "上传凭据校验失败", Data: map[string]interface{}{"clientId": req.ClientID}})
-		return nil, errors.New("invalid_client")
+	caller := strings.TrimSpace(s2s.PrincipalFromContext(l.ctx))
+	if caller == "" {
+		return nil, errors.New("缺少机器调用方身份")
 	}
 	userID := strings.TrimSpace(req.UserID)
 	if userID == "" {
 		return nil, errors.New("缺少上传用户身份")
 	}
 
-	secret := strings.TrimSpace(l.svcCtx.Config.Upload.AccessSecret)
-	expire := l.svcCtx.Config.Upload.AccessExpire
+	secret := strings.TrimSpace(l.svcCtx.Config.Auth.Upload.AccessSecret)
+	expire := l.svcCtx.Config.Auth.Upload.AccessExpire
 	if secret == "" || expire <= 0 {
 		return nil, errors.New("上传凭证配置不完整")
 	}
@@ -72,7 +72,7 @@ func (l *GetUploadTokenLogic) GetUploadToken(req *types.GetUploadTokenReq) (*typ
 	}
 
 	l.logger.Info(model.LogMsg{Text: "签发上传能力票成功", Data: map[string]interface{}{
-		"clientId":  req.ClientID,
+		"caller":    caller,
 		"expiresIn": int64(ttl.Seconds()),
 	}})
 	return &types.GetUploadTokenRes{UploadToken: token, ExpiresIn: int64(ttl.Seconds())}, nil

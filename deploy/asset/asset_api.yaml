@@ -84,6 +84,11 @@ AssetRpc:
     Hosts:
     - 127.0.0.1:2379
     Key: assetrpc.rpc
+# Auth 外部票：asset 只配 Upload 槽位，签发/校验 beaver:upload 短时能力票。
+Auth:
+  Upload:
+    AccessSecret: beaver-jwt-upload-7c2e9a1f4b8d4063a5e2c9f1d8b60475
+    AccessExpire: 600
 # 入站 S2S Token：本团队业务面共用一套凭据，票据受众统一 core:api。
 # 北向：JWKS 验网关 ES256 断言（公钥材料，可公开；轮换时 JWKS 可挂多 kid）。
 Assertion:
@@ -97,13 +102,4 @@ S2S:
       ClientSecret: beaver-s2s-asset-open-42b85e166a37291645c08942b47bfe9d
     admin:
       ClientSecret: beaver-s2s-asset-admin-4921668b75718a793a30f5ac7fe8f9f5
-# 第三平面：asset 发给各平台的产品凭据（签发方 asset_api；非登录、非 S2S）
-Upload:
-  AccessSecret: beaver-jwt-upload-7c2e9a1f4b8d4063a5e2c9f1d8b60475
-  AccessExpire: 600
-  Clients:
-    open:
-      ClientSecret: beaver-asset-open-3f8a1c9e6b2d4075c5a8e1f9d2b60384
-    admin:
-      ClientSecret: beaver-asset-admin-9e2c5f8a1d6b4073c5f9a2d8b1e60374
 

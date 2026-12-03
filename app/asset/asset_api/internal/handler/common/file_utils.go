@@ -534,4 +534,3 @@ func PresignMinioURL(ctx context.Context, client *minio.Client, bucket, objectKe
 	}
 	return u.String(), nil
 }
-
