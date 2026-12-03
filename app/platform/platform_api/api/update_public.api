@@ -1,0 +1,70 @@
+syntax = "v1"
+
+// ==================== 应用更新公开接口（无需认证，桌面/手机检查更新）====================
+
+type (
+ReportVersionReq {
+		DeviceID   string `header:"deviceId"`
+		Version    string `header:"version"`
+		AppID      string `json:"appId"`
+		PlatformID uint   `json:"platformId"`
+		ArchID     uint   `json:"archId"`
+	}
+
+ReportVersionRes {}
+)
+
+type (
+GetLatestVersionReq {
+		DeviceID   string `header:"deviceId"`
+		AppID      string `json:"appId"`
+		PlatformID uint   `json:"platformId"`
+		ArchID     uint   `json:"archId"`
+		Version    string `header:"version"`
+	}
+
+GetLatestVersionRes {
+		HasUpdate      bool            `json:"hasUpdate"`
+		ForceUpdate    bool            `json:"forceUpdate"`
+		ArchitectureID uint            `json:"architectureId,omitempty"`
+		Version        string          `json:"version,omitempty"`
+		FileUrl        string          `json:"fileUrl,omitempty"`
+		Size           int64           `json:"size"` // 安装包字节数
+		MD5            string          `json:"md5"` // 安装包MD5，所有升级类型共用
+		Description    string          `json:"description,omitempty"`
+		ReleaseNotes   string          `json:"releaseNotes,omitempty"`
+		Type           int             `json:"type"` // 升级类型：1=自己升级，2=商店
+		Package        *InstallPackage `json:"package,omitempty"` // 升级类型差异化配置，商店包或缺失时为空
+	}
+)
+
+type (
+GetLatestYmlReq {
+		DeviceID   string `header:"deviceId"`
+		Version    string `header:"version"`
+		AppID      string `path:"appId"`
+		PlatformID uint   `path:"platformId"`
+		ArchID     uint   `path:"archId"`
+	}
+
+// GetLatestYmlRes 仅作为 goctl 生成接线用的占位响应；
+// 真实响应由 handler 直接写 YAML 文本，见 getlatestymlhandler.go 的说明。
+GetLatestYmlRes {}
+)
+
+@server (
+	group: update_public
+)
+service platform {
+	@doc "上报版本信息"
+	@handler ReportVersion
+	post /beaver/api/platform/update_public/v1/report (ReportVersionReq) returns (ReportVersionRes)
+
+	@doc "获取最新版本"
+	@handler GetLatestVersion
+	post /beaver/api/platform/update_public/v1/latest (GetLatestVersionReq) returns (GetLatestVersionRes)
+
+	@doc "electron-updater 动态 latest.yml；无更新返回 404"
+	@handler GetLatestYml
+	get /beaver/api/platform/update_public/v1/feed/:appId/:platformId/:archId/latest.yml (GetLatestYmlReq) returns (GetLatestYmlRes)
+}

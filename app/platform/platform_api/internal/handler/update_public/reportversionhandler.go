@@ -20,7 +20,7 @@
 package handler
 
 import (
-	logic "beaver/app/platform/platform_api/internal/logic/update"
+	logic "beaver/app/platform/platform_api/internal/logic/update_public"
 	"beaver/app/platform/platform_api/internal/svc"
 	"beaver/app/platform/platform_api/internal/types"
 	"beaver/common/response"

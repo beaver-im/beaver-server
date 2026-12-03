@@ -1,4 +1,5 @@
 import "api/update.api"
+import "api/update_public.api"
 import "api/feedback.api"
 import "api/workbench.api"
 import "api/report.api"

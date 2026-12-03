@@ -17,7 +17,7 @@
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
  */
 
-package update
+package update_public
 
 import (
 	"bytes"

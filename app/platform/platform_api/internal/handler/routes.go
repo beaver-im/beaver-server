@@ -27,6 +27,7 @@ import (
 	feedback "beaver/app/platform/platform_api/internal/handler/feedback"
 	report "beaver/app/platform/platform_api/internal/handler/report"
 	update "beaver/app/platform/platform_api/internal/handler/update"
+	update_public "beaver/app/platform/platform_api/internal/handler/update_public"
 	workbench "beaver/app/platform/platform_api/internal/handler/workbench"
 	"beaver/app/platform/platform_api/internal/svc"
 
@@ -188,20 +189,20 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			{
 				// electron-updater 动态 latest.yml；无更新返回 404
 				Method:  http.MethodGet,
-				Path:    "/beaver/api/platform/update/v1/feed/:appId/:platformId/:archId/latest.yml",
-				Handler: update.GetLatestYmlHandler(serverCtx),
+				Path:    "/beaver/api/platform/update_public/v1/feed/:appId/:platformId/:archId/latest.yml",
+				Handler: update_public.GetLatestYmlHandler(serverCtx),
 			},
 			{
 				// 获取最新版本
 				Method:  http.MethodPost,
-				Path:    "/beaver/api/platform/update/v1/latest",
-				Handler: update.GetLatestVersionHandler(serverCtx),
+				Path:    "/beaver/api/platform/update_public/v1/latest",
+				Handler: update_public.GetLatestVersionHandler(serverCtx),
 			},
 			{
 				// 上报版本信息
 				Method:  http.MethodPost,
-				Path:    "/beaver/api/platform/update/v1/report",
-				Handler: update.ReportVersionHandler(serverCtx),
+				Path:    "/beaver/api/platform/update_public/v1/report",
+				Handler: update_public.ReportVersionHandler(serverCtx),
 			},
 		},
 	)

@@ -20,7 +20,7 @@
 package handler
 
 import (
-	logic "beaver/app/platform/platform_api/internal/logic/update"
+	logic "beaver/app/platform/platform_api/internal/logic/update_public"
 	"beaver/app/platform/platform_api/internal/svc"
 	"beaver/app/platform/platform_api/internal/types"
 	"beaver/common/response"
@@ -29,16 +29,16 @@ import (
 	"github.com/zeromicro/go-zero/rest/httpx"
 )
 
-func GetLatestVersionHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
+func GetLatestYmlHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		var req types.GetLatestVersionReq
+		var req types.GetLatestYmlReq
 		if err := httpx.Parse(r, &req); err != nil {
 			response.Response(r, w, nil, err)
 			return
 		}
 
-		l := logic.NewGetLatestVersionLogic(r.Context(), svcCtx)
-		resp, err := l.GetLatestVersion(&req)
+		l := logic.NewGetLatestYmlLogic(r.Context(), svcCtx)
+		resp, err := l.GetLatestYml(&req)
 		response.Response(r, w, resp, err)
 	}
 }
