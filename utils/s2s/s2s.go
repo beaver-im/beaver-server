@@ -15,8 +15,6 @@
  * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
- *
- * beaver-server-header-v1
  */
 
 // Package s2s 机器票（OAuth2 client_credentials，HS256）的纯逻辑：签发 / 验签 / 调用方凭据校验 / Principal context。
@@ -113,7 +111,7 @@ func PrincipalFromContext(ctx context.Context) string {
 }
 
 // ClientEntry 被调方入站注册表里的一个调用方条目。
-// 注册表的 key 就是调用方 client_id（= 其 yaml 的 Name），条目不重复记身份；
+// 注册表的 key 就是调用方 client_id（= {Name}，与 etcd 发现名一致），条目不重复记身份；
 // 条目即授权：存在即可用，删除条目即下线该调用方，不设开关位。
 type ClientEntry struct {
 	ClientSecret string

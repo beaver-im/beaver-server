@@ -19,8 +19,8 @@ ServiceAlias:
   workbench: platform_api
   ai: agent_api
   call: call_api
-  doc: doc_api
-  backend: backend_admin
+  office: office_api
+  backend: admin_api
 Log:
   Encoding: json
   TimeFormat: 2006-01-02T15:04:05

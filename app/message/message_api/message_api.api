@@ -3,5 +3,6 @@
 syntax = "v1"
 
 import "api/chat.api"
+import "api/auth_public.api"
 
 // goctl api go -api message_api.api -dir . --home ../../../template

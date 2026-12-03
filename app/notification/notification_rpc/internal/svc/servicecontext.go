@@ -15,8 +15,6 @@
  * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
- *
- * beaver-server-header-v1
  */
 
 package svc
@@ -53,7 +51,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	versionGen := versionPkg.NewVersionGenerator(client, mysqlDb)
 
 	commonconfig.Load(c.RemoteProxy)
-	pushcli.Init(c.Name, c.RemoteProxy.Push.ClientSecret)
+	pushcli.Init("notification", c.RemoteProxy.Push.ClientSecret)
 
 	return &ServiceContext{
 		Config:     c,

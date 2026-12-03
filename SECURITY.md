@@ -88,11 +88,6 @@ Please include the following information in your report:
 
 ### Data Protection
 
-- **End-to-End Encryption**
-  - Message encryption in transit (TLS 1.3)
-  - Message encryption at rest
-  - Secure key management
-
 - **Password Security**
   - bcrypt hashing with salt
   - Password strength requirements
@@ -197,8 +192,8 @@ Please include the following information in your report:
 - [Deployment Security](https://beaver-im.github.io/beaver-docs/deployment/security)
 
 ### Tools
-- [Security Scanner](https://github.com/wsrh8888/beaver-security-tools)
-- [Vulnerability Database](https://github.com/wsrh8888/beaver-vulndb)
+- [Security Scanner](https://github.com/beaver-im/beaver-security-tools)
+- [Vulnerability Database](https://github.com/beaver-im/beaver-vulndb)
 
 ### Training
 - [Security Best Practices](https://beaver-im.github.io/beaver-docs/security/best-practices)

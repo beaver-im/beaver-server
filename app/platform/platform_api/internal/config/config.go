@@ -15,14 +15,13 @@
  * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
- *
- * beaver-server-header-v1
  */
 
 package config
 
 import (
 	"beaver/commonconfig"
+	"beaver/utils/s2s"
 
 	"github.com/zeromicro/go-zero/rest"
 	"github.com/zeromicro/go-zero/zrpc"
@@ -53,6 +52,7 @@ type Config struct {
 	Assertion commonconfig.AssertionVerify `json:",optional"`
 	// S2S 入站机器票：东西向队间调用与本服务共用同一套路由，凭据受众统一 core:api。
 	S2S struct {
-		Secret string `json:",optional"`
+		Secret  string                     `json:",optional"`
+		Clients map[string]s2s.ClientEntry `json:",optional"`
 	}
 }

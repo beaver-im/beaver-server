@@ -20,7 +20,7 @@ ServiceAlias:
   ai: agent_api
   call: call_api
   office: office_api
-  backend: backend_admin
+  backend: admin_api
 Log:
   Encoding: json
   TimeFormat: 2006-01-02T15:04:05

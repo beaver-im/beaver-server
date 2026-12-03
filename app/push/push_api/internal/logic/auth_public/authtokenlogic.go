@@ -15,8 +15,6 @@
  * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
- *
- * beaver-server-header-v1
  */
 
 package logic
@@ -35,7 +33,7 @@ import (
 
 // AuthTokenLogic 机器票签发：client_credentials → 受众 core:api 的访问凭据。
 //
-// push_api 自带换票端点（与 account_api 同构）：出站方拿 RemoteProxy.Push 的
+// push_api 自带换票端点（与 account_api 同构）：出站方拿 RemoteProxy.push 的
 // clientID/clientSecret 换票，不再持有签名密钥本地自签。fail-closed：注册表里
 // 没有该 client、口令不一致一律拒绝；口令走常量时间比对。
 type AuthTokenLogic struct {

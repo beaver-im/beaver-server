@@ -1,6 +1,6 @@
 services:
   asset_rpc:
-    image: wsrh8888/asset_rpc:1.0.0
+    image: ghcr.io/beaver-im/asset_rpc:3.0.5
     container_name: asset_rpc
     network_mode: "host"
     volumes:
@@ -9,13 +9,15 @@ services:
     restart: "no"
     pull_policy: always
 
-  asset_api:
-    image: wsrh8888/asset_api:1.0.0
+  asset:
+    image: ghcr.io/beaver-im/asset_api:3.0.5
     container_name: asset_api
     network_mode: "host"
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ./asset_api.yaml:/etc/config.yaml:ro
+      # 本地上传文件持久化：宿主机 static/ -> 容器 /static（对应 asset_api.yaml 的 Local.UploadDir）
+      - ../../static:/static
     restart: "no"
     pull_policy: always
     depends_on:

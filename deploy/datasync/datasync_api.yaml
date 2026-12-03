@@ -1,4 +1,4 @@
-Name: datasync_api
+Name: datasync
 Host: 0.0.0.0
 Port: 21700
 Mysql:
@@ -19,7 +19,7 @@ Assertion:
   JWKS: |
     {"keys":[{"alg":"ES256","crv":"P-256","kid":"gateway-2026-11","kty":"EC","use":"sig","x":"46Jx5dTVRu4EQsot-rtD1lBS302SYrVJ7EJsHblRtig","y":"wEbsT3a7M4uWO7nZLxM4tHCx9-QN-MnZAOn1jyqC6Zw"}]}
 S2S:
-  Secret: beaver-s2s-core-b0db00321ca84fc783a2ba81505e82b1
+  Secret: beaver-s2s-account-b0db00321ca84fc783a2ba81505e82b1
 FriendRpc:
   NonBlock: true
   Etcd:
@@ -65,11 +65,11 @@ NotificationRpc:
 # 出站 S2S 端点注册表：只登记其它团队（circle / agent）的入口。
 # 本面只做 getSync* 增量同步，不承接 A 主体业务能力，也不提供业务门面。
 RemoteProxy:
-  Agent:
+  agent:
     BaseURL: http://127.0.0.1:22300
-    ClientSecret: beaver-s2s-ai-server-4a19e36992084ffb826d7bb8d3f56717
+    ClientSecret: beaver-s2s-agent-datasync-4a19e36992084ffb826d7bb8d3f56717
   # S2S 出站：社交服务（beaver-social），client_credentials 换票后调其同步接口。
   # BaseURL 指向社交服务的标准 .api 地址，须与该服务自身的 S2S Secret/Clients 配置成对。
-  Social:
+  social:
     BaseURL: http://127.0.0.1:22100
-    ClientSecret: beaver-s2s-social-server-d336db23e7bc49b5a89f4c587384cd16
+    ClientSecret: beaver-s2s-social-datasync-d336db23e7bc49b5a89f4c587384cd16

@@ -15,8 +15,6 @@
  * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
- *
- * beaver-server-header-v1
  */
 
 package agent
@@ -49,7 +47,7 @@ func GetTokenApi(ctx context.Context, clientID, clientSecret string) (string, in
 	form.Set("client_id", clientID)
 	form.Set("client_secret", clientSecret)
 
-	out, err := ajax.PostForm[tokenResp](ctx, commonconfig.AgentUrl+"/beaver-ai/api/ai/machine/v1/token", nil, form)
+	out, err := ajax.PostForm[tokenResp](ctx, commonconfig.AgentUrl+"/beaver-ai/api/agent/machine/v1/token", nil, form)
 	if err != nil {
 		return "", 0, fmt.Errorf("换票失败: %w", err)
 	}

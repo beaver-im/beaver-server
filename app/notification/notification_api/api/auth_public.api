@@ -1,0 +1,23 @@
+syntax = "v1"
+
+type (
+	AuthTokenReq {
+		GrantType    string `json:"grantType,optional"`
+		ClientID     string `json:"clientId"`
+		ClientSecret string `json:"clientSecret"`
+	}
+	AuthTokenRes {
+		AccessToken string `json:"accessToken"`
+		TokenType   string `json:"tokenType"`
+		ExpiresIn   int64  `json:"expiresIn"`
+	}
+)
+
+@server (
+	group: auth_public
+)
+service notification {
+	@doc "机器票签发（client_credentials）"
+	@handler authToken
+	post /beaver/api/notification/auth_public/v1/issue (AuthTokenReq) returns (AuthTokenRes)
+}

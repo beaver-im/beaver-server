@@ -15,22 +15,30 @@
  * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
- *
- * beaver-server-header-v1
  */
 
-package ai
+package handler
 
 import (
-	"context"
+	logic "beaver/app/notification/notification_api/internal/logic/auth_public"
+	"beaver/app/notification/notification_api/internal/svc"
+	"beaver/app/notification/notification_api/internal/types"
+	"beaver/common/response"
 	"net/http"
 
-	"beaver/commonconfig"
-	aitype "beaver/types/remote/ai"
+	"github.com/zeromicro/go-zero/rest/httpx"
 )
 
-// GetAgent 取 Agent 编排配置（config + config_detail；渠道无关的唯一真相源）。
-// 走对方默认鉴权端点，不经网关。
-func GetAgentApi(ctx context.Context, header http.Header, body *aitype.GetAgentReq) (*aitype.GetAgentRes, error) {
-	return Post[aitype.GetAgentRes](ctx, commonconfig.AiUrl+"/beaver-ai/api/ai/aiconfig/v1/get_agent", header, body)
+func AuthTokenHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var req types.AuthTokenReq
+		if err := httpx.Parse(r, &req); err != nil {
+			response.Response(r, w, nil, err)
+			return
+		}
+
+		l := logic.NewAuthTokenLogic(r.Context(), svcCtx)
+		resp, err := l.AuthToken(&req)
+		response.Response(r, w, resp, err)
+	}
 }

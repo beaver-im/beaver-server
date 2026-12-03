@@ -1,5 +1,6 @@
 import "api/emoji.api"
 import "api/file.api"
 import "api/file_public.api"
+import "api/auth_public.api"
 
 // goctl api go -api asset_api.api -dir . --home ../../../template

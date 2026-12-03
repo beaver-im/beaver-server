@@ -15,14 +15,12 @@
  * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
- *
- * beaver-server-header-v1
  */
 
-// Package ai AI 服务（beaver-ai）S2S 出入参类型，逐字段对齐对端 FastAPI handler 的 JSON。
+// Package agent 含 aiconfig 面出入参（与 chat 面同属 agent 服务），逐字段对齐对端 FastAPI handler 的 JSON。
 //
-// 放这里而非 remote/ai 内部，便于调用方只依赖类型、不依赖客户端实现。
-package ai
+// 放这里而非 remote/agent 内部，便于调用方只依赖类型、不依赖客户端实现。
+package agent
 
 import "encoding/json"
 

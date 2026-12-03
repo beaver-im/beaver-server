@@ -39,7 +39,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Multi-factor authentication support
   - Role-based access control (RBAC)
   - Comprehensive audit logging
-  - End-to-end message encryption
 
 - **Advanced Messaging System**
   - Real-time WebSocket communication

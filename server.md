@@ -25,16 +25,16 @@
 |------|---------:|---------:|----------|------|
 | call | 21800 | - | beaver-call | 通话（LiveKit，原 call_rpc 已并入 call_api） |
 | open | 21900 | - | beaver-web-open | 开放平台 API / 控制台 / WS / MQ（原 open_rpc 已取消） |
-| social | 22100 | - | beaver-social | 圈子 + 动态（单进程双库 beaver_circle / beaver_moment） |
+| social | 22100 | - | beaver-social | 圈子 + 动态（单进程单库 beaver_social） |
 | agent | 22300 | - | beaver-server-ai | AI / 数字伙伴（Python，agent_api） |
 | office | 22400 | - | beaver-server-online | 在线文档（HTTP + Yjs WS，原 doc_rpc 已取消） |
-| backend_admin | 40000 | - | beaver-server-backend | 后台管理（自带 JWT 鉴权 / CORS） |
+| admin_api | 40000 | - | beaver-server-backend | 后台管理（自带 JWT 鉴权 / CORS） |
 
 ## 已废弃端口（不要再引用）
 
 | 旧写法 | 现状 |
 |--------|------|
-| moment 20900 / 30800、circle 32100 | 已合并为 `social` 22100，单进程双库 |
+| moment 20900 / 30800、circle 32100 | 已合并为 `social` 22100，单进程单库 |
 | call 31800 | `call_rpc` 已并入 `call_api` 21800 |
 | open 30900 | `open_rpc` 已取消，统一 `open` 21900 |
 | doc 31300 | `doc_rpc` 已取消，在线文档为 `office` 22400 |

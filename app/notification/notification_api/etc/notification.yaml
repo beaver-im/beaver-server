@@ -1,6 +1,6 @@
 # RemoteProxy 唯一出站注册表：push_api 地址与 S2S Token凭据在此登记。
 RemoteProxy:
-  Push:
+  push:
     BaseURL: http://127.0.0.1:20500
     ClientSecret: beaver-s2s-push-notification-aee82d3318d2da0987e846746adfa0b3
 Name: notification
@@ -55,5 +55,14 @@ Assertion:
   JWKS: |
     {"keys":[{"alg":"ES256","crv":"P-256","kid":"gateway-2026-11","kty":"EC","use":"sig","x":"46Jx5dTVRu4EQsot-rtD1lBS302SYrVJ7EJsHblRtig","y":"wEbsT3a7M4uWO7nZLxM4tHCx9-QN-MnZAOn1jyqC6Zw"}]}
 S2S:
-  Secret: beaver-s2s-core-b0db00321ca84fc783a2ba81505e82b1
+  Secret: beaver-s2s-account-b0db00321ca84fc783a2ba81505e82b1
+  Clients:
+    social:
+      ClientSecret: beaver-s2s-notification-social-813c4768d77b84418d7d3e8cb9befea1
+    call:
+      ClientSecret: beaver-s2s-notification-call-d187109b8dc4f8315b9df391ee1b787f
+    open:
+      ClientSecret: beaver-s2s-notification-open-3b5f339564b7554e7dcddef6f377624b
+    admin:
+      ClientSecret: beaver-s2s-notification-admin-620cc8033100a623e9c754b92126f770
 

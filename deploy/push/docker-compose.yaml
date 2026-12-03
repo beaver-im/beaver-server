@@ -1,10 +1,10 @@
 services:
-  push_api:
-    image: wsrh8888/push_api:1.0.0
+  push:
+    image: ghcr.io/beaver-im/push_api:3.0.5
     container_name: push_api
     network_mode: "host"
     volumes:
       - /etc/localtime:/etc/localtime:ro
-      - ./push.yaml:/etc/config.yaml:ro
+      - ./push_api.yaml:/etc/config.yaml:ro
     restart: "no"
     pull_policy: always

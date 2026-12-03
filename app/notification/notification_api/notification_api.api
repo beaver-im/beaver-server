@@ -6,5 +6,6 @@ import "api/event.api"
 import "api/inbox.api"
 import "api/read.api"
 import "api/push.api"
+import "api/auth_public.api"
 
 // goctl api go -api notification_api.api -dir . --home ../../../template
