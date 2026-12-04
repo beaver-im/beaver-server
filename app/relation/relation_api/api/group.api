@@ -448,6 +448,7 @@ GroupListByID {
 	}
 
 GetGroupsListByIdsReq {
+		UserID   string   `header:"Beaver-User-Id"` // 当前用户ID（网关注入的可信身份头）
 		GroupIDs []string `json:"groupIDs,optional"` // 群组ID列表
 		Since    int64    `json:"since,optional"` // 时间戳，从此时间戳之后获取变更的记录
 	}

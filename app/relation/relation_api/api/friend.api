@@ -142,6 +142,7 @@ SearchValidInfoRes {
 
 type (
 GetFriendsListByUuidsReq {
+		UserID string `header:"Beaver-User-Id"` // 当前用户ID（网关注入的可信身份头）
 		friendIDs []string `json:"friendIds"` // 好友记录ID列表
 	}
 
@@ -165,6 +166,7 @@ FriendByUuid {
 
 type (
 GetFriendVerifiesListByIdsReq {
+		UserID string `header:"Beaver-User-Id"` // 当前用户ID（网关注入的可信身份头）
 		VerifyIDs []string `json:"verifyIds"` // 验证记录ID列表
 	}
 
