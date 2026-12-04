@@ -124,7 +124,7 @@ func (l *PushEventLogic) PushEvent(in *pb.PushEventReq) (*pb.PushEventRes, error
 	}
 
 	// 异步通过 WS 通知收件人有新通知
-	go func(etcdAddr string, toUsers []string, eventID string, eventVersion int64) {
+	go func(toUsers []string, eventID string, eventVersion int64) {
 		// 构建表更新数据 - 包含版本号，让前端知道具体同步哪些数据
 		var tableUpdates []map[string]interface{}
 
@@ -172,7 +172,7 @@ func (l *PushEventLogic) PushEvent(in *pb.PushEventReq) (*pb.PushEventRes, error
 			}
 			pushcli.SendRealtimeApi(context.Background(), "sync", payload)
 		}
-	}(l.svcCtx.Config.Etcd.Hosts[0], in.ToUserIds, eventID, eventVersion)
+	}(in.ToUserIds, eventID, eventVersion)
 
 	l.logger.Info(model.LogMsg{
 		Text: "通知事件推送成功",

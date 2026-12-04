@@ -27,16 +27,24 @@ Assertion:
     {"keys":[{"alg":"ES256","crv":"P-256","kid":"gateway-2026-11","kty":"EC","use":"sig","x":"46Jx5dTVRu4EQsot-rtD1lBS302SYrVJ7EJsHblRtig","y":"wEbsT3a7M4uWO7nZLxM4tHCx9-QN-MnZAOn1jyqC6Zw"}]}
 S2S:
   Secret: beaver-s2s-account-b0db00321ca84fc783a2ba81505e82b1
-Etcd: 127.0.0.1:2379
+Etcd:
+  Hosts:
+  - 127.0.0.1:2379
+  User: beaver
+  Pass: 'beaver123456'
 GroupRpc:
   NonBlock: true
   Etcd:
+    User: beaver
+    Pass: 'beaver123456'
     Hosts:
     - 127.0.0.1:2379
     Key: relationrpc.rpc
 ChatRpc:
   NonBlock: true
   Etcd:
+    User: beaver
+    Pass: 'beaver123456'
     Hosts:
     - 127.0.0.1:2379
     Key: messagerpc.rpc

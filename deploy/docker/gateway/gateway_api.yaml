@@ -1,6 +1,10 @@
 Name: gateway
 Addr: 0.0.0.0:20800
-etcd: 127.0.0.1:2379
+Etcd:
+  Hosts:
+  - 127.0.0.1:2379
+  User: beaver
+  Pass: 'beaver123456'
 ServiceAlias:
   account: account_api
   message: message_api

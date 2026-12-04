@@ -31,13 +31,13 @@ type Config struct {
 	Mysql struct {
 		DataSource string
 	}
-	Etcd  string
+	Etcd  commonconfig.EtcdConf
 	Redis struct {
 		Addr     string
 		Password string
 		Db       int
 	}
-	Domain   string
+	Domain          string
 	UserRpc         zrpc.RpcClientConf
 	RelationRpc     zrpc.RpcClientConf // relation_rpc（friend+group 同进程，etcd relationrpc.rpc）
 	ChatRpc         zrpc.RpcClientConf

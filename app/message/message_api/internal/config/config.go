@@ -37,7 +37,7 @@ type Config struct {
 		Password string
 		Db       int
 	}
-	Etcd     string
+	Etcd      commonconfig.EtcdConf
 	UserRpc   zrpc.RpcClientConf
 	ChatRpc   zrpc.RpcClientConf
 	FriendRpc zrpc.RpcClientConf

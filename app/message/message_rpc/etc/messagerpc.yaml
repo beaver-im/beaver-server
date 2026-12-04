@@ -16,6 +16,8 @@ RemoteProxy:
 Name: message_rpc
 ListenOn: 0.0.0.0:30300
 Etcd:
+  User: beaver
+  Pass: 'beaver123456'
   Hosts:
   - 127.0.0.1:2379
   Key: messagerpc.rpc
@@ -32,30 +34,40 @@ RedisConf:
 DatasyncRpc:
   NonBlock: true
   Etcd:
+    User: beaver
+    Pass: 'beaver123456'
     Hosts:
     - 127.0.0.1:2379
     Key: datasyncrpc.rpc
 UserRpc:
   NonBlock: true
   Etcd:
+    User: beaver
+    Pass: 'beaver123456'
     Hosts:
     - 127.0.0.1:2379
     Key: accountrpc.rpc
 FriendRpc:
   NonBlock: true
   Etcd:
+    User: beaver
+    Pass: 'beaver123456'
     Hosts:
     - 127.0.0.1:2379
     Key: relationrpc.rpc
 GroupRpc:
   NonBlock: true
   Etcd:
+    User: beaver
+    Pass: 'beaver123456'
     Hosts:
     - 127.0.0.1:2379
     Key: relationrpc.rpc
 NotificationRpc:
   NonBlock: true
   Etcd:
+    User: beaver
+    Pass: 'beaver123456'
     Hosts:
     - 127.0.0.1:2379
     Key: notificationrpc.rpc

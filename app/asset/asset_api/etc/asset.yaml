@@ -18,7 +18,11 @@ Redis:
   Addr: 127.0.0.1:6379
   Password: '123456'
   DB: 0
-Etcd: 127.0.0.1:2379
+Etcd:
+  Hosts:
+  - 127.0.0.1:2379
+  User: beaver
+  Pass: 'beaver123456'
 
 FileMaxSize:
   image: 2
@@ -74,6 +78,8 @@ BlackList:
 UserRpc:
   NonBlock: true
   Etcd:
+    User: beaver
+    Pass: 'beaver123456'
     Hosts:
     - 127.0.0.1:2379
     Key: accountrpc.rpc
@@ -81,6 +87,8 @@ UserRpc:
 AssetRpc:
   NonBlock: true
   Etcd:
+    User: beaver
+    Pass: 'beaver123456'
     Hosts:
     - 127.0.0.1:2379
     Key: assetrpc.rpc

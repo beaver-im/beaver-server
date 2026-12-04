@@ -1,6 +1,6 @@
 # 部署配置批量替换规则（模板）
 # 结构：rules -> 分组 -> 规则列表（与 config_prod.yaml 一致）
-#   - 带 key: 的规则是密钥，可用 ./gen_secrets.sh 重新生成
+#   - 带 key: 的规则是密钥；轮换时用 openssl rand -hex 16 生成新值（JWT = beaver-jwt-{user|open|admin}-{32hex}，S2S 同理）
 #   - 密钥统一「带前缀短格式」：JWT = beaver-jwt-{user|open|admin}-{32hex}，
 #     S2S = beaver-s2s-{role}-{32hex}；前缀只标归属，便于开发时肉眼区分，32hex 提供 122bit 熵
 #   - old 是当前生效值，new 是目标值；JWT 两条目前已同值（当前状态快照）
@@ -16,14 +16,33 @@
 #   - S2S.Secret 只给东西向机器票用，不再同步给网关。北向是网关 ES256 断言：
 #     私钥三件套在 deploy/gateway/（随 dist/gateway/ 打包）；各业务 yaml 的 Assertion.JWKS
 #     必须是同一份公钥（本来就该一样）。轮换时改本文件 assertion 规则 + 替换 gateway/ 下密钥文件。
-#   - 想换整套密钥：运行 ./gen_secrets.sh --config <规则文件>，它会更新规则文件并打印对端同步清单。
+#   - 想换整套密钥：逐条改本文件的 new 值后重跑 ./config.sh，并同步对端仓（清单见第 12 行起的 S2S 铁律）。
 
 rules:
   # ========== 基础设施 ==========
   etcd:
+    # Hosts 是数组（etcd 集群 3/5 节点时写多行）。当前单节点就写一个地址。
+    # 这里只替换地址值，不增删列表项；要多节点请先改源码 yaml 的 Etcd.Hosts。
     - name: Etcd 地址
       old: "127.0.0.1:2379"
       new: "REPLACE_ME_ETCD_ADDR"
+    - name: Etcd 用户名（顶层 + go-zero 嵌套，全局替换）
+      old: "User: beaver"
+      new: "REPLACE_ME_ETCD_USER_LINE"
+    - name: Etcd 密码（顶层 + go-zero 嵌套，全局替换）
+      old: "Pass: 'beaver123456'"
+      new: "REPLACE_ME_ETCD_PASS_LINE"
+
+  bind:
+    # 三机跨厂商，注册进 etcd 的必须是 WireGuard 地址（10.66.0.x）。
+    # 留 0.0.0.0 会被 netx.InternalIp() 换成本机第一张网卡的 IP（通常是云厂商内网 IP），
+    # 另外两台机器根本路由不到，表现为「服务都起来了，但互相调不通」。
+    - name: API 监听 + 注册地址（填本机 WireGuard IP）
+      old: "Host: 0.0.0.0"
+      new: "REPLACE_ME_BIND_HOST"
+    - name: RPC 监听 + 注册地址（填本机 WireGuard IP）
+      old: "ListenOn: 0.0.0.0"
+      new: "REPLACE_ME_BIND_LISTENON"
 
   mysql:
     - name: MySQL 地址与账号（old 为 DSN 前缀，替换后库名 beaver_account → xxx_account）

@@ -32,13 +32,36 @@ services:
     image: quay.io/coreos/etcd:v3.4.13
     container_name: etcd
     environment:
-      - ALLOW_NONE_AUTHENTICATION=yes
+      - ALLOW_NONE_AUTHENTICATION=no
       - ETCD_ADVERTISE_CLIENT_URLS=http://0.0.0.0:2379
       - ETCD_LISTEN_CLIENT_URLS=http://0.0.0.0:2379
     ports:
       - "2379:2379"
     volumes:
       - ./etcd:/etcd-data
+
+  etcd-init:
+    image: quay.io/coreos/etcd:v3.4.13
+    container_name: etcd-init
+    depends_on:
+      - etcd
+    restart: "no"
+    environment:
+      - ETCD_ROOT_USER=root
+      - ETCD_ROOT_PASSWORD=root123456
+      - ETCD_USER=beaver
+      - ETCD_PASSWORD=beaver123456
+    entrypoint: >
+      /bin/sh -c '
+      export ETCDCTL_API=3 ETCDCTL_ENDPOINTS=http://etcd:2379;
+      until etcdctl endpoint health; do sleep 2; done;
+      etcdctl user add "$${ETCD_ROOT_USER}:$${ETCD_ROOT_PASSWORD}" || true;
+      etcdctl user grant-role "$${ETCD_ROOT_USER}" root || true;
+      etcdctl user add "$${ETCD_USER}:$${ETCD_PASSWORD}" || true;
+      etcdctl user grant-role "$${ETCD_USER}" root || true;
+      etcdctl auth enable || true;
+      echo "etcd auth initialized";
+      '
   livekit:
     image: docker.m.daocloud.io/livekit/livekit-server:latest
     container_name: livekit

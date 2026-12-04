@@ -18,7 +18,11 @@ Log:
   KeepDays: 7
   Level: info
   Stat: false
-Etcd: 127.0.0.1:2379
+Etcd:
+  Hosts:
+  - 127.0.0.1:2379
+  User: beaver
+  Pass: 'beaver123456'
 Auth:
   User:
     AccessSecret: beaver-jwt-user-5a99dd68227b4aa4bca260349995d485
@@ -45,18 +49,24 @@ Email:
 AccountRpc:
   NonBlock: true
   Etcd:
+    User: beaver
+    Pass: 'beaver123456'
     Hosts:
     - 127.0.0.1:2379
     Key: accountrpc.rpc
 RelationRpc:
   NonBlock: true
   Etcd:
+    User: beaver
+    Pass: 'beaver123456'
     Hosts:
     - 127.0.0.1:2379
     Key: relationrpc.rpc
 NotificationRpc:
   NonBlock: true
   Etcd:
+    User: beaver
+    Pass: 'beaver123456'
     Hosts:
     - 127.0.0.1:2379
     Key: notificationrpc.rpc

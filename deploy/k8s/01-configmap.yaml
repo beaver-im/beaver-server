@@ -1,5 +1,6 @@
 # Generic Kubernetes ConfigMap: works on K3s and standard Kubernetes alike.
-# ${VAR} placeholders are expanded at runtime by beaver/common/configx.
+# NOTE: ${VAR} placeholders below are NOT expanded by any code today.
+#       Before applying, render them (envsubst / helm template) or replace with literals.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -10,7 +11,8 @@ data:
     Name: account_api
     Host: 0.0.0.0
     Port: 20100
-    Etcd: ""
+    Etcd:
+      Hosts: []
     Mysql:
       DataSource: ${MYSQL_DSN}
     Redis:
@@ -24,13 +26,13 @@ data:
       AccessExpire: 3600
     AccountRpc:
       NonBlock: true
-      Target: dns:///account-rpc:30100
+      Target: k8s://beaver/account-rpc:30100
     RelationRpc:
       NonBlock: true
-      Target: dns:///relation-rpc:30200
+      Target: k8s://beaver/relation-rpc:30200
     NotificationRpc:
       NonBlock: true
-      Target: dns:///notification-rpc:31000
+      Target: k8s://beaver/notification-rpc:31000
     S2S:
       Secret: ${S2S_SECRET}
       Clients: {}
@@ -48,7 +50,8 @@ data:
   gateway.yaml: |
     Name: gateway
     Addr: 0.0.0.0:20800
-    Etcd: ""
+    Etcd:
+      Hosts: []
     ServiceEndpoints:
       account_api: account-api:20100
       message_api: message-api:20300

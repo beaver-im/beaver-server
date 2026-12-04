@@ -7,7 +7,11 @@ Log:
   Encoding: json
   TimeFormat: 2006-01-02T15:04:05
   Stat: false
-Etcd: 127.0.0.1:2379
+Etcd:
+  Hosts:
+  - 127.0.0.1:2379
+  User: beaver
+  Pass: 'beaver123456'
 # 北向：JWKS 验网关 ES256 断言（公钥材料，可公开；轮换时 JWKS 可挂多 kid）。
 Assertion:
   Issuer: beaver-gateway

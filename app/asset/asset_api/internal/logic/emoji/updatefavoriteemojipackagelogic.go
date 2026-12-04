@@ -98,7 +98,7 @@ func (l *UpdateFavoriteEmojiPackageLogic) UpdateFavoriteEmojiPackage(req *types.
 		}
 
 		// 异步通过 WS 通知用户其他客户端
-		go func(etcdAddr string, userId string, packageCollectId string, version int64, packageId string, packageVersion int64) {
+		go func(userId string, packageCollectId string, version int64, packageId string, packageVersion int64) {
 			// 查询表情包包含的表情数据
 			var packageEmojis []emoji_models.EmojiPackageEmoji
 			err := l.svcCtx.DB.Where("package_id = ?", packageId).Find(&packageEmojis).Error
@@ -198,7 +198,7 @@ func (l *UpdateFavoriteEmojiPackageLogic) UpdateFavoriteEmojiPackage(req *types.
 				"conversationId": "",
 			}
 			pushcli.SendRealtimeApi(context.Background(), "sync", payload)
-		}(l.svcCtx.Config.Etcd, req.UserID, collectRecord.PackageCollectID, collectVersion, req.PackageID, emojiPackage.Version)
+		}(req.UserID, collectRecord.PackageCollectID, collectVersion, req.PackageID, emojiPackage.Version)
 
 		l.logger.Info(model.LogMsg{
 			Text: "收藏表情包成功",
@@ -228,7 +228,7 @@ func (l *UpdateFavoriteEmojiPackageLogic) UpdateFavoriteEmojiPackage(req *types.
 		}
 
 		// 异步通过 WS 通知用户其他客户端
-		go func(etcdAddr string, userId string, packageCollectId string, version int64, packageId string, packageVersion int64) {
+		go func(userId string, packageCollectId string, version int64, packageId string, packageVersion int64) {
 			// 构建表更新数据
 			var tableUpdates []map[string]interface{}
 
@@ -295,7 +295,7 @@ func (l *UpdateFavoriteEmojiPackageLogic) UpdateFavoriteEmojiPackage(req *types.
 				"conversationId": "",
 			}
 			pushcli.SendRealtimeApi(context.Background(), "sync", payload)
-		}(l.svcCtx.Config.Etcd, req.UserID, collectRecord.PackageCollectID, collectRecord.Version, req.PackageID, emojiPackage.Version)
+		}(req.UserID, collectRecord.PackageCollectID, collectRecord.Version, req.PackageID, emojiPackage.Version)
 
 		l.logger.Info(model.LogMsg{
 			Text: "取消收藏表情包成功",

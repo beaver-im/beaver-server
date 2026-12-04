@@ -45,7 +45,7 @@ type Config struct {
 	S2S struct {
 		Secret string
 	}
-	Etcd     string
+	Etcd     commonconfig.EtcdConf
 	GroupRpc zrpc.RpcClientConf
 	ChatRpc  zrpc.RpcClientConf
 	RocketMQ struct {

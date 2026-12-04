@@ -260,7 +260,7 @@ func (p Proxy) ServeHTTP(res http.ResponseWriter, req *http.Request) {
 	// 增加重试机制
 	var addr string
 	for i := 0; i < 3; i++ {
-		addr = etcd.GetServiceAddr(p.Config.Etcd, service)
+		addr = etcd.GetServiceAddr(p.Config.Etcd.Addrs(), p.Config.Etcd.User, p.Config.Etcd.Pass, service)
 		if addr != "" {
 			break
 		}

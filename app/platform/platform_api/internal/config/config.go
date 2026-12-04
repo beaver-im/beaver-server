@@ -28,7 +28,7 @@ import (
 
 type Config struct {
 	rest.RestConf
-	Etcd  string
+	Etcd  commonconfig.EtcdConf
 	Mysql struct {
 		DataSource string
 	}

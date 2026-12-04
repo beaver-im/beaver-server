@@ -91,7 +91,7 @@ func (l *UpdateFavoriteEmojiLogic) UpdateFavoriteEmoji(req *types.UpdateFavorite
 		}
 
 		// 异步通过 WS 通知用户其他客户端
-		go func(etcdAddr string, userId string, emojiCollectId string, version int64) {
+		go func(userId string, emojiCollectId string, version int64) {
 			// 构建表更新数据
 			var tableUpdates []map[string]interface{}
 
@@ -120,7 +120,7 @@ func (l *UpdateFavoriteEmojiLogic) UpdateFavoriteEmoji(req *types.UpdateFavorite
 				"conversationId": "",
 			}
 			pushcli.SendRealtimeApi(context.Background(), "sync", payload)
-		}(l.svcCtx.Config.Etcd, req.UserID, newFavoriteEmoji.EmojiCollectID, collectVersion)
+		}(req.UserID, newFavoriteEmoji.EmojiCollectID, collectVersion)
 
 	case "unfavorite":
 		if err != nil {
@@ -144,7 +144,7 @@ func (l *UpdateFavoriteEmojiLogic) UpdateFavoriteEmoji(req *types.UpdateFavorite
 		}
 
 		// 异步通过 WS 通知用户其他客户端
-		go func(etcdAddr string, userId string, emojiCollectId string, version int64) {
+		go func(userId string, emojiCollectId string, version int64) {
 			// 构建表更新数据
 			var tableUpdates []map[string]interface{}
 
@@ -173,7 +173,7 @@ func (l *UpdateFavoriteEmojiLogic) UpdateFavoriteEmoji(req *types.UpdateFavorite
 				"conversationId": "",
 			}
 			pushcli.SendRealtimeApi(context.Background(), "sync", payload)
-		}(l.svcCtx.Config.Etcd, req.UserID, favoriteEmoji.EmojiCollectID, favoriteEmoji.Version)
+		}(req.UserID, favoriteEmoji.EmojiCollectID, favoriteEmoji.Version)
 
 	default:
 		l.logger.Error(model.LogMsg{Text: "无效的操作类型", Data: map[string]interface{}{"type": req.Type}})

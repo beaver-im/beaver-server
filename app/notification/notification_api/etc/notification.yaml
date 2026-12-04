@@ -16,16 +16,24 @@ Log:
   Encoding: json
   TimeFormat: 2006-01-02T15:04:05
   Stat: false
-Etcd: 127.0.0.1:2379
+Etcd:
+  Hosts:
+  - 127.0.0.1:2379
+  User: beaver
+  Pass: 'beaver123456'
 UserRpc:
   NonBlock: true
   Etcd:
+    User: beaver
+    Pass: 'beaver123456'
     Hosts:
     - 127.0.0.1:2379
     Key: accountrpc.rpc
 AuthRpc:
   NonBlock: true
   Etcd:
+    User: beaver
+    Pass: 'beaver123456'
     Hosts:
     - 127.0.0.1:2379
     Key: accountrpc.rpc
@@ -33,18 +41,24 @@ AuthRpc:
 NotificationRpc:
   NonBlock: true
   Etcd:
+    User: beaver
+    Pass: 'beaver123456'
     Hosts:
     - 127.0.0.1:2379
     Key: notificationrpc.rpc
 FriendRpc:
   NonBlock: true
   Etcd:
+    User: beaver
+    Pass: 'beaver123456'
     Hosts:
     - 127.0.0.1:2379
     Key: relationrpc.rpc
 ChatRpc:
   NonBlock: true
   Etcd:
+    User: beaver
+    Pass: 'beaver123456'
     Hosts:
     - 127.0.0.1:2379
     Key: messagerpc.rpc
