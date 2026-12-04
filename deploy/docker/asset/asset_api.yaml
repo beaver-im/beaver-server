@@ -34,7 +34,7 @@ StorageType: local
 
 # 本地存储配置
 Local:
-  UploadDir: /static # 容器内本地文件上传目录，与 docker-compose.yaml 的 ../../static:/static 挂载一致
+  UploadDir: /static # 容器内本地文件上传目录，与 docker-compose.yaml 的 ../../../static:/static 挂载一致
   ProjectName: beaver # 项目名称，用于文件路径前缀（为空则使用根目录）
 
 # 七牛云配置

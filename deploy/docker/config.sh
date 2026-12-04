@@ -2,17 +2,17 @@
 
 # 按规则文件把部署产物 dist/ 里的服务配置从 old 值替换成 new 值，并生成完整产物包。
 #
-# 关键约定：只改 dist/ 产物，绝不就地改写 app/ 与 deploy/ 的源码配置。
-#   deploy/*/*.yaml   = 源码态（old 值，进仓库）
-#   config_prod.yaml  = 规则文件（old=源码态值，new=生产目标值）
-#   dist/             = 生产产物（new 值，含明文密钥，已被 .gitignore 忽略）
+# 关键约定：只改 dist/ 产物，绝不就地改写 app/ 与 deploy/docker/ 的源码配置。
+#   deploy/docker/*/*.yaml = 源码态（old 值，进仓库）
+#   config_prod.yaml       = 规则文件（old=源码态值，new=生产目标值）
+#   dist/                  = 生产产物（new 值，含明文密钥，已被 .gitignore 忽略）
 #
-# 产物结构（与 deploy/ 平级一致，start/stop/update 按子目录找 docker-compose.yaml）：
+# 产物结构（与 deploy/docker/ 平级一致，start/stop/update 按子目录找 docker-compose.yaml）：
 #   dist/
 #     start.sh  stop.sh  update.sh
 #     account/ asset/ datasync/ gateway/ message/ notification/ platform/ push/ relation/ ws/
 #       gateway/ 断言三件套由 config 的 assertion 段（KID/JWKS/PRIVATE_KEY）在打包时写出
-#     static/       ← asset_api 本地上传目录（空目录；dist/asset/compose 的挂载源由 ../../static 改写成 ../static）
+#     static/       ← asset_api 本地上传目录（空目录；dist/asset/compose 的挂载源由 ../../../static 改写成 ../static）
 #     config.yaml   ← 规则文件副本；用户只改 config_prod.yaml 的 new 即可出完整 dist
 
 #
@@ -232,9 +232,9 @@ for d in "${SERVICE_DIRS[@]}"; do
     echo "  + $d/"
 done
 
-# asset 的挂载源在源码态是 ../../static（指向仓根 static/），dist 深一层，
+# asset 的挂载源在源码态是 ../../../static（指向仓根 static/），dist 深一层，
 # 必须改写成 ../static 才指向刚建的 dist/static/。compose 不参与后面的 yaml 替换，故在此单独处理。
-sed -i 's|\.\./\.\./static:/static|../static:/static|' "$DIST_DIR/asset/docker-compose.yaml"
+sed -i 's|\.\./\.\./\.\./static:/static|../static:/static|' "$DIST_DIR/asset/docker-compose.yaml"
 echo "  + asset/docker-compose.yaml 挂载源改为 ../static:/static"
 
 echo "🔑 生成 dist/config.yaml:"

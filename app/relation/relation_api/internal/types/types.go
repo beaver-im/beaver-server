@@ -185,7 +185,8 @@ type GetFriendIdsRes struct {
 }
 
 type GetFriendVerifiesListByIdsReq struct {
-	VerifyIDs []string `json:"verifyIds"` // 验证记录ID列表
+	UserID    string   `header:"Beaver-User-Id"` // 当前用户ID（网关注入的可信身份头）
+	VerifyIDs []string `json:"verifyIds"`        // 验证记录ID列表
 }
 
 type GetFriendVerifiesListByIdsRes struct {
@@ -193,7 +194,8 @@ type GetFriendVerifiesListByIdsRes struct {
 }
 
 type GetFriendsListByUuidsReq struct {
-	FriendIDs []string `json:"friendIds"` // 好友记录ID列表
+	UserID    string   `header:"Beaver-User-Id"` // 当前用户ID（网关注入的可信身份头）
+	FriendIDs []string `json:"friendIds"`        // 好友记录ID列表
 }
 
 type GetFriendsListByUuidsRes struct {
@@ -201,6 +203,7 @@ type GetFriendsListByUuidsRes struct {
 }
 
 type GetGroupsListByIdsReq struct {
+	UserID   string   `header:"Beaver-User-Id"`  // 当前用户ID（网关注入的可信身份头）
 	GroupIDs []string `json:"groupIDs,optional"` // 群组ID列表
 	Since    int64    `json:"since,optional"`    // 时间戳，从此时间戳之后获取变更的记录
 }

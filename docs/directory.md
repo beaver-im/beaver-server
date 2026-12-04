@@ -323,10 +323,12 @@ app/ws/ws_api/api/                 proxy.api  socket.api  types.api
 ### 6.2 `deploy/`
 
 ```text
-deploy/<域>/                account asset datasync gateway message notification platform relation ws
-  *_api.yaml / *_rpc.yaml   生产配置
-  docker-compose.yaml       单域编排
-deploy/dist/                启动产物目录：start.sh stop.sh update.sh config.yaml + 各域
+deploy/docker/              Docker Compose 部署套件
+  <域>/                     account asset datasync gateway message notification platform relation ws
+    *_api.yaml / *_rpc.yaml 生产配置
+    docker-compose.yaml     单域编排
+  dist/                     启动产物目录：start.sh stop.sh update.sh config.yaml + 各域
+deploy/k8s/                 Kubernetes 部署套件（标准 K8s 清单，K3s 同样适用）
 ```
 
 部署目录按**业务域名**命名，镜像/容器/二进制仍是 `*_api`。配置项与密钥边界见[第 7 章](07-deploy/)。
@@ -382,7 +384,7 @@ deploy/dist/                启动产物目录：start.sh stop.sh update.sh conf
 | 加 MQ 消费者 | `message_rpc/internal/logic/consumer` 或 `core/corerocketmq` | 第 10 章 |
 | 改增量同步 | `datasync_api/api/*.api` + `internal/logic/sync` | 第 10 章 |
 | 改端口/DSN/Redis | `app/<域>/*/etc/*.yaml` | 第 7 章 |
-| 改部署编排 | `deploy/<域>/` | 第 7 章 |
+| 改部署编排 | `deploy/docker/<域>/` 或 `deploy/k8s/` | 第 7 章 |
 | 改生成模板 | `template/<类>/` | 第 3 章 |
 | 建库建表跑本地 | `main.go -db` / `build/initMysql.bat` | 第 6 章 |
 | 补文档 / 查某规则出处 | `docs/README.md` → 对应章 | — |

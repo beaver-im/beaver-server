@@ -21,6 +21,7 @@ package logic
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"beaver/app/relation/relation_api/internal/svc"
@@ -46,15 +47,21 @@ func NewGetFriendsListByUuidsLogic(ctx context.Context, svcCtx *svc.ServiceConte
 }
 
 func (l *GetFriendsListByUuidsLogic) GetFriendsListByUuids(req *types.GetFriendsListByUuidsReq) (resp *types.GetFriendsListByUuidsRes, err error) {
+	if req.UserID == "" {
+		return nil, errors.New("用户ID不能为空")
+	}
 	if len(req.FriendIDs) == 0 {
 		return &types.GetFriendsListByUuidsRes{
 			Friends: []types.FriendByUuid{},
 		}, nil
 	}
 
-	// 查询指定ID列表中的好友信息
+	// 仅返回当前用户参与的好友关系，防止跨用户读取备注等信息
 	var friends []friend_models.FriendModel
-	err = l.svcCtx.DB.Where("friend_id IN (?)", req.FriendIDs).Find(&friends).Error
+	err = l.svcCtx.DB.
+		Where("friend_id IN (?)", req.FriendIDs).
+		Where("(send_user_id = ? OR rev_user_id = ?)", req.UserID, req.UserID).
+		Find(&friends).Error
 	if err != nil {
 		l.logger.Error(model.LogMsg{Text: "查询好友信息失败", Data: map[string]any{"ids": req.FriendIDs, "err": err.Error()}})
 		return nil, err

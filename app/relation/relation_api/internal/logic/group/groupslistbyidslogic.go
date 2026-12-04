@@ -21,11 +21,14 @@ package logic
 
 import (
 	"context"
+	"errors"
 
 	"beaver/app/relation/relation_api/internal/svc"
 	"beaver/app/relation/relation_api/internal/types"
+	group_models "beaver/app/relation/relation_models/group"
 	relationtypes "beaver/app/relation/relation_rpc/pb"
 	beaverlog "beaver/utils/beaverlog"
+	"beaver/utils/beaverlog/model"
 )
 
 type GroupsListByIdsLogic struct {
@@ -43,9 +46,28 @@ func NewGroupsListByIdsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *G
 	}
 }
 
-// GroupsListByIds 只做协议转换，业务规则全部留在 relation_rpc。
+// GroupsListByIds 仅返回当前用户已加入的群组资料，防止跨用户读取。
 func (l *GroupsListByIdsLogic) GroupsListByIds(req *types.GetGroupsListByIdsReq) (resp *types.GetGroupsListByIdsRes, err error) {
-	rpcReq := &relationtypes.GetGroupsListByIdsReq{GroupIDs: req.GroupIDs, Since: req.Since}
+	if req.UserID == "" {
+		return nil, errors.New("用户ID不能为空")
+	}
+	if len(req.GroupIDs) == 0 {
+		return &types.GetGroupsListByIdsRes{Groups: []types.GroupListByID{}}, nil
+	}
+
+	var allowedGroupIDs []string
+	err = l.svcCtx.DB.Model(&group_models.GroupMemberModel{}).
+		Where("user_id = ? AND group_id IN (?) AND status = ?", req.UserID, req.GroupIDs, 1).
+		Pluck("group_id", &allowedGroupIDs).Error
+	if err != nil {
+		l.logger.Error(model.LogMsg{Text: "校验群成员身份失败", Data: map[string]any{"userId": req.UserID, "err": err.Error()}})
+		return nil, err
+	}
+	if len(allowedGroupIDs) == 0 {
+		return &types.GetGroupsListByIdsRes{Groups: []types.GroupListByID{}}, nil
+	}
+
+	rpcReq := &relationtypes.GetGroupsListByIdsReq{GroupIDs: allowedGroupIDs, Since: req.Since}
 	rpcRes, err := l.svcCtx.GroupRpc.GetGroupsListByIds(l.ctx, rpcReq)
 	if err != nil {
 		return nil, err

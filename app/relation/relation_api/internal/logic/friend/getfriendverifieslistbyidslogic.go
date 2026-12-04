@@ -21,6 +21,7 @@ package logic
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"beaver/app/relation/relation_api/internal/svc"
@@ -46,15 +47,21 @@ func NewGetFriendVerifiesListByIdsLogic(ctx context.Context, svcCtx *svc.Service
 }
 
 func (l *GetFriendVerifiesListByIdsLogic) GetFriendVerifiesListByIds(req *types.GetFriendVerifiesListByIdsReq) (resp *types.GetFriendVerifiesListByIdsRes, err error) {
+	if req.UserID == "" {
+		return nil, errors.New("用户ID不能为空")
+	}
 	if len(req.VerifyIDs) == 0 {
 		return &types.GetFriendVerifiesListByIdsRes{
 			FriendVerifies: []types.FriendVerifyByID{},
 		}, nil
 	}
 
-	// 查询指定ID列表中的好友验证信息
+	// 仅返回当前用户作为发送方或接收方的验证记录，防止跨用户读取
 	var friendVerifies []friend_models.FriendVerifyModel
-	err = l.svcCtx.DB.Where("verify_id IN (?)", req.VerifyIDs).Find(&friendVerifies).Error
+	err = l.svcCtx.DB.
+		Where("verify_id IN (?)", req.VerifyIDs).
+		Where("(send_user_id = ? OR rev_user_id = ?)", req.UserID, req.UserID).
+		Find(&friendVerifies).Error
 	if err != nil {
 		l.logger.Error(model.LogMsg{Text: "查询好友验证信息失败", Data: map[string]any{"ids": req.VerifyIDs, "err": err.Error()}})
 		return nil, err
