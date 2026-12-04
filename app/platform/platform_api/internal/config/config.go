@@ -24,7 +24,6 @@ import (
 	"beaver/utils/s2s"
 
 	"github.com/zeromicro/go-zero/rest"
-	"github.com/zeromicro/go-zero/zrpc"
 )
 
 type Config struct {
@@ -33,21 +32,6 @@ type Config struct {
 	Mysql struct {
 		DataSource string
 	}
-	Redis struct {
-		Addr     string
-		Password string
-		Db       int
-	}
-	RocketMQ struct {
-		Addr      string
-		AccessKey string `json:",optional"`
-		SecretKey string `json:",optional"`
-	}
-	FileRpc     zrpc.RpcClientConf
-	PlatformRpc zrpc.RpcClientConf
-	UserRpc     zrpc.RpcClientConf
-	// Auth 用户 JWT 签名密钥，本服务独立签发并校验用户票：
-	// 本服务独立验用户票，不信任任何外部直接塞进来的 Beaver-User-Id。
 	// Assertion 北向：用 JWKS 验网关 ES256 断言（iss + kid），不是共享 HMAC。
 	Assertion commonconfig.AssertionVerify `json:",optional"`
 	// S2S 入站机器票：东西向队间调用与本服务共用同一套路由，凭据受众统一 core:api。

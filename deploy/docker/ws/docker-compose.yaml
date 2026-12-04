@@ -1,6 +1,6 @@
 
 services:
-  ws:
+  ws_api:
     image: ghcr.io/beaver-im/ws_api:3.0.5
     container_name: ws_api
     network_mode: "host"

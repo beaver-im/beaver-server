@@ -37,7 +37,6 @@ type Config struct {
 		Password string
 		Db       int
 	}
-	WhiteList []string
 	// AccountRpc 本域 rpc（user + auth 同进程，etcd accountrpc.rpc）
 	AccountRpc      zrpc.RpcClientConf
 	RelationRpc     zrpc.RpcClientConf // relation_rpc（friend+group）
@@ -46,10 +45,8 @@ type Config struct {
 	// 外仓打 A 主体（Beaver）统一走 gateway_api 的 /beaver/api/... 标准契约，业务能力只有这一套 HTTP 契约；
 	// 本仓出站不使用任何 /internal/* 私有端点，只走对端标准 .api 路径。
 	RemoteProxy commonconfig.RemoteProxy `json:",optional"`
-	Auth        struct {
-		AccessSecret string
-		AccessExpire int
-	}
+	// Auth 本服务签发/校验用户票（beaver:user），只用 User 槽位。
+	Auth commonconfig.AuthConfigs `json:",optional"`
 	// Assertion 北向：用 JWKS 验网关 ES256 断言（iss + kid），不是共享 HMAC。
 	Assertion commonconfig.AssertionVerify `json:",optional"`
 	// S2S 入站机器票：东西向本团队业务面共用一套凭据，票据受众统一 core:api。

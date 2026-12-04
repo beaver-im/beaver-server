@@ -30,11 +30,11 @@ Limit:
   Rate: 100
   Burst: 200
 Auth:
-  AuthBeaver:
+  User:
     AccessSecret: beaver-jwt-user-5a99dd68227b4aa4bca260349995d485
-  AuthOpen:
+  Developer:
     AccessSecret: beaver-jwt-open-089b1407d2b0408dbef868f651750d4b
-  AuthAdmin:
+  Admin:
     AccessSecret: beaver-jwt-admin-b2135d16210e40058bc10319272bb994
 Assertion:
   KeyID: gateway-2026-11

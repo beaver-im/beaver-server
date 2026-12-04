@@ -74,7 +74,7 @@ func (l *GetLatestYmlLogic) GetLatestYml(req *types.GetLatestYmlReq) (string, er
 
 	target := decision.Target
 	// 桌面端不消费商店包；商店安装方式走应用商店自己的更新机制。
-	if target.InstallMethod == update_models.InstallMethodStore {
+	if target.Type == update_models.UpdateTypeStore {
 		return "", nil
 	}
 	// 自托管包缺下载地址时无法产出可用 feed，按无更新处理。
@@ -85,19 +85,20 @@ func (l *GetLatestYmlLogic) GetLatestYml(req *types.GetLatestYmlReq) (string, er
 		return "", nil
 	}
 
-	// 包的大小与 sha512 是本表一等字段；只有 blockMapUrl 属于自托管差异化配置。
-	var blockMapURL string
-	if target.Package != nil {
-		blockMapURL = target.Package.BlockMapUrl
+	// 包大小与 MD5 是本表一等字段；blockMapUrl 与 sha512 是 electron-updater 的契约字段，
+	// 属于自己升级的差异化配置。
+	var selfHosted update_models.SelfHostedPackage
+	if target.Package != nil && target.Package.SelfHosted != nil {
+		selfHosted = *target.Package.SelfHosted
 	}
 
 	doc := latestYml{
 		Version: target.Version,
 		Files: []latestYmlFile{{
 			URL:         target.FileUrl,
-			Sha512:      target.Sha512,
+			Sha512:      selfHosted.Sha512,
 			Size:        target.Size,
-			BlockMapURL: blockMapURL,
+			BlockMapURL: selfHosted.BlockMapUrl,
 		}},
 		ReleaseNotes: target.ReleaseNotes,
 	}
@@ -114,7 +115,7 @@ func (l *GetLatestYmlLogic) GetLatestYml(req *types.GetLatestYmlReq) (string, er
 
 	l.logger.Info(model.LogMsg{Text: "生成latest.yml", Data: map[string]any{
 		"appId": req.AppID, "archId": decision.ArchitectureID,
-		"targetVersion": target.Version, "installMethod": string(target.InstallMethod),
+		"targetVersion": target.Version, "type": target.Type,
 	}})
 
 	return buf.String(), nil

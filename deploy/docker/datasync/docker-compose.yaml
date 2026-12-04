@@ -1,6 +1,6 @@
 
 services:
-  datasync:
+  datasync_api:
     image: ghcr.io/beaver-im/datasync_api:3.0.5
     container_name: datasync_api
     network_mode: "host"

@@ -1,6 +1,6 @@
 syntax = "v1"
 
-// ==================== 工作台（客户端，需登录）====================
+// ==================== 工作台（工作台域）====================
 
 type (
 ListWorkbenchAppsReq {
@@ -40,6 +40,100 @@ WorkbenchEntryConfig {
 	}
 )
 
+type (
+CreateWorkbenchAppReq {
+		Name        string                `json:"name,optional"` // 名称
+		Description string                `json:"description,optional"` // 描述
+		Icon        string                `json:"icon,optional"` // 图标
+		AppType     int32                 `json:"appType,optional"` // 应用类型
+		ClientScope int32                 `json:"clientScope,optional"` // 端范围
+		EntryConfig *WorkbenchEntryConfig `json:"entryConfig,optional"` // 入口配置
+		Category    int32                 `json:"category,optional"` // 分类
+		Sort        int32                 `json:"sort,optional"` // 排序
+		Status      int32                 `json:"status,optional"` // 状态
+		Remark      string                `json:"remark,optional"` // 备注
+		OperatorID  string                `json:"operatorId,optional"` // 操作人
+		OpenMode    int32                 `json:"openMode,optional"` // 打开方式
+	}
+
+CreateWorkbenchAppRes {
+		WorkbenchAppID string `json:"workbenchAppId,optional"` // 工作台应用ID
+	}
+)
+
+type (
+UpdateWorkbenchAppReq {
+		WorkbenchAppID string                `json:"workbenchAppId,optional"` // 工作台应用ID
+		Name           string                `json:"name,optional"` // 名称
+		Description    string                `json:"description,optional"` // 描述
+		Icon           string                `json:"icon,optional"` // 图标
+		AppType        *int32                `json:"appType,optional"` // 应用类型
+		ClientScope    *int32                `json:"clientScope,optional"` // 端范围
+		EntryConfig    *WorkbenchEntryConfig `json:"entryConfig,optional"` // 入口配置
+		Category       *int32                `json:"category,optional"` // 分类
+		Sort           *int32                `json:"sort,optional"` // 排序
+		Status         *int32                `json:"status,optional"` // 状态
+		Remark         string                `json:"remark,optional"` // 备注
+		OperatorID     string                `json:"operatorId,optional"` // 操作人
+		OpenMode       *int32                `json:"openMode,optional"` // 打开方式
+	}
+
+UpdateWorkbenchAppRes {}
+)
+
+type (
+DeleteWorkbenchAppReq {
+		WorkbenchAppID string `json:"workbenchAppId,optional"` // 工作台应用ID
+	}
+
+DeleteWorkbenchAppRes {}
+)
+
+type (
+GetWorkbenchAppReq {
+		WorkbenchAppID string `json:"workbenchAppId,optional"` // 工作台应用ID
+	}
+
+GetWorkbenchAppRes {
+		App *WorkbenchAppItem `json:"app,optional"` // 应用详情
+	}
+)
+
+type (
+WorkbenchAppItem {
+		ID             uint64               `json:"id,optional"` // 记录ID
+		WorkbenchAppID string               `json:"workbenchAppId,optional"` // 工作台应用ID
+		Name           string               `json:"name,optional"` // 名称
+		Description    string               `json:"description,optional"` // 描述
+		Icon           string               `json:"icon,optional"` // 图标
+		AppType        int32                `json:"appType,optional"` // 应用类型
+		ClientScope    int32                `json:"clientScope,optional"` // 端范围
+		EntryConfig    *WorkbenchEntryConfig `json:"entryConfig,optional"` // 入口配置
+		Category       int32                `json:"category,optional"` // 分类
+		Sort           int32                `json:"sort,optional"` // 排序
+		Status         int32                `json:"status,optional"` // 状态
+		CreatedBy      string               `json:"createdBy,optional"` // 创建人
+		LastModifiedBy string               `json:"lastModifiedBy,optional"` // 最后修改人
+		Remark         string               `json:"remark,optional"` // 备注
+		CreatedAt      string               `json:"createdAt,optional"` // 创建时间
+		UpdatedAt      string               `json:"updatedAt,optional"` // 更新时间
+		OpenMode       int32                `json:"openMode,optional"` // 打开方式
+	}
+
+AdminListWorkbenchAppsReq {
+		Page     int32  `json:"page,optional"` // 页码
+		PageSize int32  `json:"pageSize,optional"` // 每页条数
+		Status   int32  `json:"status,optional"` // 状态筛选
+		Category *int32 `json:"category,optional"` // 分类筛选
+		Keywords string `json:"keywords,optional"` // 关键词
+	}
+
+AdminListWorkbenchAppsRes {
+		Total int64              `json:"total,optional"` // 总数
+		List  []WorkbenchAppItem `json:"list,optional"` // 应用列表
+	}
+)
+
 @server (
 	group: workbench
 	middleware: JwtS2s
@@ -48,4 +142,24 @@ service platform {
 	@doc "获取工作台应用列表（仅上架，按分类分组）"
 	@handler ListWorkbenchApps
 	get /beaver/api/platform/workbench/v1/list_workbench (ListWorkbenchAppsReq) returns (ListWorkbenchAppsRes)
+
+	@doc "创建工作台应用"
+	@handler createWorkbenchApp
+	post /beaver/api/platform/workbench/v1/create_workbench_app (CreateWorkbenchAppReq) returns (CreateWorkbenchAppRes)
+
+	@doc "更新工作台应用"
+	@handler updateWorkbenchApp
+	post /beaver/api/platform/workbench/v1/update_workbench_app (UpdateWorkbenchAppReq) returns (UpdateWorkbenchAppRes)
+
+	@doc "删除工作台应用"
+	@handler deleteWorkbenchApp
+	post /beaver/api/platform/workbench/v1/delete_workbench_app (DeleteWorkbenchAppReq) returns (DeleteWorkbenchAppRes)
+
+	@doc "查询单条工作台应用"
+	@handler getWorkbenchApp
+	post /beaver/api/platform/workbench/v1/get_workbench_app (GetWorkbenchAppReq) returns (GetWorkbenchAppRes)
+
+	@doc "分页查询工作台应用"
+	@handler adminListWorkbenchApps
+	post /beaver/api/platform/workbench/v1/list_workbench_apps (AdminListWorkbenchAppsReq) returns (AdminListWorkbenchAppsRes)
 }

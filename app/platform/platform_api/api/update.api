@@ -1,0 +1,276 @@
+syntax = "v1"
+
+// ==================== 应用更新（升级域）====================
+// 应用更新管理端点（JwtS2s 机器票，S2S 调用）；公开端点见 update_public.api。
+
+type (
+CreateAppReq {
+		Name        string `json:"name,optional"` // 应用名称
+		Description string `json:"description,optional"` // 描述
+	}
+
+CreateAppRes {
+		ID    uint64 `json:"id,optional"` // 记录ID
+		AppID string `json:"appId,optional"` // 应用ID
+	}
+)
+
+type (
+AppItem {
+		ID          uint64 `json:"id,optional"` // 记录ID
+		AppID       string `json:"appId,optional"` // 应用ID
+		Name        string `json:"name,optional"` // 应用名称
+		Description string `json:"description,optional"` // 描述
+		IsActive    bool   `json:"isActive,optional"` // 是否启用
+		CreatedAt   string `json:"createdAt,optional"` // 创建时间
+		UpdatedAt   string `json:"updatedAt,optional"` // 更新时间
+	}
+
+ListAppsReq {
+		Page     int32 `json:"page,optional"` // 页码
+		PageSize int32 `json:"pageSize,optional"` // 每页条数
+		IsActive *bool `json:"isActive,optional"` // 启用状态筛选
+	}
+
+ListAppsRes {
+		Total int64     `json:"total,optional"` // 总数
+		Apps  []AppItem `json:"apps,optional"` // 应用列表
+	}
+)
+
+type (
+CreateArchitectureReq {
+		AppID       string `json:"appId,optional"` // 应用ID
+		PlatformID  uint32 `json:"platformId,optional"` // 平台ID
+		ArchID      uint32 `json:"archId,optional"` // 架构类型
+		Description string `json:"description,optional"` // 架构描述
+	}
+
+CreateArchitectureRes {
+		ID uint64 `json:"id,optional"` // 记录ID
+	}
+)
+
+type (
+UpdateArchitectureReq {
+		ID          uint64 `json:"id,optional"` // 记录ID
+		Description string `json:"description,optional"` // 架构描述
+		IsActive    bool   `json:"isActive,optional"` // 是否启用
+	}
+
+UpdateArchitectureRes {}
+)
+
+type (
+ArchitectureItem {
+		ID          uint64 `json:"id,optional"` // 记录ID
+		AppID       string `json:"appId,optional"` // 应用ID
+		AppName     string `json:"appName,optional"` // 应用名称
+		PlatformID  uint32 `json:"platformId,optional"` // 平台ID
+		ArchID      uint32 `json:"archId,optional"` // 架构类型
+		Description string `json:"description,optional"` // 架构描述
+		IsActive    bool   `json:"isActive,optional"` // 是否启用
+		CreatedAt   string `json:"createdAt,optional"` // 创建时间
+		UpdatedAt   string `json:"updatedAt,optional"` // 更新时间
+	}
+
+ListArchitecturesReq {
+		AppID    string `json:"appId,optional"` // 应用ID
+		Page     int32  `json:"page,optional"` // 页码
+		PageSize int32  `json:"pageSize,optional"` // 每页条数
+		IsActive *bool  `json:"isActive,optional"` // 启用状态筛选
+	}
+
+ListArchitecturesRes {
+		Total         int64              `json:"total,optional"` // 总数
+		Architectures []ArchitectureItem `json:"architectures,optional"` // 架构列表
+	}
+)
+
+type (
+InstallPackage {
+		Type       int                `json:"type,optional"` // 与记录上的 type 同值冗余，便于前端直接按这一层解析
+		SelfHosted *SelfHostedPackage `json:"selfHosted,optional"` // 升级类型=1 自己升级
+		Store      *StorePackage      `json:"store,optional"` // 升级类型=2 商店
+	}
+
+SelfHostedPackage {
+		BlockMapUrl string `json:"blockMapUrl,optional"` // electron-updater 差分更新块映射地址
+		Sha512      string `json:"sha512,optional"` // 安装包SHA512（base64），electron-updater 写进 latest.yml 并据此校验下载
+	}
+
+StorePackage {}
+)
+
+type (
+CreateVersionReq {
+		ArchitectureID uint64 `json:"architectureId,optional"` // 架构ID
+		Version        string `json:"version,optional"` // 版本号
+		FileUrl        string `json:"fileUrl,optional"` // 安装包地址
+		Description    string `json:"description,optional"` // 描述
+		ReleaseNotes   string `json:"releaseNotes,optional"` // 发布说明
+		Type           int             `json:"type,optional"` // 升级类型：1=自己升级，2=商店
+		Size           int64           `json:"size,optional"` // 安装包字节数，任何升级类型都填
+		Md5            string          `json:"md5,optional"` // 安装包MD5，所有升级类型共用
+		Package        *InstallPackage `json:"package,optional"` // 升级类型差异化配置，仅自己升级填写
+	}
+
+CreateVersionRes {
+		VersionID uint64 `json:"versionId,optional"` // 版本ID
+	}
+)
+
+type (
+DeleteVersionReq {
+		VersionID uint64 `json:"versionId,optional"` // 版本ID
+	}
+
+DeleteVersionRes {}
+)
+
+type (
+VersionItem {
+		VersionID      uint64 `json:"versionId,optional"` // 版本ID
+		ArchitectureID uint64 `json:"architectureId,optional"` // 架构ID
+		Version        string `json:"version,optional"` // 版本号
+		FileUrl        string `json:"fileUrl,optional"` // 安装包地址
+		Description    string `json:"description,optional"` // 描述
+		ReleaseNotes   string `json:"releaseNotes,optional"` // 发布说明
+		CreatedAt      string          `json:"createdAt,optional"` // 创建时间
+		UpdatedAt      string          `json:"updatedAt,optional"` // 更新时间
+		Type           int             `json:"type,optional"` // 升级类型：1=自己升级，2=商店
+		Size           int64           `json:"size,optional"` // 安装包字节数，任何升级类型都填
+		Md5            string          `json:"md5,optional"` // 安装包MD5，所有升级类型共用
+		Package        *InstallPackage `json:"package,optional"` // 升级类型差异化配置，仅自己升级填写
+	}
+
+ListVersionsReq {
+		ArchitectureID uint64 `json:"architectureId,optional"` // 架构ID
+		Page           int32  `json:"page,optional"` // 页码
+		PageSize       int32  `json:"pageSize,optional"` // 每页条数
+	}
+
+ListVersionsRes {
+		Total    int64         `json:"total,optional"` // 总数
+		Versions []VersionItem `json:"versions,optional"` // 版本列表
+	}
+)
+
+type (
+AppVersionBrief {
+		VersionID uint64 `json:"versionId,optional"` // 版本ID
+		Version   string `json:"version,optional"` // 版本号
+	}
+
+AppVersionsArchItem {
+		ArchitectureID uint64            `json:"architectureId,optional"` // 架构ID
+		ArchID         uint32            `json:"archId,optional"` // 架构类型
+		Description    string            `json:"description,optional"` // 架构描述
+		Versions       []AppVersionBrief `json:"versions,optional"` // 版本列表
+	}
+
+ListAppVersionsReq {
+		AppID    string `json:"appId,optional"` // 应用ID
+		Page     int32  `json:"page,optional"` // 页码
+		PageSize int32  `json:"pageSize,optional"` // 每页条数
+	}
+
+ListAppVersionsRes {
+		Total         int64                 `json:"total,optional"` // 总数
+		Architectures []AppVersionsArchItem `json:"architectures,optional"` // 按架构分组的版本
+	}
+)
+
+type (
+UpsertReleasePolicyReq {
+		AppID           string `json:"appId,optional"` // 应用ID
+		ArchitectureID  uint64 `json:"architectureId,optional"` // 架构ID
+		StableVersionID uint64 `json:"stableVersionId,optional"` // 稳定版版本ID
+		GrayVersionID   uint64 `json:"grayVersionId,optional"` // 灰度版版本ID
+		RolloutPercent  uint32 `json:"rolloutPercent,optional"` // 灰度比例
+		MinVersion      string `json:"minVersion,optional"` // 最低可用版本
+		ForceUpdate     bool   `json:"forceUpdate,optional"` // 是否强制更新
+		IsActive        bool   `json:"isActive,optional"` // 是否启用
+	}
+
+UpsertReleasePolicyRes {
+		ID uint64 `json:"id,optional"` // 记录ID
+	}
+)
+
+type (
+ReleasePolicyItem {
+		ID              uint64 `json:"id,optional"` // 记录ID
+		AppID           string `json:"appId,optional"` // 应用ID
+		ArchitectureID  uint64 `json:"architectureId,optional"` // 架构ID
+		StableVersionID uint64 `json:"stableVersionId,optional"` // 稳定版版本ID
+		GrayVersionID   uint64 `json:"grayVersionId,optional"` // 灰度版版本ID
+		RolloutPercent  uint32 `json:"rolloutPercent,optional"` // 灰度比例
+		MinVersion      string `json:"minVersion,optional"` // 最低可用版本
+		ForceUpdate     bool   `json:"forceUpdate,optional"` // 是否强制更新
+		IsActive        bool   `json:"isActive,optional"` // 是否启用
+		StableVersion   string `json:"stableVersion,optional"` // 稳定版版本号
+		GrayVersion     string `json:"grayVersion,optional"` // 灰度版版本号
+		CreatedAt       string `json:"createdAt,optional"` // 创建时间
+		UpdatedAt       string `json:"updatedAt,optional"` // 更新时间
+	}
+
+ListReleasePoliciesReq {
+		AppID string `json:"appId,optional"` // 应用ID
+	}
+
+ListReleasePoliciesRes {
+		Policies []ReleasePolicyItem `json:"policies,optional"` // 策略列表
+	}
+)
+
+
+@server (
+	group: update
+	middleware: JwtS2s
+)
+service platform {
+	@doc "创建应用"
+	@handler createApp
+	post /beaver/api/platform/update/v1/create_app (CreateAppReq) returns (CreateAppRes)
+
+	@doc "分页查询应用"
+	@handler listApps
+	post /beaver/api/platform/update/v1/list_apps (ListAppsReq) returns (ListAppsRes)
+
+	@doc "创建应用架构"
+	@handler createArchitecture
+	post /beaver/api/platform/update/v1/create_architecture (CreateArchitectureReq) returns (CreateArchitectureRes)
+
+	@doc "更新应用架构"
+	@handler updateArchitecture
+	post /beaver/api/platform/update/v1/update_architecture (UpdateArchitectureReq) returns (UpdateArchitectureRes)
+
+	@doc "分页查询应用架构"
+	@handler listArchitectures
+	post /beaver/api/platform/update/v1/list_architectures (ListArchitecturesReq) returns (ListArchitecturesRes)
+
+	@doc "创建版本"
+	@handler createVersion
+	post /beaver/api/platform/update/v1/create_version (CreateVersionReq) returns (CreateVersionRes)
+
+	@doc "删除版本"
+	@handler deleteVersion
+	post /beaver/api/platform/update/v1/delete_version (DeleteVersionReq) returns (DeleteVersionRes)
+
+	@doc "分页查询版本"
+	@handler listVersions
+	post /beaver/api/platform/update/v1/list_versions (ListVersionsReq) returns (ListVersionsRes)
+
+	@doc "按应用查询版本（按架构分组）"
+	@handler listAppVersions
+	post /beaver/api/platform/update/v1/list_app_versions (ListAppVersionsReq) returns (ListAppVersionsRes)
+
+	@doc "新增或更新发布策略"
+	@handler upsertReleasePolicy
+	post /beaver/api/platform/update/v1/upsert_release_policy (UpsertReleasePolicyReq) returns (UpsertReleasePolicyRes)
+
+	@doc "查询发布策略"
+	@handler listReleasePolicies
+	post /beaver/api/platform/update/v1/list_release_policies (ListReleasePoliciesReq) returns (ListReleasePoliciesRes)
+}

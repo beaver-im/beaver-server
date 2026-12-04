@@ -9,7 +9,7 @@ services:
     restart: "no"
     pull_policy: always
 
-  relation:
+  relation_api:
     image: ghcr.io/beaver-im/relation_api:3.0.5
     container_name: relation_api
     network_mode: "host"

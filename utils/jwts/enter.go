@@ -31,7 +31,7 @@ const (
 	AudienceUser      = "beaver:user"
 	AudienceDeveloper = "beaver:developer"
 	AudienceAdmin     = "beaver:admin"
-	AudienceUpload    = "beaver:upload" // 第三平面：短时上传能力票（非登录、非 S2S）
+	AudienceUpload    = "beaver:upload" // 上传能力票（非登录票、非 S2S 机器票）
 )
 
 type JwtPayLoad struct {

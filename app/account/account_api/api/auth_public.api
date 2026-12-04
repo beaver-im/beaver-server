@@ -43,8 +43,7 @@ type (
 
 type (
 	AuthenticationReq {
-		Token     string `header:"Token,optional"`
-		ValidPath string `header:"ValidPath,optional"`
+		Token string `header:"Token,optional"`
 	}
 	AuthenticationRes {
 		UserID string `json:"userId"`

@@ -10,7 +10,8 @@
 
 ## 决定
 
-1. **三票三平面**：用户票 `beaver:user`、开发者票 `beaver:developer`、管理员票 `beaver:admin`；验签密钥分三段 `Auth.AuthBeaver` / `Auth.AuthOpen` / `Auth.AuthAdmin`，各不相同，可独立轮换。
+1. **三类登录票 + 上传能力票**：用户票 `beaver:user`、开发者票 `beaver:developer`、管理员票 `beaver:admin`；验签密钥按票种放在 `Auth.User` / `Auth.Developer` / `Auth.Admin` / `Auth.Upload` 四段，各段统一用 `AccessSecret` / `AccessExpire`，密钥各不相同、可独立轮换。`beaver:upload` 由 asset 签发并在 `file_public/upload` 自验，不下发登录面；平台 BFF 经 S2S 调 asset 受保护换票口 `file/v1/upload_token` 代领，换票口调用方由机器票的 `X-Client-Id` 确定。
+   变更记录：2026-12-03 按用户拍板把原 `Auth.AuthBeaver` / `Auth.AuthOpen` / `Auth.AuthAdmin` 段名统一为票种名；结构层次不变。同日废止 `Upload.Clients` 产品线静态秘钥（`beaver-asset-*`），上传票配置并入 `Auth.Upload`，换票入口改走 S2S。
 2. **三条平级 team 前缀**：`/beaver/` → 用户票、`/beaver-open/` → 开发者票、`/beaver-admin/` → 管理员票（保留 `api` 作 surface 段）。`AuthRules` 只给首选验签顺序，票自身的密钥与受众决定真实平面；未命中默认 `beaver`。
 3. **单向跨界兼容**：只有开放平台面额外接受主站用户票，覆盖 `/beaver-open/api/open/oauth/v1/` 的 `h5_authcode`、`qrcode_scan`、`qrcode_confirm`、`qrcode_cancel`。反向一律拒绝。兼容写在 `verifyExternalTicket` 代码里，配置层零 action 特例。
 4. **公开端点唯一规范**：URL 的 group 段以 `_public` 结尾即网关放行，`PublicPatterns` 只保留一条通用正则；禁止 action 级特例。`.api` 文件名后缀现同样统一为 `_public`，但仍只是源码组织约定，不参与网关判定。

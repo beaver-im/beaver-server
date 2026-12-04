@@ -76,7 +76,7 @@ func (l *ChatWebsocketLogic) ChatWebsocket(req *types.WsReq, w http.ResponseWrit
 	deviceGroup := device.GetDeviceGroup(preciseType)
 
 	// 3. 鉴权：先于升级执行。使用槽位 (Group) 进行登录态比对
-	if authErr := ws_auth.VerifyWsToken(req.Token, l.svcCtx.Config.Auth.AccessSecret, req.UserID, deviceGroup, l.svcCtx.Redis); authErr != nil {
+	if authErr := ws_auth.VerifyWsToken(req.Token, l.svcCtx.Config.Auth.User.AccessSecret, req.UserID, deviceGroup, l.svcCtx.Redis); authErr != nil {
 		l.logger.Error(model.LogMsg{
 			Text: "WS鉴权失败",
 			Data: map[string]any{"userId": req.UserID, "preciseType": preciseType, "deviceGroup": deviceGroup, "err": authErr.Error()},

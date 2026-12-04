@@ -55,7 +55,16 @@ func (l *GetLatestVersionLogic) GetLatestVersion(req *types.GetLatestVersionReq)
 	target := decision.Target
 	var pkg *types.InstallPackage
 	if target.Package != nil {
-		pkg = &types.InstallPackage{BlockMapUrl: target.Package.BlockMapUrl}
+		pkg = &types.InstallPackage{Type: target.Type}
+		if target.Package.SelfHosted != nil {
+			pkg.SelfHosted = &types.SelfHostedPackage{
+				BlockMapUrl: target.Package.SelfHosted.BlockMapUrl,
+				Sha512:      target.Package.SelfHosted.Sha512,
+			}
+		}
+		if target.Package.Store != nil {
+			pkg.Store = &types.StorePackage{}
+		}
 	}
 	resp := &types.GetLatestVersionRes{
 		HasUpdate:      true,
@@ -64,9 +73,10 @@ func (l *GetLatestVersionLogic) GetLatestVersion(req *types.GetLatestVersionReq)
 		Version:        target.Version,
 		FileUrl:        target.FileUrl,
 		Size:           target.Size,
+		MD5:            target.Md5,
 		Description:    target.Description,
 		ReleaseNotes:   target.ReleaseNotes,
-		InstallMethod:  string(target.InstallMethod),
+		Type:           target.Type,
 		Package:        pkg,
 	}
 
@@ -77,7 +87,7 @@ func (l *GetLatestVersionLogic) GetLatestVersion(req *types.GetLatestVersionReq)
 			"archId":         decision.ArchitectureID,
 			"currentVersion": req.Version,
 			"targetVersion":  target.Version,
-			"installMethod":  string(target.InstallMethod),
+			"type":           target.Type,
 			"inGrayRollout":  decision.ResolveResult.InGrayRollout,
 			"forceUpdate":    decision.ResolveResult.ForceUpdate,
 		},
