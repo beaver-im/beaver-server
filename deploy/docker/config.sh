@@ -7,12 +7,13 @@
 #   config_prod.yaml       = 规则文件（old=源码态值，new=生产目标值）
 #   dist/                  = 生产产物（new 值，含明文密钥，已被 .gitignore 忽略）
 #
-# 产物结构（与 deploy/docker/ 平级一致，start/stop/update 按子目录找 docker-compose.yaml）：
+# 产物结构（统一根 compose + 分服务配置）：
 #   dist/
 #     start.sh  stop.sh  update.sh
+#     docker-compose.yaml  ← core 服务统一编排，由 deploy/docker/docker-compose.yaml 复制而来
 #     account/ asset/ datasync/ gateway/ message/ notification/ platform/ push/ relation/ ws/
-#       gateway/ 断言三件套由 config 的 assertion 段（KID/JWKS/PRIVATE_KEY）在打包时写出
-#     static/       ← asset_api 本地上传目录（空目录；dist/asset/compose 的挂载源由 ../../../static 改写成 ../static）
+#       每个目录只保留服务自己的 *.yaml 配置；gateway/ 的断言三件套由 assertion 段写出
+#     static/       ← asset_api 本地上传目录（空目录；根 compose 的挂载源由 ../../static 改写成 ./static）
 #     config.yaml   ← 规则文件副本；用户只改 config_prod.yaml 的 new 即可出完整 dist
 
 #
@@ -192,7 +193,7 @@ if [[ ! $REPLY =~ ^[Yy]$ ]]; then
 fi
 
 # ============================================================================
-# 第一步：构建 dist 产物骨架（脚本 + 10 个服务目录 + 规则文件副本）
+# 第一步：构建 dist 产物骨架（脚本 + 根 compose + 10 个服务配置目录 + 规则文件副本）
 # ============================================================================
 DIST_DIR="$SCRIPT_DIR/dist"
 BUILD_SCRIPTS=(start.sh stop.sh update.sh)
@@ -222,7 +223,15 @@ for s in "${BUILD_SCRIPTS[@]}"; do
     echo "  + $s"
 done
 
-echo "📦 拷贝服务目录:"
+echo "📦 拷贝根 compose:"
+if [ ! -f "$SCRIPT_DIR/docker-compose.yaml" ]; then
+    echo "❌ 缺少根目录 docker-compose.yaml"
+    exit 1
+fi
+cp -p "$SCRIPT_DIR/docker-compose.yaml" "$DIST_DIR/docker-compose.yaml"
+echo "  + docker-compose.yaml"
+
+echo "📦 拷贝服务配置目录:"
 for d in "${SERVICE_DIRS[@]}"; do
     if [ ! -d "$SCRIPT_DIR/$d" ]; then
         echo "❌ 缺少目录 $d"
@@ -232,10 +241,10 @@ for d in "${SERVICE_DIRS[@]}"; do
     echo "  + $d/"
 done
 
-# asset 的挂载源在源码态是 ../../../static（指向仓根 static/），dist 深一层，
-# 必须改写成 ../static 才指向刚建的 dist/static/。compose 不参与后面的 yaml 替换，故在此单独处理。
-sed -i 's|\.\./\.\./\.\./static:/static|../static:/static|' "$DIST_DIR/asset/docker-compose.yaml"
-echo "  + asset/docker-compose.yaml 挂载源改为 ../static:/static"
+# 根 compose 里 asset 的挂载源在源码态是 ../../static（指向仓根 static/）。
+# dist 下 compose 与 static/ 同级，因此改写成 ./static。compose 不参与后面的 yaml 替换，故在此单独处理。
+sed -i 's|\.\./\.\./static:/static|./static:/static|' "$DIST_DIR/docker-compose.yaml"
+echo "  + docker-compose.yaml 的 asset 挂载源改为 ./static:/static"
 
 echo "🔑 生成 dist/config.yaml:"
 # 规则文件原样改名进产物：old 保持「当前生效值」，new 保持「目标值」，

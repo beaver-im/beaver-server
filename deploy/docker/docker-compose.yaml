@@ -1,0 +1,179 @@
+# Beaver IM core 服务统一 Compose
+#
+# 约定：
+# - 这里只编排 beaver-server 主仓的 core 服务。
+# - 每个服务仍然使用自己目录里的 *.yaml 配置，便于按服务维护。
+# - 六个增值包（agent/admin/call/open/social/office）不放在这个文件里。
+# - source 态 asset 挂载源是 ../../static；config.sh 生成 dist 时会改成 ./static。
+#
+# 常用命令：
+#   docker compose pull
+#   docker compose up -d
+#   docker compose ps
+#   docker compose logs -f gateway_api
+#   docker compose down
+
+services:
+  # ---------------- account ----------------
+  account_rpc:
+    image: ghcr.io/beaver-im/account_rpc:3.0.5
+    container_name: account_rpc
+    network_mode: "host"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./account/account_rpc.yaml:/etc/config.yaml:ro
+    restart: "no"
+    pull_policy: always
+
+  account_api:
+    image: ghcr.io/beaver-im/account_api:3.0.5
+    container_name: account_api
+    network_mode: "host"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./account/account_api.yaml:/etc/config.yaml:ro
+    restart: "no"
+    pull_policy: always
+
+  # ---------------- relation ----------------
+  relation_rpc:
+    image: ghcr.io/beaver-im/relation_rpc:3.0.5
+    container_name: relation_rpc
+    network_mode: "host"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./relation/relation_rpc.yaml:/etc/config.yaml:ro
+    restart: "no"
+    pull_policy: always
+
+  relation_api:
+    image: ghcr.io/beaver-im/relation_api:3.0.5
+    container_name: relation_api
+    network_mode: "host"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./relation/relation_api.yaml:/etc/config.yaml:ro
+    restart: "no"
+    pull_policy: always
+
+  # ---------------- message ----------------
+  message_rpc:
+    image: ghcr.io/beaver-im/message_rpc:3.0.5
+    container_name: message_rpc
+    network_mode: "host"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./message/message_rpc.yaml:/etc/config.yaml:ro
+    restart: "no"
+    pull_policy: always
+
+  message_api:
+    image: ghcr.io/beaver-im/message_api:3.0.5
+    container_name: message_api
+    network_mode: "host"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./message/message_api.yaml:/etc/config.yaml:ro
+    restart: "no"
+    pull_policy: always
+
+  # ---------------- asset ----------------
+  asset_rpc:
+    image: ghcr.io/beaver-im/asset_rpc:3.0.5
+    container_name: asset_rpc
+    network_mode: "host"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./asset/asset_rpc.yaml:/etc/config.yaml:ro
+    restart: "no"
+    pull_policy: always
+
+  asset_api:
+    image: ghcr.io/beaver-im/asset_api:3.0.5
+    container_name: asset_api
+    network_mode: "host"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./asset/asset_api.yaml:/etc/config.yaml:ro
+      - ../../static:/static
+    restart: "no"
+    pull_policy: always
+
+  # ---------------- notification ----------------
+  notification_rpc:
+    image: ghcr.io/beaver-im/notification_rpc:3.0.5
+    container_name: notification_rpc
+    network_mode: "host"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./notification/notification_rpc.yaml:/etc/config.yaml:ro
+    restart: "no"
+    pull_policy: always
+
+  notification_api:
+    image: ghcr.io/beaver-im/notification_api:3.0.5
+    container_name: notification_api
+    network_mode: "host"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./notification/notification_api.yaml:/etc/config.yaml:ro
+    restart: "no"
+    pull_policy: always
+
+  # ---------------- platform ----------------
+  platform_api:
+    image: ghcr.io/beaver-im/platform_api:3.0.5
+    container_name: platform_api
+    network_mode: "host"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./platform/platform_api.yaml:/etc/config.yaml:ro
+    restart: "no"
+    pull_policy: always
+
+  # ---------------- push ----------------
+  push_api:
+    image: ghcr.io/beaver-im/push_api:3.0.5
+    container_name: push_api
+    network_mode: "host"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./push/push_api.yaml:/etc/config.yaml:ro
+    restart: "no"
+    pull_policy: always
+
+  # ---------------- ws ----------------
+  ws_api:
+    image: ghcr.io/beaver-im/ws_api:3.0.5
+    container_name: ws_api
+    network_mode: "host"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./ws/ws_api.yaml:/etc/config.yaml:ro
+    restart: "no"
+    pull_policy: always
+
+  # ---------------- datasync ----------------
+  datasync_api:
+    image: ghcr.io/beaver-im/datasync_api:3.0.5
+    container_name: datasync_api
+    network_mode: "host"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./datasync/datasync_api.yaml:/etc/config.yaml:ro
+    restart: "no"
+    pull_policy: always
+
+  # ---------------- gateway ----------------
+  gateway_api:
+    image: ghcr.io/beaver-im/gateway_api:3.0.5
+    container_name: gateway_api
+    network_mode: "host"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./gateway/gateway_api.yaml:/etc/config.yaml:ro
+      - ./gateway/gateway-assertion.pem:/etc/keys/gateway-assertion.pem:ro
+      - ./gateway/gateway-assertion.jwks.json:/etc/keys/gateway-assertion.jwks.json:ro
+      - ./gateway/gateway-assertion.pub.pem:/etc/keys/gateway-assertion.pub.pem:ro
+    restart: "no"
+    pull_policy: always

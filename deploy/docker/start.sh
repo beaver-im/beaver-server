@@ -1,30 +1,48 @@
 #!/bin/bash
 
-# 获取当前脚本所在目录
+# 启动 core 服务。
+#
+# 用法：
+#   ./start.sh                    # 启动根 compose 里的全部 core 服务
+#   ./start.sh gateway_api ws_api # 只启动指定服务
+#
+# 服务名与 deploy/docker/docker-compose.yaml 的 services 一致。
+
+set -euo pipefail
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+COMPOSE_FILE="$SCRIPT_DIR/docker-compose.yaml"
 
-# 遍历所有含 docker-compose.yaml 的目录并启动。
-# 每个业务目录的 compose 内 RPC/API 用 depends_on 约束启动顺序，无需在此按后缀分批。
-for dir in "$SCRIPT_DIR"/*; do
-    [ -d "$dir" ] || continue
-    compose="$dir/docker-compose.yaml"
-    [ -f "$compose" ] || continue
+if [ ! -f "$COMPOSE_FILE" ]; then
+    echo "❌ 缺少 $COMPOSE_FILE"
+    exit 1
+fi
 
-    echo "=== Starting $(basename "$dir") ==="
-    cd "$dir" || { echo "Failed to navigate to directory: $dir"; continue; }
+cd "$SCRIPT_DIR"
 
-    docker compose down
-    docker compose rm -f
+if [ "$#" -eq 0 ]; then
+    echo "=== Stopping existing core services ==="
+    docker compose down --remove-orphans || true
+
+    echo "=== Pulling core images ==="
     docker compose pull
-    docker compose build
+
+    echo "=== Starting all core services ==="
     docker compose up -d
+else
+    echo "=== Services: $* ==="
 
-    echo "=== $(basename "$dir") started ==="
-    sleep 2
-done
+    echo "=== Removing selected services ==="
+    docker compose rm -f -s "$@" || true
 
-# 清理未被使用的镜像
+    echo "=== Pulling selected images ==="
+    docker compose pull "$@"
+
+    echo "=== Starting selected services ==="
+    docker compose up -d "$@"
+fi
+
 echo "Pruning unused Docker images"
 docker image prune -f
 
-echo "All services started."
+echo "Core services started."

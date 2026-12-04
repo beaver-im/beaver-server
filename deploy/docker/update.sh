@@ -1,7 +1,15 @@
 #!/bin/bash
 
+# 把根 docker-compose.yaml 里的所有镜像 tag 更新为指定版本。
+#
+# 用法：
+#   ./update.sh 20241201-143052
+#   ./update.sh 3.0.5
+
+set -euo pipefail
+
 # 检查是否传入了版本号参数
-if [ -z "$1" ]; then
+if [ -z "${1:-}" ]; then
     echo "Usage: $0 <version>"
     echo "Example: $0 20241201-143052"
     exit 1
@@ -9,44 +17,29 @@ fi
 
 VERSION="$1"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+COMPOSE_FILE="$SCRIPT_DIR/docker-compose.yaml"
 
-echo "Updating all docker-compose.yaml files to version: $VERSION"
+if [ ! -f "$COMPOSE_FILE" ]; then
+    echo "❌ 缺少 $COMPOSE_FILE"
+    exit 1
+fi
+
+echo "Updating root docker-compose.yaml to version: $VERSION"
 echo "Working directory: $SCRIPT_DIR"
 
-# 计数器
-updated_count=0
-total_count=0
+# 替换三类常见版本：latest、x.y.z、yyyyMMdd-HHmmss
+sed -i "s|:latest|:$VERSION|g" "$COMPOSE_FILE"
+sed -i "s|:[0-9]\+\.[0-9]\+\.[0-9]\+|:$VERSION|g" "$COMPOSE_FILE"
+sed -i "s|:[0-9]\{8\}-[0-9]\{6\}|:$VERSION|g" "$COMPOSE_FILE"
 
-# 遍历当前目录下的所有子目录
-for dir in "$SCRIPT_DIR"/*; do
-    if [ -d "$dir" ]; then
-        docker_compose_file="$dir/docker-compose.yaml"
-        if [ -f "$docker_compose_file" ]; then
-            total_count=$((total_count + 1))
-            service_name=$(basename "$dir")
-            echo "Processing: $service_name"
-            
-            # 直接替换版本号，不使用备份
-            sed -i "s|:latest|:$VERSION|g" "$docker_compose_file"
-            sed -i "s|:[0-9]\+\.[0-9]\+\.[0-9]\+|:$VERSION|g" "$docker_compose_file"
-            sed -i "s|:[0-9]\{8\}-[0-9]\{6\}|:$VERSION|g" "$docker_compose_file"
-            
-            # 检查是否成功更新
-            if grep -q ":$VERSION" "$docker_compose_file"; then
-                echo "  ✅ Updated: $service_name"
-                updated_count=$((updated_count + 1))
-            else
-                echo "  ❌ Failed to update: $service_name"
-            fi
-        fi
-    fi
-done
+if grep -q ":$VERSION" "$COMPOSE_FILE"; then
+    echo "  ✅ Updated: docker-compose.yaml"
+else
+    echo "  ❌ Failed to update: docker-compose.yaml"
+    exit 1
+fi
 
 echo ""
 echo "Summary:"
-echo "  Total docker-compose.yaml files found: $total_count"
-echo "  Successfully updated: $updated_count"
+echo "  Updated file: docker-compose.yaml"
 echo "  Version set to: $VERSION"
-
-echo ""
-echo "All docker-compose.yaml files have been updated to use version: $VERSION" 
