@@ -1,0 +1,117 @@
+# Generic Kubernetes ConfigMap: works on K3s and standard Kubernetes alike.
+# ${VAR} placeholders are expanded at runtime by beaver/common/configx.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: beaver-config
+  namespace: beaver
+data:
+  account-api.yaml: |
+    Name: account_api
+    Host: 0.0.0.0
+    Port: 20100
+    Etcd: ""
+    Mysql:
+      DataSource: ${MYSQL_DSN}
+    Redis:
+      Addr: ${REDIS_ADDR}
+      Password: ${REDIS_PASSWORD}
+      Db: 0
+    WhiteList:
+      - /beaver/api/account/auth_public/.*
+    Auth:
+      AccessSecret: ${JWT_USER_SECRET}
+      AccessExpire: 3600
+    AccountRpc:
+      NonBlock: true
+      Target: dns:///account-rpc:30100
+    RelationRpc:
+      NonBlock: true
+      Target: dns:///relation-rpc:30200
+    NotificationRpc:
+      NonBlock: true
+      Target: dns:///notification-rpc:31000
+    S2S:
+      Secret: ${S2S_SECRET}
+      Clients: {}
+
+  account-rpc.yaml: |
+    Name: account_rpc
+    ListenOn: 0.0.0.0:30100
+    Mysql:
+      DataSource: ${MYSQL_DSN}
+    RedisConf:
+      Addr: ${REDIS_ADDR}
+      Password: ${REDIS_PASSWORD}
+      DB: 0
+
+  gateway.yaml: |
+    Name: gateway
+    Addr: 0.0.0.0:20800
+    Etcd: ""
+    ServiceEndpoints:
+      account_api: account-api:20100
+      message_api: message-api:20300
+      relation_api: relation-api:20200
+      asset_api: asset-api:20600
+      platform_api: platform-api:21600
+      social_api: social-api:22100
+      agent_api: agent-api:22300
+      call_api: call-api:21800
+      office_api: office-api:22400
+      admin_api: admin-api:40000
+    ServiceAlias:
+      account: account_api
+      message: message_api
+      relation: relation_api
+      asset: asset_api
+      platform: platform_api
+      auth: account_api
+      user: account_api
+      chat: message_api
+      friend: relation_api
+      group: relation_api
+      file: asset_api
+      emoji: asset_api
+      social: social_api
+      org: platform_api
+      workbench: platform_api
+      ai: agent_api
+      call: call_api
+      office: office_api
+      backend: admin_api
+    Log:
+      Encoding: json
+      TimeFormat: 2006-01-02T15:04:05
+      Stat: false
+    Auth:
+      AuthBeaver:
+        AccessSecret: ${JWT_USER_SECRET}
+      AuthOpen:
+        AccessSecret: ${JWT_OPEN_SECRET}
+      AuthAdmin:
+        AccessSecret: ${JWT_ADMIN_SECRET}
+    Assertion:
+      KeyID: ${ASSERTION_KID}
+      PrivateKeyFile: /etc/keys/gateway-assertion.pem
+      Issuer: beaver-gateway
+      ClientID: gateway
+      TTLSeconds: 300
+      DefaultAudience: core:api
+      Audiences:
+        beaver: core:api
+        beaver-open: open:api
+        beaver-social: social:internal
+        beaver-doc: doc:internal
+        beaver-call: call:internal
+        beaver-ai: ai:internal
+        beaver-admin/api: admin:internal
+    PublicPatterns:
+      - ^/[^/]+/(?:api|admin)/[^/]+/[^/]+_public/v1/
+    AuthRules:
+      - Pattern: ^/beaver/
+        Ticket: beaver
+      - Pattern: ^/beaver-open/
+        Ticket: open
+      - Pattern: ^/beaver-admin/
+        Ticket: admin

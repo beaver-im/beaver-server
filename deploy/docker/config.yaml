@@ -7,7 +7,7 @@
 #   - 所有 new 值都是 REPLACE_ME_* 占位符，替换成真实值后才能运行 ./config.sh
 #   - 生产配置请复制本文件为 config_prod.yaml（已在 .gitignore 中），在副本上填写真实值
 # 用法：./config.sh --config config_prod.yaml
-# 脚本只改写 deploy/dist/ 产物里的服务 yaml（不含 docker-compose.yaml）；app/ 与 deploy/ 源码配置不动。
+# 脚本只改写 deploy/docker/dist/ 产物里的服务 yaml（不含 docker-compose.yaml）；app/ 与 deploy/docker/ 源码配置不动。
 #
 # ★ S2S 密钥跨仓配对铁律:
 #   - 本仓入站 S2S.Clients.<client>.ClientSecret（account.yaml）
