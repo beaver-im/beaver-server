@@ -49,7 +49,7 @@ func main() {
 
 	// 添加请求日志中间件
 
-	etcd.DeliveryAddress(c.Etcd.Addrs(), c.Etcd.User, c.Etcd.Pass, c.Name, fmt.Sprintf("%s:%d", c.Host, c.Port))
+	etcd.DeliveryAddress(c.Etcd.Addrs(), c.Etcd.User, c.Etcd.Pass, c.Name, fmt.Sprintf("%s:%d", c.Host, c.Port), c.AdvertiseHost)
 
 	fmt.Printf("Starting server at %s:%d...\n", c.Host, c.Port)
 	server.Start()

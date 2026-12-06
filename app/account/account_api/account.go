@@ -54,7 +54,7 @@ func main() {
 	// rest.WithJwt / rest.WithMiddlewares 按分组挂载；此处只保留 trace / ua 等横切中间件。
 	handler.RegisterHandlers(server, ctx)
 
-	etcd.DeliveryAddress(c.Etcd.Addrs(), c.Etcd.User, c.Etcd.Pass, c.Name, fmt.Sprintf("%s:%d", c.Host, c.Port))
+	etcd.DeliveryAddress(c.Etcd.Addrs(), c.Etcd.User, c.Etcd.Pass, c.Name, fmt.Sprintf("%s:%d", c.Host, c.Port), c.AdvertiseHost)
 
 	fmt.Printf("Starting server at %s:%d...\n", c.Host, c.Port)
 	server.Start()

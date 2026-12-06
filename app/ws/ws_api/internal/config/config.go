@@ -45,10 +45,11 @@ type Config struct {
 	S2S struct {
 		Secret string
 	}
-	Etcd     commonconfig.EtcdConf
-	GroupRpc zrpc.RpcClientConf
-	ChatRpc  zrpc.RpcClientConf
-	RocketMQ struct {
+	Etcd          commonconfig.EtcdConf
+	AdvertiseHost string // 注册到 etcd 的广播地址；留空时读 POD_IP，再退回监听 host
+	GroupRpc      zrpc.RpcClientConf
+	ChatRpc       zrpc.RpcClientConf
+	RocketMQ      struct {
 		Addr      string
 		AccessKey string `json:",optional"`
 		SecretKey string `json:",optional"`

@@ -28,9 +28,10 @@ import (
 // Config 网关负责：验外部票 → 写可信身份头 → 签网关身份断言 → 转发。
 // 业务用 JWKS 验网关公钥（北向）或本团队 S2S.Secret（东西向）；网关不持有任何团队签发密钥。
 type Config struct {
-	Name string
-	Addr string `json:",optional"`
-	Etcd commonconfig.EtcdConf
+	Name          string
+	Addr          string `json:",optional"`
+	Etcd          commonconfig.EtcdConf
+	AdvertiseHost string // 注册到 etcd 的广播地址；留空时读 POD_IP，再退回监听 host
 	// ServiceAlias URL 前缀 → 实际服务名（服务合并后按旧前缀路由到合并服务）。
 	ServiceAlias map[string]string `json:",optional"`
 	Log          logx.LogConf

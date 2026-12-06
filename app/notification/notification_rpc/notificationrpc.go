@@ -23,6 +23,7 @@ import (
 	"beaver/common/zrpc_interceptor"
 	"flag"
 	"fmt"
+	"os"
 
 	"beaver/app/notification/notification_rpc/internal/config"
 	eventserver "beaver/app/notification/notification_rpc/internal/server/event"
@@ -48,6 +49,10 @@ func main() {
 	beaverlog.InitFromConf(c.RpcServerConf.ServiceConf)
 	ctx := svc.NewServiceContext(c)
 
+	// AdvertiseHost 显式指定时同步给 go-zero：它的注册地址只认 POD_IP。
+	if c.AdvertiseHost != "" {
+		_ = os.Setenv("POD_IP", c.AdvertiseHost)
+	}
 	s := zrpc.MustNewServer(c.RpcServerConf, func(grpcServer *grpc.Server) {
 		pb.RegisterEventServer(grpcServer, eventserver.NewEventServer(ctx))
 		pb.RegisterInboxServer(grpcServer, inboxserver.NewInboxServer(ctx))

@@ -23,6 +23,7 @@ import (
 	"beaver/common/zrpc_interceptor"
 	"flag"
 	"fmt"
+	"os"
 
 	"beaver/app/relation/relation_rpc/internal/config"
 	friendServer "beaver/app/relation/relation_rpc/internal/server/friend"
@@ -46,6 +47,10 @@ func main() {
 	conf.MustLoad(*configFile, &c)
 	ctx := svc.NewServiceContext(c)
 
+	// AdvertiseHost 显式指定时同步给 go-zero：它的注册地址只认 POD_IP。
+	if c.AdvertiseHost != "" {
+		_ = os.Setenv("POD_IP", c.AdvertiseHost)
+	}
 	s := zrpc.MustNewServer(c.RpcServerConf, func(grpcServer *grpc.Server) {
 		// goctl multiple 模式：一个 proto（relation.proto）、一个进程、一个 etcd 注册，
 		// 同一个 grpc server 挂载 friend + group 两套 service（server/logic/client 按子域分目录）。

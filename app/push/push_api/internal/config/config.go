@@ -30,8 +30,9 @@ import (
 // 实时帧与离线任务都按 channel 投递到各自 Topic，消费端在 ws_api / open_api。
 type Config struct {
 	rest.RestConf
-	Etcd     commonconfig.EtcdConf
-	RocketMQ struct {
+	Etcd          commonconfig.EtcdConf
+	AdvertiseHost string // 注册到 etcd 的广播地址；留空时读 POD_IP，再退回监听 host
+	RocketMQ      struct {
 		Addr      string
 		AccessKey string `json:",optional"`
 		SecretKey string `json:",optional"`
