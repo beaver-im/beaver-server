@@ -218,27 +218,30 @@ docker compose ps
 
 ### 5.1 etcd 认证是怎么开的
 
-`etcd-init` 是个一次性容器，等 etcd 健康后执行 5 条命令：
+`etcd-init` 是个一次性容器，分三阶段：
 
 ```sh
-etcdctl user add root:<root密码>              # 建运维账号
-etcdctl user grant-role root root             # 给内置 root 角色
-etcdctl user add beaver:<业务密码>            # 建业务账号
-etcdctl user grant-role beaver root           # 也给 root 角色
-etcdctl auth enable                           # 打开认证
+# 1) 探活：先带 root 凭据（认证已开时），失败再裸探活（首次启动）
+until etcdctl --user=root:<root密码> endpoint health || etcdctl endpoint health; do sleep 2; done
+
+# 2) 裸调用建运维账号并开启认证
+etcdctl user add root:<root密码>
+etcdctl user grant-role root root
+etcdctl auth enable
+
+# 3) 带 root 凭据建业务账号 + 最小权限角色
+etcdctl --user=root:<root密码> user add beaver:<业务密码>
+etcdctl --user=root:<root密码> role add serviceRW
+etcdctl --user=root:<root密码> role grant-permission serviceRW --prefix=true readwrite /services/
+etcdctl --user=root:<root密码> user grant-role beaver serviceRW
 ```
 
-就这些。**两个账号都直接给 `root` 角色**，所以不需要建自定义角色、不需要逐条授权 key 前缀。
+`root` 是运维账号；`beaver` 是业务账号，**只授 `serviceRW`，仅 `/services/` 前缀可读写**。
+源码里自定义注册和 go-zero 服务发现用的都是 `/services/<服务名>/<addr>` 这一套 key
+（`common/etcd/etcd.go` 与各业务仓同名文件），新增服务不用改授权。
 
-> 之前那版给业务账号建了受限角色 `beaver-rw`，然后要枚举它能访问的前缀 ——
-> 自定义注册的 `/services/*` 和 go-zero 注册的 `*rpc.rpc/*` 是两套 key 格式，
-> 漏一个就 `permission denied`，而且新增服务还得回来改这段脚本。
-> 演示项目不值得为这点隔离付维护成本，直接全权限更省心。
-
-`etcd-init` 跑完退出、状态 `Exited (0)` 是**正常现象**，不是崩溃。
-
-> ⚠️ **只跑一次。** 认证开启后再重跑，`until etcdctl endpoint health` 会因为没带凭证一直失败、卡在循环里。
-> 想重置：`docker compose down -v` 清掉 etcd 数据卷，再 `up` 一次。
+`etcd-init` 跑完退出、状态 `Exited (0)` 是**正常现象**，不是崩溃；脚本幂等，重建容器后再跑也不会卡住。
+数据落在挂载的 `./etcd`（容器内 `/etcd-data`），清库才需要 `docker compose down -v`。
 
 ### 5.2 验证 etcd 认证
 
@@ -337,11 +340,11 @@ cd dist
 
 ## 7. A / C 机：增值服务
 
-增值服务在各自的独立仓库里，每个仓库一套 `deploy/`。以 A 机的 open 为例：
+增值服务在各自的独立仓库里，每个仓库一套 `deploy/`（`docker/` 放 Compose 套件，`k8s/` 放 K8s 清单）。以 A 机的 open 为例：
 
 ```bash
 git clone <beaver-server-open 仓库> beaver-open
-cd beaver-open/deploy
+cd beaver-open/deploy/docker
 cp config.yaml config_prod.yaml
 vi config_prod.yaml
 ```
@@ -429,7 +432,7 @@ docker logs -f account_api
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
-| 服务起来了，RPC 全连不上 | 业务账号权限不够 | 现在两个账号都是 `root` 角色，正常不会发生。若手动改过权限，用 `etcdctl --user root:密码 user grant-role beaver root` 恢复 |
+| 服务起来了，RPC 全连不上 | 业务账号权限不够 | `beaver` 只有 `serviceRW`（`/services/` 前缀）。用 `etcdctl --user root:密码 user grant-role beaver serviceRW` 恢复 |
 | `user name is empty` / `authentication failed` | 配置里 etcd 的 `User`/`Pass` 没填或填错 | 检查 `config_prod.yaml` 的 `etcd` 三条规则都填了 |
 | 跨机调不通，同机能通 | 配置里还是 `127.0.0.1` | 全部换成真实 IP，重新 `./config.sh` |
 | 服务都起来了，但 A/C 调 B 的服务超时 | 注册进 etcd 的是云厂商内网 IP，不是 WireGuard IP | `config_prod.yaml` 的 `bind` 两条规则填本机 `10.66.0.x`，重新 `./config.sh` 后重启。用 `etcdctl get /services --prefix` 确认注册地址是 `10.66.0.x` |

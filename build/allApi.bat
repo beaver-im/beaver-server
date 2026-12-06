@@ -18,9 +18,9 @@ wt new-tab --title "Gateway API" cmd /k "cd /d !WORKSPACE!\beaver-server\app\gat
   ; new-tab --title "Push API" cmd /k "cd /d !WORKSPACE!\beaver-server\app\push\push_api && go run push.go" ^
   ; new-tab --title "Datasync API" cmd /k "cd /d !WORKSPACE!\beaver-server\app\datasync\datasync_api && go run datasync.go" ^
   ; new-tab --title "WS API" cmd /k "cd /d !WORKSPACE!\beaver-server\app\ws\ws_api && go run ws.go" ^
-  ; new-tab --title "Agent API (AI)" cmd /k "cd /d !WORKSPACE!\beaver-server-package\beaver-server-ai && .venv\Scripts\python.exe app\ai\agent_api\main.py" ^
-  ; new-tab --title "Backend Admin" cmd /k "cd /d !WORKSPACE!\beaver-server-package\beaver-server-backend\app\backend_admin && go run backend.go" ^
-  ; new-tab --title "Call API" cmd /k "cd /d !WORKSPACE!\beaver-server-package\beaver-server-call\app\call_api && go run call.go" ^
+  ; new-tab --title "Agent API (AI)" cmd /k "cd /d !WORKSPACE!\beaver-server-package\beaver-server-ai && .venv\Scripts\python.exe app\agent\agent_api\main.py" ^
+  ; new-tab --title "Backend Admin" cmd /k "cd /d !WORKSPACE!\beaver-server-package\beaver-server-backend\app\admin\admin_api && go run admin.go" ^
+  ; new-tab --title "Call API" cmd /k "cd /d !WORKSPACE!\beaver-server-package\beaver-server-call\app\call\call_api && go run call.go" ^
   ; new-tab --title "Office API" cmd /k "cd /d !WORKSPACE!\beaver-server-package\beaver-server-online\app\office\office_api && go run office.go" ^
   ; new-tab --title "Open API" cmd /k "cd /d !WORKSPACE!\beaver-server-package\beaver-server-open\app\open\open_api && go run open.go" ^
   ; new-tab --title "Social API" cmd /k "cd /d !WORKSPACE!\beaver-server-package\beaver-server-social\app\social\social_api && go run social.go" ^

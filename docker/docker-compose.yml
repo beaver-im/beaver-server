@@ -32,11 +32,13 @@ services:
     image: quay.io/coreos/etcd:v3.4.13
     container_name: etcd
     environment:
-      - ALLOW_NONE_AUTHENTICATION=no
-      - ETCD_ADVERTISE_CLIENT_URLS=http://0.0.0.0:2379
+      # 官方 coreos 镜像不读 ALLOW_NONE_AUTHENTICATION（那是 Bitnami 的变量）。
+      # etcd 通过 ETCD_* 环境变量映射命令行 flag，数据目录必须显式指定。
+      - ETCD_DATA_DIR=/etcd-data
+      - ETCD_ADVERTISE_CLIENT_URLS=http://127.0.0.1:2379
       - ETCD_LISTEN_CLIENT_URLS=http://0.0.0.0:2379
     ports:
-      - "2379:2379"
+      - "127.0.0.1:2379:2379"
     volumes:
       - ./etcd:/etcd-data
 
@@ -47,35 +49,32 @@ services:
       - etcd
     restart: "no"
     environment:
+      - ETCDCTL_API=3
+      - ETCDCTL_ENDPOINTS=http://etcd:2379
       - ETCD_ROOT_USER=root
       - ETCD_ROOT_PASSWORD=root123456
       - ETCD_USER=beaver
       - ETCD_PASSWORD=beaver123456
-    entrypoint: >
-      /bin/sh -c '
-      export ETCDCTL_API=3 ETCDCTL_ENDPOINTS=http://etcd:2379;
-      until etcdctl endpoint health; do sleep 2; done;
-      etcdctl user add "$${ETCD_ROOT_USER}:$${ETCD_ROOT_PASSWORD}" || true;
-      etcdctl user grant-role "$${ETCD_ROOT_USER}" root || true;
-      etcdctl user add "$${ETCD_USER}:$${ETCD_PASSWORD}" || true;
-      etcdctl user grant-role "$${ETCD_USER}" root || true;
-      etcdctl auth enable || true;
-      echo "etcd auth initialized";
-      '
-  livekit:
-    image: docker.m.daocloud.io/livekit/livekit-server:latest
-    container_name: livekit
-    restart: "no"
-    command: --config /etc/livekit.yaml
-    volumes:
-      # 遵循你 ./目录:/容器内目录 的映射习惯
-      - ./livekit/livekit.yaml:/etc/livekit.yaml
-    ports:
-      - "7880:7880"   # 信令与 API
-      - "7881:7881"   # RTC over TCP
-      - "50000-50050:50000-50050/udp" # WebRTC 媒体流
-    depends_on:
-      - redis
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        # 探活兼容首次/重建：先带 root 凭据（认证已开），失败再裸探活（认证未开）。
+        # 条件必须压在同一行：YAML 折叠标量里换行到下一行会变成两条命令。
+        until etcdctl --user="$${ETCD_ROOT_USER}:$${ETCD_ROOT_PASSWORD}" endpoint health >/dev/null 2>&1 || etcdctl endpoint health >/dev/null 2>&1; do sleep 2; done
+        # 初始化管理命令裸调用：认证未开时带 --user 不是标准做法；开了以后重复执行靠 || true 幂等。
+        etcdctl user add "$${ETCD_ROOT_USER}:$${ETCD_ROOT_PASSWORD}" >/dev/null 2>&1 || true
+        etcdctl user grant-role "$${ETCD_ROOT_USER}" root >/dev/null 2>&1 || true
+        etcdctl auth enable >/dev/null 2>&1 || true
+        # 认证已开，建业务账号和最小权限角色：所有服务发现 key 都在 /services/ 前缀下。
+        AUTH="--user=$${ETCD_ROOT_USER}:$${ETCD_ROOT_PASSWORD}"
+        etcdctl $${AUTH} user add "$${ETCD_USER}:$${ETCD_PASSWORD}" >/dev/null 2>&1 || true
+        etcdctl $${AUTH} role add serviceRW >/dev/null 2>&1 || true
+        etcdctl $${AUTH} role grant-permission serviceRW --prefix=true readwrite /services/ >/dev/null 2>&1 || true
+        etcdctl $${AUTH} user grant-role "$${ETCD_USER}" serviceRW >/dev/null 2>&1 || true
+        echo "etcd auth initialized"
+
   rocketmq-namesrv:
     image: apache/rocketmq:5.3.1
     container_name: rocketmq-namesrv

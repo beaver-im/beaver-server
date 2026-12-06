@@ -24,7 +24,7 @@ assert_version_not_published() {
 
 assert_version_not_published
 
-# 定义模块列表（与 app/、deploy/、Dockerfile 保持一致，服务合并后共 16 个）
+# 定义模块列表（与 app/、deploy/、Dockerfile 保持一致，服务合并后共 15 个）
 modules=(
     # ==================== RPC 服务 ====================
     "account_rpc"
@@ -48,7 +48,7 @@ modules=(
 
 # 在仓库根目录执行 docker build（不依赖调用方当前工作目录）
 # 主镜像是所有模块 COPY --from=builder 的基础，失败必须立即终止，
-# 否则后续 16 个模块会因找不到基础镜像连锁失败，产生大片误导性日志
+# 否则后续 15 个模块会因找不到基础镜像连锁失败，产生大片误导性日志
 if ! docker build -t beaver_server -f "$ROOT_DIR/Dockerfile" "$ROOT_DIR"; then
     echo "❌ 主镜像 beaver_server 构建失败，终止后续模块构建" >&2
     exit 1
