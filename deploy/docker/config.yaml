@@ -27,10 +27,10 @@ rules:
       old: "127.0.0.1:2379"
       new: "REPLACE_ME_ETCD_ADDR"
     - name: Etcd 用户名（顶层 + go-zero 嵌套，全局替换）
-      old: "User: beaver"
+      old: "User: root"
       new: "REPLACE_ME_ETCD_USER_LINE"
     - name: Etcd 密码（顶层 + go-zero 嵌套，全局替换）
-      old: "Pass: 'beaver123456'"
+      old: "Pass: 'root123456'"
       new: "REPLACE_ME_ETCD_PASS_LINE"
 
   bind:

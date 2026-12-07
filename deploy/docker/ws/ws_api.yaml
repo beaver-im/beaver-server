@@ -1,4 +1,4 @@
-# RemoteProxy 唯一出站注册表：push_api 地址与 S2S Token凭据在此登记。
+﻿# RemoteProxy 唯一出站注册表：push_api 地址与 S2S Token凭据在此登记。
 RemoteProxy:
   push:
     BaseURL: http://127.0.0.1:20500
@@ -30,21 +30,21 @@ S2S:
 Etcd:
   Hosts:
   - 127.0.0.1:2379
-  User: beaver
-  Pass: 'beaver123456'
+  User: root
+  Pass: 'root123456'
 GroupRpc:
   NonBlock: true
   Etcd:
-    User: beaver
-    Pass: 'beaver123456'
+    User: root
+    Pass: 'root123456'
     Hosts:
     - 127.0.0.1:2379
     Key: relationrpc.rpc
 ChatRpc:
   NonBlock: true
   Etcd:
-    User: beaver
-    Pass: 'beaver123456'
+    User: root
+    Pass: 'root123456'
     Hosts:
     - 127.0.0.1:2379
     Key: messagerpc.rpc

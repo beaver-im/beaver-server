@@ -26,6 +26,7 @@ import (
 	"beaver/app/push/push_api/internal/config"
 	"beaver/app/push/push_api/internal/handler"
 	"beaver/app/push/push_api/internal/svc"
+	"beaver/commonconfig"
 	"beaver/common/etcd"
 	httpMiddleware "beaver/common/middleware/http"
 	uaMiddleware "beaver/common/middleware/ua"
@@ -54,7 +55,7 @@ func main() {
 	// 身份鉴权由 .api 的 @server middleware: JwtS2s 声明，经 goctl 生成 WithMiddlewares 挂载。
 	handler.RegisterHandlers(server, ctx)
 
-	etcd.DeliveryAddress(c.Etcd.Addrs(), c.Etcd.User, c.Etcd.Pass, c.Name, fmt.Sprintf("%s:%d", c.Host, c.Port))
+	etcd.DeliveryAddress(c.Etcd.Addrs(), c.Etcd.User, c.Etcd.Pass, commonconfig.HTTPDiscoveryName(c.Name), fmt.Sprintf("%s:%d", c.Host, c.Port))
 
 	fmt.Printf("Starting server at %s:%d...\n", c.Host, c.Port)
 	server.Start()

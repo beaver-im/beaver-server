@@ -156,7 +156,7 @@ func registerService(client *clientv3.Client, etcdAddrs []string, user, pass, se
 	}
 	beaverlog.New("etcd").Info(model.LogMsg{
 		Text: "上送etcd地址成功",
-		Data: map[string]any{"addr": addr, "leaseID": resp.ID},
+		Data: map[string]any{"serviceName": serviceName, "addr": addr, "leaseID": resp.ID},
 	})
 
 	// 自动续约

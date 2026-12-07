@@ -21,6 +21,7 @@ package core
 
 import (
 	"beaver/app/gateway/gateway_api/types"
+	"beaver/commonconfig"
 	"beaver/common/etcd"
 	"beaver/common/traceid"
 	"beaver/utils/assertion"
@@ -255,7 +256,7 @@ func (p Proxy) ServeHTTP(res http.ResponseWriter, req *http.Request) {
 	if mapped, ok := p.Config.ServiceAlias[service]; ok {
 		service = mapped
 	} else {
-		service += "_api"
+		service = commonconfig.HTTPDiscoveryName(service)
 	}
 	// 增加重试机制
 	var addr string

@@ -1,4 +1,4 @@
-Name: push
+﻿Name: push
 Host: 0.0.0.0
 Port: 20500
 Log:
@@ -8,8 +8,8 @@ Log:
 Etcd:
   Hosts:
   - 127.0.0.1:2379
-  User: beaver
-  Pass: 'beaver123456'
+  User: root
+  Pass: 'root123456'
 
 RocketMQ:
   Addr: 127.0.0.1:9876

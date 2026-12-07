@@ -53,8 +53,6 @@ services:
       - ETCDCTL_ENDPOINTS=http://etcd:2379
       - ETCD_ROOT_USER=root
       - ETCD_ROOT_PASSWORD=root123456
-      - ETCD_USER=beaver
-      - ETCD_PASSWORD=beaver123456
     entrypoint:
       - /bin/sh
       - -c
@@ -63,16 +61,10 @@ services:
         # 探活兼容首次/重建：先带 root 凭据（认证已开），失败再裸探活（认证未开）。
         # 条件必须压在同一行：YAML 折叠标量里换行到下一行会变成两条命令。
         until etcdctl --user="$${ETCD_ROOT_USER}:$${ETCD_ROOT_PASSWORD}" endpoint health >/dev/null 2>&1 || etcdctl endpoint health >/dev/null 2>&1; do sleep 2; done
-        # 初始化管理命令裸调用：认证未开时带 --user 不是标准做法；开了以后重复执行靠 || true 幂等。
+        # 仅 root：本地与业务 yaml 统一用 root:root123456 连接 etcd。
         etcdctl user add "$${ETCD_ROOT_USER}:$${ETCD_ROOT_PASSWORD}" >/dev/null 2>&1 || true
         etcdctl user grant-role "$${ETCD_ROOT_USER}" root >/dev/null 2>&1 || true
         etcdctl auth enable >/dev/null 2>&1 || true
-        # 认证已开，建业务账号和最小权限角色：所有服务发现 key 都在 /services/ 前缀下。
-        AUTH="--user=$${ETCD_ROOT_USER}:$${ETCD_ROOT_PASSWORD}"
-        etcdctl $${AUTH} user add "$${ETCD_USER}:$${ETCD_PASSWORD}" >/dev/null 2>&1 || true
-        etcdctl $${AUTH} role add serviceRW >/dev/null 2>&1 || true
-        etcdctl $${AUTH} role grant-permission serviceRW --prefix=true readwrite /services/ >/dev/null 2>&1 || true
-        etcdctl $${AUTH} user grant-role "$${ETCD_USER}" serviceRW >/dev/null 2>&1 || true
         echo "etcd auth initialized"
 
   rocketmq-namesrv:

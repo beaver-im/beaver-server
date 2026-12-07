@@ -1,4 +1,4 @@
-Name: platform
+﻿Name: platform
 Host: 0.0.0.0
 Port: 21600
 Mysql:
@@ -10,8 +10,8 @@ Log:
 Etcd:
   Hosts:
   - 127.0.0.1:2379
-  User: beaver
-  Pass: 'beaver123456'
+  User: root
+  Pass: 'root123456'
 # 北向：JWKS 验网关 ES256 断言（公钥材料，可公开；轮换时 JWKS 可挂多 kid）。
 Assertion:
   Issuer: beaver-gateway

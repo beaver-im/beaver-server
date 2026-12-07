@@ -1,8 +1,8 @@
-Name: account_rpc
+﻿Name: account_rpc
 ListenOn: 0.0.0.0:30100
 Etcd:
-  User: beaver
-  Pass: 'beaver123456'
+  User: root
+  Pass: 'root123456'
   Hosts:
   - 127.0.0.1:2379
   Key: accountrpc.rpc

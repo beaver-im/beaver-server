@@ -1,4 +1,4 @@
-Name: datasync
+﻿Name: datasync
 Host: 0.0.0.0
 Port: 21700
 Mysql:
@@ -14,8 +14,8 @@ Log:
 Etcd:
   Hosts:
   - 127.0.0.1:2379
-  User: beaver
-  Pass: 'beaver123456'
+  User: root
+  Pass: 'root123456'
 # 入站 S2S Token：本团队业务面共用一套凭据，票据受众统一 core:api。
 # 北向：JWKS 验网关 ES256 断言（公钥材料，可公开；轮换时 JWKS 可挂多 kid）。
 Assertion:
@@ -27,8 +27,8 @@ S2S:
 FriendRpc:
   NonBlock: true
   Etcd:
-    User: beaver
-    Pass: 'beaver123456'
+    User: root
+    Pass: 'root123456'
     Hosts:
     - 127.0.0.1:2379
     Key: relationrpc.rpc
@@ -36,8 +36,8 @@ FriendRpc:
 GroupRpc:
   NonBlock: true
   Etcd:
-    User: beaver
-    Pass: 'beaver123456'
+    User: root
+    Pass: 'root123456'
     Hosts:
     - 127.0.0.1:2379
     Key: relationrpc.rpc
@@ -45,8 +45,8 @@ GroupRpc:
 UserRpc:
   NonBlock: true
   Etcd:
-    User: beaver
-    Pass: 'beaver123456'
+    User: root
+    Pass: 'root123456'
     Hosts:
       - 127.0.0.1:2379
     Key: accountrpc.rpc
@@ -54,8 +54,8 @@ UserRpc:
 ChatRpc:
   NonBlock: true
   Etcd:
-    User: beaver
-    Pass: 'beaver123456'
+    User: root
+    Pass: 'root123456'
     Hosts:
     - 127.0.0.1:2379
     Key: messagerpc.rpc
@@ -63,8 +63,8 @@ ChatRpc:
 EmojiRpc:
   NonBlock: true
   Etcd:
-    User: beaver
-    Pass: 'beaver123456'
+    User: root
+    Pass: 'root123456'
     Hosts:
     - 127.0.0.1:2379
     Key: assetrpc.rpc
@@ -72,8 +72,8 @@ EmojiRpc:
 NotificationRpc:
   NonBlock: true
   Etcd:
-    User: beaver
-    Pass: 'beaver123456'
+    User: root
+    Pass: 'root123456'
     Hosts:
     - 127.0.0.1:2379
     Key: notificationrpc.rpc
