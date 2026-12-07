@@ -9,6 +9,9 @@ RemoteProxy:
   push:
     BaseURL: http://127.0.0.1:20500
     ClientSecret: beaver-s2s-push-account-95079e2b6e526c5f8286edd787be4681
+  asset:
+    BaseURL: http://127.0.0.1:20600
+    ClientSecret: beaver-s2s-asset-account-8f3e2a1c9b7d4e6f8a0c1d2e3f4a5b6c
 Name: account
 Host: 0.0.0.0
 Port: 20100

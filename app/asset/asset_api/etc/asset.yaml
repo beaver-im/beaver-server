@@ -106,6 +106,8 @@ Assertion:
 S2S:
   Secret: beaver-s2s-account-b0db00321ca84fc783a2ba81505e82b1
   Clients:
+    account:
+      ClientSecret: beaver-s2s-asset-account-8f3e2a1c9b7d4e6f8a0c1d2e3f4a5b6c
     open:
       ClientSecret: beaver-s2s-asset-open-42b85e166a37291645c08942b47bfe9d
     admin:

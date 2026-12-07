@@ -1,0 +1,24 @@
+syntax = "v1"
+
+// 主站 C 端上传 BFF：登录面已验身份后，经 S2S 调 asset 换 beaver:upload 短时票。
+
+type (
+	GetUploadTokenReq {
+		UserID string `header:"Beaver-User-Id"` // 当前用户 ID（网关注入的可信身份头）
+	}
+
+	GetUploadTokenRes {
+		UploadToken string `json:"uploadToken"` // asset 签发的短时上传能力票
+		ExpiresIn   int64  `json:"expiresIn"`   // 有效期（秒）
+	}
+)
+
+@server (
+	group: asset
+	middleware: JwtS2s
+)
+service account {
+	@doc "主站 C 端：代领 asset 上传能力票"
+	@handler GetUploadToken
+	post /beaver/api/account/asset/v1/upload_token (GetUploadTokenReq) returns (GetUploadTokenRes)
+}
