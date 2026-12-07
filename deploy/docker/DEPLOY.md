@@ -39,9 +39,8 @@ export POD_IP=10.66.0.12
 export POD_IP=10.66.0.13
 ```
 
-`POD_IP` 用于 etcd 服务发现；监听仍是 `0.0.0.0:端口`。
-yaml 里还有可选的 `AdvertiseHost` 字段，显式填写时优先级高于 `POD_IP`（适合单机固定 IP 的场景）；
-两者都为空才退回网卡探测，仅用于本地开发。
+`POD_IP` 用于 etcd / go-zero 服务注册（**有则必用**，覆盖 yaml 里写的 host）；监听仍推荐 `0.0.0.0:端口`。
+未设置 `POD_IP` 时：用 yaml 里非 `0.0.0.0` 的 host（如 config.sh 填的 WireGuard IP），再否则才网卡探测（本地开发）。
 
 ---
 

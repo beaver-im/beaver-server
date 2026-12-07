@@ -30,8 +30,7 @@ import (
 type Config struct {
 	Name          string
 	Addr          string `json:",optional"`
-	Etcd          commonconfig.EtcdConf
-	AdvertiseHost string // 注册到 etcd 的广播地址；留空时读 POD_IP，再退回监听 host
+	Etcd commonconfig.EtcdConf
 	// ServiceAlias URL 前缀 → 实际服务名（服务合并后按旧前缀路由到合并服务）。
 	ServiceAlias map[string]string `json:",optional"`
 	Log          logx.LogConf

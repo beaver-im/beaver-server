@@ -20,10 +20,10 @@
 package main
 
 import (
+	"beaver/commonconfig"
 	"beaver/common/zrpc_interceptor"
 	"flag"
 	"fmt"
-	"os"
 
 	"beaver/app/message/message_rpc/internal/config"
 	"beaver/app/message/message_rpc/internal/logic/consumer"
@@ -49,13 +49,10 @@ func main() {
 
 	var c config.Config
 	conf.MustLoad(*configFile, &c)
+	c.ListenOn = commonconfig.EnsureRPCListenOn(c.ListenOn)
 	beaverlog.InitFromConf(c.RpcServerConf.ServiceConf)
 	ctx := svc.NewServiceContext(c)
 
-	// AdvertiseHost 显式指定时同步给 go-zero：它的注册地址只认 POD_IP。
-	if c.AdvertiseHost != "" {
-		_ = os.Setenv("POD_IP", c.AdvertiseHost)
-	}
 	s := zrpc.MustNewServer(c.RpcServerConf, func(grpcServer *grpc.Server) {
 		chat_rpc.RegisterConversationServer(grpcServer, conversationServer.NewConversationServer(ctx))
 		chat_rpc.RegisterMessageServer(grpcServer, messageServer.NewMessageServer(ctx))

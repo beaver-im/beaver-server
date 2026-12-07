@@ -61,7 +61,7 @@ func main() {
 		}()
 	}
 
-	etcd.DeliveryAddress(c.Etcd.Addrs(), c.Etcd.User, c.Etcd.Pass, c.Name, fmt.Sprintf("%s:%d", c.Host, c.Port), c.AdvertiseHost)
+	etcd.DeliveryAddress(c.Etcd.Addrs(), c.Etcd.User, c.Etcd.Pass, c.Name, fmt.Sprintf("%s:%d", c.Host, c.Port))
 
 	server.Use(httpMiddleware.TraceMiddleware)
 	server.Use(middleware.LogMiddleware)
