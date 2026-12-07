@@ -113,6 +113,9 @@ rules:
     - name: 推送 push_api 地址
       old: "http://127.0.0.1:20500"
       new: "REPLACE_ME_PUSH_BASEURL"
+    - name: 资产 asset_api 地址（account RemoteProxy.asset / 本仓内网直调）
+      old: "http://127.0.0.1:20600"
+      new: "REPLACE_ME_ASSET_BASEURL"
 
   # ========== JWT 用户票签名 ==========
   # 三类外部票密钥各自独立，靠 claims.Audience 分平面；统一放在 Auth.User / Auth.Developer / Auth.Admin，字段名都是 AccessSecret。
@@ -210,6 +213,10 @@ rules:
         key: PUSH_WS
         old: "beaver-s2s-push-ws-e3d2104f2473ca03000c47462b52d2c0"
         new: "REPLACE_ME_PUSH_WS"
+      - name: asset 签发给 account（account 访问 asset）
+        key: ASSET_ACCOUNT
+        old: "beaver-s2s-asset-account-8f3e2a1c9b7d4e6f8a0c1d2e3f4a5b6c"
+        new: "REPLACE_ME_ASSET_ACCOUNT"
 
     # open 团队签发
     open:

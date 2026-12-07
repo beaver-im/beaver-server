@@ -20,5 +20,5 @@ Assertion:
 S2S:
   Secret: beaver-s2s-account-b0db00321ca84fc783a2ba81505e82b1
   Clients:
-    admin_api:
+    admin:
       ClientSecret: beaver-s2s-platform-admin-412460e146a231c1e1bbee109f49c1eb
