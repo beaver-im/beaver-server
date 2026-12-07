@@ -138,14 +138,14 @@ type (
 // 共用同一受众，调用方取一次秘钥即可打所有面，省掉每服务各取一次的往返。
 type (
 	AuthTokenReq {
-		GrantType    string `json:"grant_type,optional"`
-		ClientID     string `json:"client_id"`
-		ClientSecret string `json:"client_secret"`
+		GrantType    string `json:"grantType,optional"`
+		ClientID     string `json:"clientId"`
+		ClientSecret string `json:"clientSecret"`
 	}
 	AuthTokenRes {
-		AccessToken string `json:"access_token"`
-		TokenType   string `json:"token_type"`
-		ExpiresIn   int64  `json:"expires_in"`
+		AccessToken string `json:"accessToken"`
+		TokenType   string `json:"tokenType"`
+		ExpiresIn   int64  `json:"expiresIn"`
 	}
 )
 
