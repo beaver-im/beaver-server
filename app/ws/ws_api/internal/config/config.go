@@ -45,10 +45,10 @@ type Config struct {
 	S2S struct {
 		Secret string
 	}
-	Etcd     string
-	GroupRpc zrpc.RpcClientConf
-	ChatRpc  zrpc.RpcClientConf
-	RocketMQ struct {
+	Etcd          commonconfig.EtcdConf
+	GroupRpc      zrpc.RpcClientConf
+	ChatRpc       zrpc.RpcClientConf
+	RocketMQ      struct {
 		Addr      string
 		AccessKey string `json:",optional"`
 		SecretKey string `json:",optional"`

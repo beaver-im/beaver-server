@@ -33,6 +33,7 @@ import (
 	"beaver/core/coregorm"
 	"beaver/core/coreredis"
 	versionPkg "beaver/core/version"
+	assetcli "beaver/remote/asset"
 	opencli "beaver/remote/open"
 	pushcli "beaver/remote/push"
 
@@ -66,6 +67,9 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	commonconfig.Load(c.RemoteProxy)
 	opencli.Init(c.Name, c.RemoteProxy.Open.ClientSecret)
 	pushcli.Init(c.Name, c.RemoteProxy.Push.ClientSecret)
+	if c.RemoteProxy.Asset.BaseURL != "" && c.RemoteProxy.Asset.ClientSecret != "" {
+		assetcli.Init(c.Name, c.RemoteProxy.Asset.ClientSecret)
+	}
 
 	return &ServiceContext{
 		Config:          c,

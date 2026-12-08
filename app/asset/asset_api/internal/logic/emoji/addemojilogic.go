@@ -111,7 +111,7 @@ func (l *AddEmojiLogic) AddEmoji(req *types.AddEmojiReq) (resp *types.AddEmojiRe
 		}
 
 		// 异步通过 WS 通知用户其他客户端
-		go func(etcdAddr string, userId string, emojiCollectId string, collectVersion int64, emojiVersion int64) {
+		go func(userId string, emojiCollectId string, collectVersion int64, emojiVersion int64) {
 			// 构建表更新数据
 			var tableUpdates []map[string]interface{}
 
@@ -151,7 +151,7 @@ func (l *AddEmojiLogic) AddEmoji(req *types.AddEmojiReq) (resp *types.AddEmojiRe
 				"conversationId": "",
 			}
 			pushcli.SendRealtimeApi(context.Background(), "sync", payload)
-		}(l.svcCtx.Config.Etcd, req.UserID, favoriteEmoji.EmojiCollectID, collectVersion, emoji.Version)
+		}(req.UserID, favoriteEmoji.EmojiCollectID, collectVersion, emoji.Version)
 	}
 
 	l.logger.Info(model.LogMsg{

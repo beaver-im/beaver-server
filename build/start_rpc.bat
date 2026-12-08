@@ -8,5 +8,4 @@ wt new-tab --title "Account RPC" cmd /k "cd /d !ROOT_DIR!\app\account\account_rp
   ; new-tab --title "Asset RPC" cmd /k "cd /d !ROOT_DIR!\app\asset\asset_rpc && go run assetrpc.go" ^
   ; new-tab --title "Relation RPC" cmd /k "cd /d !ROOT_DIR!\app\relation\relation_rpc && go run relationrpc.go" ^
   ; new-tab --title "Message RPC" cmd /k "cd /d !ROOT_DIR!\app\message\message_rpc && go run messagerpc.go" ^
-  ; new-tab --title "Platform RPC" cmd /k "cd /d !ROOT_DIR!\app\platform\platform_rpc && go run platformrpc.go" ^
   ; new-tab --title "Notification RPC" cmd /k "cd /d !ROOT_DIR!\app\notification\notification_rpc && go run notificationrpc.go"

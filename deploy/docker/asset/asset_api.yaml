@@ -1,4 +1,4 @@
-# RemoteProxy 唯一出站注册表：push_api 地址与 S2S Token凭据在此登记。
+﻿# RemoteProxy 唯一出站注册表：push_api 地址与 S2S Token凭据在此登记。
 RemoteProxy:
   push:
     BaseURL: http://127.0.0.1:20500
@@ -18,7 +18,11 @@ Redis:
   Addr: 127.0.0.1:6379
   Password: '123456'
   DB: 0
-Etcd: 127.0.0.1:2379
+Etcd:
+  Hosts:
+  - 127.0.0.1:2379
+  User: root
+  Pass: 'root123456'
 
 FileMaxSize:
   image: 2
@@ -74,6 +78,8 @@ BlackList:
 UserRpc:
   NonBlock: true
   Etcd:
+    User: root
+    Pass: 'root123456'
     Hosts:
     - 127.0.0.1:2379
     Key: accountrpc.rpc
@@ -81,6 +87,8 @@ UserRpc:
 AssetRpc:
   NonBlock: true
   Etcd:
+    User: root
+    Pass: 'root123456'
     Hosts:
     - 127.0.0.1:2379
     Key: assetrpc.rpc
@@ -98,8 +106,10 @@ Assertion:
 S2S:
   Secret: beaver-s2s-account-b0db00321ca84fc783a2ba81505e82b1
   Clients:
+    account:
+      ClientSecret: beaver-s2s-asset-account-8f3e2a1c9b7d4e6f8a0c1d2e3f4a5b6c
     open:
       ClientSecret: beaver-s2s-asset-open-42b85e166a37291645c08942b47bfe9d
-    admin_api:
+    admin:
       ClientSecret: beaver-s2s-asset-admin-4921668b75718a793a30f5ac7fe8f9f5
 

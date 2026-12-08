@@ -1,24 +1,34 @@
 #!/bin/bash
 
-# 获取当前脚本所在目录
+# 停止 core 服务。
+#
+# 用法：
+#   ./stop.sh                    # 停止全部 core 服务
+#   ./stop.sh gateway_api ws_api # 只停止指定服务
+
+set -euo pipefail
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+COMPOSE_FILE="$SCRIPT_DIR/docker-compose.yaml"
 
-# 停止所有含 docker-compose.yaml 的目录。
-# 各目录命名已统一，业务目录的 compose 内 RPC/API 一起停，无需按后缀分类。
-for dir in "$SCRIPT_DIR"/*; do
-    [ -d "$dir" ] || continue
-    [ -f "$dir/docker-compose.yaml" ] || continue
-    name="$(basename "$dir")"
+if [ ! -f "$COMPOSE_FILE" ]; then
+    echo "❌ 缺少 $COMPOSE_FILE"
+    exit 1
+fi
 
-    echo "=== Stopping $name ==="
-    cd "$dir" || { echo "Failed to navigate to directory: $dir"; continue; }
-    docker compose down
-    echo "=== $name stopped ==="
-    sleep 1
-done
+cd "$SCRIPT_DIR"
+
+if [ "$#" -eq 0 ]; then
+    echo "=== Stopping all core services ==="
+    docker compose down --remove-orphans
+else
+    echo "=== Stopping services: $* ==="
+    docker compose stop "$@"
+    docker compose rm -f "$@"
+fi
 
 # 清理停止的容器（服务均用 host 网络，无需清理 docker 网络）
 echo "Cleaning up stopped containers"
 docker container prune -f
 
-echo "All services stopped and cleaned up."
+echo "Core services stopped and cleaned up."

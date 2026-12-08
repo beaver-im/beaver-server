@@ -28,8 +28,8 @@ import (
 
 type Config struct {
 	rest.RestConf
-	Etcd  string
-	Mysql struct {
+	Etcd          commonconfig.EtcdConf
+	Mysql         struct {
 		DataSource string
 	}
 	Redis struct {

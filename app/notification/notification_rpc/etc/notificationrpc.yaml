@@ -1,4 +1,4 @@
-# RemoteProxy 唯一出站注册表：push_api 地址与 S2S Token凭据在此登记。
+﻿# RemoteProxy 唯一出站注册表：push_api 地址与 S2S Token凭据在此登记。
 # 入站 S2S.Secret 是本服务自己的验票密钥；出站推送凭据只在此登记，二者职责不同。
 RemoteProxy:
   push:
@@ -7,6 +7,8 @@ RemoteProxy:
 Name: notification_rpc
 ListenOn: 0.0.0.0:31000
 Etcd:
+  User: root
+  Pass: 'root123456'
   Hosts:
   - 127.0.0.1:2379
   Key: notificationrpc.rpc
@@ -20,6 +22,8 @@ Log:
 UserRpc:
   NonBlock: true
   Etcd:
+    User: root
+    Pass: 'root123456'
     Hosts:
     - 127.0.0.1:2379
     Key: accountrpc.rpc

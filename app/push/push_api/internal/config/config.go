@@ -30,8 +30,8 @@ import (
 // 实时帧与离线任务都按 channel 投递到各自 Topic，消费端在 ws_api / open_api。
 type Config struct {
 	rest.RestConf
-	Etcd     string
-	RocketMQ struct {
+	Etcd          commonconfig.EtcdConf
+	RocketMQ      struct {
 		Addr      string
 		AccessKey string `json:",optional"`
 		SecretKey string `json:",optional"`

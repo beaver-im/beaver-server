@@ -27,6 +27,7 @@ import (
 	"beaver/app/ws/ws_api/internal/handler"
 	"beaver/app/ws/ws_api/internal/logic"
 	"beaver/app/ws/ws_api/internal/svc"
+	"beaver/commonconfig"
 	"beaver/common/etcd"
 	"beaver/common/middleware"
 	httpMiddleware "beaver/common/middleware/http"
@@ -61,7 +62,7 @@ func main() {
 		}()
 	}
 
-	etcd.DeliveryAddress(c.Etcd, c.Name, fmt.Sprintf("%s:%d", c.Host, c.Port))
+	etcd.DeliveryAddress(c.Etcd.Addrs(), c.Etcd.User, c.Etcd.Pass, commonconfig.HTTPDiscoveryName(c.Name), fmt.Sprintf("%s:%d", c.Host, c.Port))
 
 	server.Use(httpMiddleware.TraceMiddleware)
 	server.Use(middleware.LogMiddleware)

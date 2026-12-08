@@ -31,11 +31,16 @@ import (
 /**
  * @description: 初始化etcd
  */
-func InitEtcd(add string) *clientv3.Client {
-	cli, err := clientv3.New(clientv3.Config{
+func InitEtcd(add, user, pass string) *clientv3.Client {
+	cfg := clientv3.Config{
 		Endpoints:   []string{add},
 		DialTimeout: 5 * time.Second,
-	})
+	}
+	if user != "" {
+		cfg.Username = user
+		cfg.Password = pass
+	}
+	cli, err := clientv3.New(cfg)
 
 	if err != nil {
 		beaverlog.New("etcd").Error(model.LogMsg{

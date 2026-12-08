@@ -1,6 +1,8 @@
-Name: relation_rpc
+﻿Name: relation_rpc
 ListenOn: 0.0.0.0:30200
 Etcd:
+  User: root
+  Pass: 'root123456'
   Hosts:
   - 127.0.0.1:2379
   Key: relationrpc.rpc
@@ -17,6 +19,8 @@ RedisConf:
 UserRpc:
   NonBlock: true
   Etcd:
+    User: root
+    Pass: 'root123456'
     Hosts:
     - 127.0.0.1:2379
     Key: accountrpc.rpc

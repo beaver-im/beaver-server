@@ -102,7 +102,7 @@ func (l *MarkReadByCategoryLogic) MarkReadByCategory(req *types.MarkReadByCatego
 	}
 
 	// 异步通过 WS 通知用户其他客户端
-	go func(etcdAddr string, userId string, category string, cursorVersion int64) {
+	go func(userId string, category string, cursorVersion int64) {
 		// 构建表更新数据
 		var tableUpdates []map[string]interface{}
 
@@ -131,7 +131,7 @@ func (l *MarkReadByCategoryLogic) MarkReadByCategory(req *types.MarkReadByCatego
 			"conversationId": "",
 		}
 		pushcli.SendRealtimeApi(context.Background(), "sync", payload)
-	}(l.svcCtx.Config.Etcd, userId, category, cursorVersion)
+	}(userId, category, cursorVersion)
 
 	l.logger.Info(model.LogMsg{
 		Text: "按分类标记通知已读成功",

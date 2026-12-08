@@ -37,11 +37,11 @@ type Config struct {
 		Password string
 		Db       int
 	}
-	Etcd     string
-	UserRpc   zrpc.RpcClientConf
-	ChatRpc   zrpc.RpcClientConf
-	FriendRpc zrpc.RpcClientConf
-	GroupRpc  zrpc.RpcClientConf
+	Etcd          commonconfig.EtcdConf
+	UserRpc       zrpc.RpcClientConf
+	ChatRpc       zrpc.RpcClientConf
+	FriendRpc     zrpc.RpcClientConf
+	GroupRpc      zrpc.RpcClientConf
 	// Auth 用户 JWT 签名密钥，本服务独立签发并校验用户票：
 	// 本服务独立验用户票，不信任任何外部直接塞进来的 Beaver-User-Id。
 	// RemoteProxy 唯一出站注册表：push_api 地址与 S2S Token凭据在此登记。

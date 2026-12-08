@@ -25,6 +25,7 @@ import (
 	"beaver/app/account/account_api/internal/config"
 	"beaver/app/account/account_api/internal/handler"
 	"beaver/app/account/account_api/internal/svc"
+	"beaver/commonconfig"
 	"beaver/common/etcd"
 	httpMiddleware "beaver/common/middleware/http"
 	uaMiddleware "beaver/common/middleware/ua"
@@ -54,7 +55,7 @@ func main() {
 	// rest.WithJwt / rest.WithMiddlewares 按分组挂载；此处只保留 trace / ua 等横切中间件。
 	handler.RegisterHandlers(server, ctx)
 
-	etcd.DeliveryAddress(c.Etcd, c.Name, fmt.Sprintf("%s:%d", c.Host, c.Port))
+	etcd.DeliveryAddress(c.Etcd.Addrs(), c.Etcd.User, c.Etcd.Pass, commonconfig.HTTPDiscoveryName(c.Name), fmt.Sprintf("%s:%d", c.Host, c.Port))
 
 	fmt.Printf("Starting server at %s:%d...\n", c.Host, c.Port)
 	server.Start()

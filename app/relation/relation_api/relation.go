@@ -25,6 +25,7 @@ import (
 	"beaver/app/relation/relation_api/internal/config"
 	"beaver/app/relation/relation_api/internal/handler"
 	"beaver/app/relation/relation_api/internal/svc"
+	"beaver/commonconfig"
 	"beaver/common/etcd"
 	httpMiddleware "beaver/common/middleware/http"
 	uaMiddleware "beaver/common/middleware/ua"
@@ -53,7 +54,7 @@ func main() {
 	ctx := svc.NewServiceContext(c)
 	handler.RegisterHandlers(server, ctx)
 
-	etcd.DeliveryAddress(c.Etcd, c.Name, fmt.Sprintf("%s:%d", c.Host, c.Port))
+	etcd.DeliveryAddress(c.Etcd.Addrs(), c.Etcd.User, c.Etcd.Pass, commonconfig.HTTPDiscoveryName(c.Name), fmt.Sprintf("%s:%d", c.Host, c.Port))
 
 	fmt.Printf("Starting server at %s:%d...\n", c.Host, c.Port)
 	server.Start()

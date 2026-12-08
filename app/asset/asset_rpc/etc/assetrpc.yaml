@@ -1,6 +1,8 @@
-Name: asset_rpc
+﻿Name: asset_rpc
 ListenOn: 0.0.0.0:30600
 Etcd:
+  User: root
+  Pass: 'root123456'
   Hosts:
   - 127.0.0.1:2379
   Key: assetrpc.rpc

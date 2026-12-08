@@ -28,8 +28,8 @@ import (
 
 type Config struct {
 	rest.RestConf
-	Etcd  string
-	Mysql struct {
+	Etcd          commonconfig.EtcdConf
+	Mysql         struct {
 		DataSource string
 	}
 	// Assertion 北向：用 JWKS 验网关 ES256 断言（iss + kid），不是共享 HMAC。

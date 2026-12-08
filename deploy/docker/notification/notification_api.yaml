@@ -1,4 +1,4 @@
-# RemoteProxy 唯一出站注册表：push_api 地址与 S2S Token凭据在此登记。
+﻿# RemoteProxy 唯一出站注册表：push_api 地址与 S2S Token凭据在此登记。
 RemoteProxy:
   push:
     BaseURL: http://127.0.0.1:20500
@@ -16,16 +16,24 @@ Log:
   Encoding: json
   TimeFormat: 2006-01-02T15:04:05
   Stat: false
-Etcd: 127.0.0.1:2379
+Etcd:
+  Hosts:
+  - 127.0.0.1:2379
+  User: root
+  Pass: 'root123456'
 UserRpc:
   NonBlock: true
   Etcd:
+    User: root
+    Pass: 'root123456'
     Hosts:
     - 127.0.0.1:2379
     Key: accountrpc.rpc
 AuthRpc:
   NonBlock: true
   Etcd:
+    User: root
+    Pass: 'root123456'
     Hosts:
     - 127.0.0.1:2379
     Key: accountrpc.rpc
@@ -33,18 +41,24 @@ AuthRpc:
 NotificationRpc:
   NonBlock: true
   Etcd:
+    User: root
+    Pass: 'root123456'
     Hosts:
     - 127.0.0.1:2379
     Key: notificationrpc.rpc
 FriendRpc:
   NonBlock: true
   Etcd:
+    User: root
+    Pass: 'root123456'
     Hosts:
     - 127.0.0.1:2379
     Key: relationrpc.rpc
 ChatRpc:
   NonBlock: true
   Etcd:
+    User: root
+    Pass: 'root123456'
     Hosts:
     - 127.0.0.1:2379
     Key: messagerpc.rpc
@@ -63,6 +77,6 @@ S2S:
       ClientSecret: beaver-s2s-notification-call-d187109b8dc4f8315b9df391ee1b787f
     open:
       ClientSecret: beaver-s2s-notification-open-3b5f339564b7554e7dcddef6f377624b
-    admin_api:
+    admin:
       ClientSecret: beaver-s2s-notification-admin-620cc8033100a623e9c754b92126f770
 

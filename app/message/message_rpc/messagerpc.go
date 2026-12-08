@@ -20,6 +20,7 @@
 package main
 
 import (
+	"beaver/commonconfig"
 	"beaver/common/zrpc_interceptor"
 	"flag"
 	"fmt"
@@ -48,6 +49,7 @@ func main() {
 
 	var c config.Config
 	conf.MustLoad(*configFile, &c)
+	c.ListenOn = commonconfig.EnsureRPCListenOn(c.ListenOn)
 	beaverlog.InitFromConf(c.RpcServerConf.ServiceConf)
 	ctx := svc.NewServiceContext(c)
 

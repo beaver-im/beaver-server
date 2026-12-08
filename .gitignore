@@ -20,4 +20,4 @@ scripts/stress/data/
 config_prod.yaml
 
 # 部署产物包（含明文密码/密钥，由 deploy/config.sh 构建）
-deploy/dist/
+deploy/**/dist/
