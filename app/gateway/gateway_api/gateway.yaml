@@ -1,4 +1,4 @@
-﻿Name: gateway
+Name: gateway
 Addr: 0.0.0.0:20800
 Etcd:
   Hosts:
@@ -60,10 +60,10 @@ Assertion:
     beaver: core:api
     beaver-open: open:api
     beaver-social: social:internal
-    beaver-doc: doc:internal
+    beaver-online: online:internal
     beaver-call: call:internal
     beaver-ai: ai:internal
-    beaver-admin/api: admin:internal
+    beaver-backend/api: admin:internal
 PublicPatterns:
   - ^/[^/]+/(?:api|admin)/[^/]+/[^/]+_public/v1/
 AuthRules:
@@ -71,5 +71,5 @@ AuthRules:
     Ticket: beaver
   - Pattern: ^/beaver-open/
     Ticket: open
-  - Pattern: ^/beaver-admin/
+  - Pattern: ^/beaver-backend/
     Ticket: admin

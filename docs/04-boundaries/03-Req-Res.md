@@ -39,7 +39,7 @@ type (
 ```go
 // remote/doc/content.go：实际函数签名与通道调用（节选；导入在原文件）。
 func GetDocContentApi(ctx context.Context, header http.Header, body *doctype.GetDocContentReq) (*doctype.GetDocContentRes, error) {
-    return Post[doctype.GetDocContentRes](ctx, commonconfig.DocUrl+"/beaver-doc/api/doc/machine/v1/get_doc_content", header, body)
+    return Post[doctype.GetDocContentRes](ctx, commonconfig.DocUrl+"/beaver-online/api/doc/machine/v1/get_doc_content", header, body)
 }
 ```
 

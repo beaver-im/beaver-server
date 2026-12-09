@@ -242,7 +242,7 @@ func (p Proxy) injectGatewayAssertion(r *http.Request, kind ticketKind) error {
 }
 
 // assertionAudience 按 team/surface 选断言受众：
-// /beaver-admin/api/... -> admin:internal，/beaver-open/api/... -> open:internal，
+// /beaver-backend/api/... -> admin:internal，/beaver-open/api/... -> open:internal，
 // 主站 /beaver/api/... -> core:api。
 func (p Proxy) assertionAudience(path string) string {
 	a := p.Config.Assertion
