@@ -92,6 +92,7 @@ func main() {
 				return db.AutoMigrate(
 					&user_models.UserModel{}, &user_models.UserChangeLogModel{}, &user_models.UserSettingModel{},
 					&auth_models.AuthCredentialModel{}, &auth_models.AuthDeviceModel{},
+					&user_models.UserIDSequenceModel{},
 				)
 			},
 		},
@@ -187,8 +188,16 @@ func main() {
 	authDB := userDB
 	_ = fileseed.InitDefaultFiles(fileDB)
 	_ = platform.InitPlatform(platformDB)
+	if err := userseed.InitUserIDSequences(userDB); err != nil {
+		fmt.Printf("用户工号发号器初始化失败: %v\n", err)
+		return
+	}
 	if err := userseed.InitDefaultUser(userDB, authDB); err != nil {
 		fmt.Printf("默认用户初始化失败: %v\n", err)
+		return
+	}
+	if err := userseed.AlignUserIDSequenceAfterDevSeed(userDB); err != nil {
+		fmt.Printf("开发种子用户工号发号器对齐失败: %v\n", err)
 		return
 	}
 	fmt.Println("所有库表结构生成完成")
