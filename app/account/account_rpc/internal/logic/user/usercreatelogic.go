@@ -32,24 +32,15 @@ import (
 	beaverlog "beaver/utils/beaverlog"
 	"beaver/utils/beaverlog/model"
 	utils "beaver/utils/rand"
+
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
-// 工号序号统一从 100000 起；Redis 计数器里存"当前已用到的最大序号"。
-const minUserID = 100000
-
-// userIDRule 是某类用户 user_id（即工号）的生成规则：
-// prefix 为单字母类型前缀，key 为该类型独立的 Redis 自增计数器。
-type userIDRule struct {
-	prefix string
-	key    string
-}
-
-// userIDRules 是工号规则的唯一注册表：单字母类型前缀 + 6 位自增序号。
-// 普通用户不加前缀；新增用户类型只需在这里加一行。
-var userIDRules = map[int8]userIDRule{
-	user_models.UserTypeNormal:  {prefix: "", key: "user_id_counter"},
-	user_models.UserTypeBot:     {prefix: "B", key: "user_id_bot_counter"},   // B = Bot，外接机器人
-	user_models.UserTypeDigital: {prefix: "A", key: "user_id_agent_counter"}, // A = Agent，数字伙伴（智能体）
+var userIDPrefixByType = map[int8]string{
+	user_models.UserTypeNormal:  "",
+	user_models.UserTypeBot:     "B",
+	user_models.UserTypeDigital: "A",
 }
 
 type UserCreateLogic struct {
@@ -66,37 +57,8 @@ func NewUserCreateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *UserCr
 	}
 }
 
-// generateUserID 按用户类型生成 user_id（即工号）：单字母类型前缀 + 6 位自增序号。
-// 普通用户不加前缀（100000），Agent 为 A100000，Bot 为 B100000。
-func (l *UserCreateLogic) generateUserID(userType int8) (string, error) {
-	rule, ok := userIDRules[userType]
-	if !ok {
-		// 未知类型直接失败，避免静默生成普通用户号造成号段污染。
-		return "", fmt.Errorf("未知用户类型: %d", userType)
-	}
-
-	// 计数器首次初始化为 minUserID-1，INCR 后从 minUserID 开始；已存在则沿用它。
-	if err := l.svcCtx.Redis.SetNX(rule.key, minUserID-1, 0).Err(); err != nil {
-		return "", fmt.Errorf("初始化用户ID计数器失败: %v", err)
-	}
-
-	result := l.svcCtx.Redis.Incr(rule.key)
-	if result.Err() != nil {
-		l.logger.Error(model.LogMsg{
-			Text: "生成用户ID失败",
-			Data: map[string]any{"prefix": rule.prefix, "err": result.Err().Error()},
-		})
-		return "", fmt.Errorf("生成用户ID失败: %v", result.Err())
-	}
-
-	if rule.prefix == "" {
-		return strconv.FormatInt(result.Val(), 10), nil
-	}
-	return fmt.Sprintf("%s%06d", rule.prefix, result.Val()), nil
-}
-
 func (l *UserCreateLogic) UserCreate(in *pb.UserCreateReq) (*pb.UserCreateRes, error) {
-	// UserType 必传，由 generateUserID 的号段注册表校验；不传直接失败，不做默认兜底。
+	// UserType 必传，由工号发号器校验；不传直接失败，不做默认兜底。
 	userType := int8(in.UserType)
 
 	// 验证必填字段（Bot / Digital 用户不需要联系方式）
@@ -141,7 +103,7 @@ func (l *UserCreateLogic) UserCreate(in *pb.UserCreateReq) (*pb.UserCreateRes, e
 	}
 
 	// 生成 user_id（即工号）：普通用户 100000、Agent A100000、Bot B100000。
-	userID, genErr := l.generateUserID(userType)
+	userID, genErr := l.allocateUserID(userType)
 	if genErr != nil {
 		return nil, errors.New("生成用户ID失败")
 	}
@@ -196,6 +158,41 @@ func (l *UserCreateLogic) UserCreate(in *pb.UserCreateReq) (*pb.UserCreateRes, e
 	return &pb.UserCreateRes{
 		UserID: user.UserID,
 	}, nil
+}
+
+func (l *UserCreateLogic) allocateUserID(userType int8) (string, error) {
+	prefix, ok := userIDPrefixByType[userType]
+	if !ok {
+		return "", fmt.Errorf("未知用户类型: %d", userType)
+	}
+
+	seq, err := l.nextUserIDSeq(userType)
+	if err != nil {
+		return "", err
+	}
+	if seq < user_models.UserIDSeqFloor {
+		return "", fmt.Errorf("用户序号异常: %d", seq)
+	}
+	if prefix == "" {
+		return strconv.FormatInt(seq, 10), nil
+	}
+	return fmt.Sprintf("%s%06d", prefix, seq), nil
+}
+
+func (l *UserCreateLogic) nextUserIDSeq(userType int8) (int64, error) {
+	var next int64
+	err := l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
+		var row user_models.UserIDSequenceModel
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Where("user_type = ?", userType).
+			First(&row).Error; err != nil {
+			return fmt.Errorf("user_id_sequences 未初始化(user_type=%d): %w", userType, err)
+		}
+		row.LastSeq++
+		next = row.LastSeq
+		return tx.Model(&row).Update("last_seq", row.LastSeq).Error
+	})
+	return next, err
 }
 
 // recordUserCreateLog 记录用户创建日志

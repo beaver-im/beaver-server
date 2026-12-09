@@ -25,6 +25,7 @@ import (
 	"beaver/utils/pwd"
 	"fmt"
 	"log"
+	"strconv"
 
 	"gorm.io/gorm"
 )
@@ -69,6 +70,49 @@ func seedAccounts() []struct {
 		})
 	}
 	return accounts
+}
+
+// InitUserIDSequences 初始化 user_id_sequences（发号器唯一真相源）。
+func InitUserIDSequences(db *gorm.DB) error {
+	floor := user_models.UserIDSeqFloor - 1
+	types := []int8{
+		user_models.UserTypeNormal,
+		user_models.UserTypeBot,
+		user_models.UserTypeDigital,
+	}
+	for _, userType := range types {
+		row := user_models.UserIDSequenceModel{UserType: userType, LastSeq: floor}
+		if err := db.Where("user_type = ?", userType).Assign(row).FirstOrCreate(&row).Error; err != nil {
+			return fmt.Errorf("初始化 user_id_sequences(user_type=%d) 失败: %w", userType, err)
+		}
+	}
+	return nil
+}
+
+func maxNormalUserIDInSeed() int64 {
+	max := user_models.UserIDSeqFloor - 1
+	for _, acc := range seedAccounts() {
+		n, err := strconv.ParseInt(acc.userID, 10, 64)
+		if err == nil && n > max {
+			max = n
+		}
+	}
+	return max
+}
+
+// AlignUserIDSequenceAfterDevSeed 开发环境默认用户灌入后，推进普通用户发号器（与 seedAccounts 定义一致）。
+func AlignUserIDSequenceAfterDevSeed(db *gorm.DB) error {
+	target := maxNormalUserIDInSeed()
+	result := db.Model(&user_models.UserIDSequenceModel{}).
+		Where("user_type = ?", user_models.UserTypeNormal).
+		Update("last_seq", target)
+	if result.Error != nil {
+		return fmt.Errorf("对齐普通用户发号器失败: %w", result.Error)
+	}
+	if result.RowsAffected == 0 {
+		return fmt.Errorf("普通用户发号器不存在，请先执行 InitUserIDSequences")
+	}
+	return nil
 }
 
 // InitDefaultUser 初始化默认测试账号（用户 + 密码）
