@@ -196,8 +196,8 @@ func main() {
 		fmt.Printf("默认用户初始化失败: %v\n", err)
 		return
 	}
-	if err := userseed.AlignUserIDSequenceAfterDevSeed(userDB); err != nil {
-		fmt.Printf("开发种子用户工号发号器对齐失败: %v\n", err)
+	if err := userseed.SyncUserIDSequencesFromUsers(userDB); err != nil {
+		fmt.Printf("工号发号器与用户表对齐失败: %v\n", err)
 		return
 	}
 	fmt.Println("所有库表结构生成完成")

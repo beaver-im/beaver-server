@@ -82,37 +82,85 @@ func InitUserIDSequences(db *gorm.DB) error {
 	}
 	for _, userType := range types {
 		row := user_models.UserIDSequenceModel{UserType: userType, LastSeq: floor}
-		if err := db.Where("user_type = ?", userType).Assign(row).FirstOrCreate(&row).Error; err != nil {
+		if err := db.Where("user_type = ?", userType).Attrs(row).FirstOrCreate(&row).Error; err != nil {
 			return fmt.Errorf("初始化 user_id_sequences(user_type=%d) 失败: %w", userType, err)
 		}
 	}
 	return nil
 }
 
-func maxNormalUserIDInSeed() int64 {
-	max := user_models.UserIDSeqFloor - 1
-	for _, acc := range seedAccounts() {
-		n, err := strconv.ParseInt(acc.userID, 10, 64)
-		if err == nil && n > max {
-			max = n
+// SyncUserIDSequencesFromUsers 按 users 表现有工号回填各 user_type 的 last_seq。
+func SyncUserIDSequencesFromUsers(db *gorm.DB) error {
+	types := []int8{
+		user_models.UserTypeNormal,
+		user_models.UserTypeBot,
+		user_models.UserTypeDigital,
+	}
+	for _, userType := range types {
+		target, err := maxUserIDSeqInTable(db, userType)
+		if err != nil {
+			return err
+		}
+		result := db.Model(&user_models.UserIDSequenceModel{}).
+			Where("user_type = ?", userType).
+			Update("last_seq", target)
+		if result.Error != nil {
+			return fmt.Errorf("对齐发号器(user_type=%d)失败: %w", userType, result.Error)
+		}
+		if result.RowsAffected == 0 {
+			return fmt.Errorf("发号器未初始化(user_type=%d)，请先执行 InitUserIDSequences", userType)
 		}
 	}
-	return max
+	return nil
 }
 
-// AlignUserIDSequenceAfterDevSeed 开发环境默认用户灌入后，推进普通用户发号器（与 seedAccounts 定义一致）。
-func AlignUserIDSequenceAfterDevSeed(db *gorm.DB) error {
-	target := maxNormalUserIDInSeed()
-	result := db.Model(&user_models.UserIDSequenceModel{}).
-		Where("user_type = ?", user_models.UserTypeNormal).
-		Update("last_seq", target)
-	if result.Error != nil {
-		return fmt.Errorf("对齐普通用户发号器失败: %w", result.Error)
+func maxUserIDSeqInTable(db *gorm.DB, userType int8) (int64, error) {
+	floor := user_models.UserIDSeqFloor - 1
+	var userIDs []string
+	if err := db.Model(&user_models.UserModel{}).
+		Where("user_type = ?", userType).
+		Pluck("user_id", &userIDs).Error; err != nil {
+		return 0, fmt.Errorf("查询用户工号(user_type=%d)失败: %w", userType, err)
 	}
-	if result.RowsAffected == 0 {
-		return fmt.Errorf("普通用户发号器不存在，请先执行 InitUserIDSequences")
+	max := floor
+	for _, id := range userIDs {
+		seq, err := parseUserIDSeq(userType, id)
+		if err != nil {
+			return 0, fmt.Errorf("工号无法解析(user_type=%d,id=%q): %w", userType, id, err)
+		}
+		if seq > max {
+			max = seq
+		}
 	}
-	return nil
+	return max, nil
+}
+
+func parseUserIDSeq(userType int8, userID string) (int64, error) {
+	switch userType {
+	case user_models.UserTypeNormal:
+		seq, err := strconv.ParseInt(userID, 10, 64)
+		if err != nil || seq < user_models.UserIDSeqFloor {
+			return 0, fmt.Errorf("普通用户工号无效")
+		}
+		return seq, nil
+	case user_models.UserTypeBot:
+		return parsePrefixedSeq('B', userID)
+	case user_models.UserTypeDigital:
+		return parsePrefixedSeq('A', userID)
+	default:
+		return 0, fmt.Errorf("未知 user_type")
+	}
+}
+
+func parsePrefixedSeq(prefix byte, userID string) (int64, error) {
+	if len(userID) != 7 || userID[0] != prefix {
+		return 0, fmt.Errorf("工号格式无效")
+	}
+	seq, err := strconv.ParseInt(userID[1:], 10, 64)
+	if err != nil || seq < user_models.UserIDSeqFloor {
+		return 0, fmt.Errorf("工号数字段无效")
+	}
+	return seq, nil
 }
 
 // InitDefaultUser 初始化默认测试账号（用户 + 密码）
