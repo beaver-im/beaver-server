@@ -6,7 +6,7 @@ type (
 	PhoneLoginReq {
 		Phone    string `json:"phone"`
 		Password string `json:"password"`
-		DeviceID string `header:"deviceId"`
+		DeviceID string `header:"device-id"`
 		ClientIP string `header:"clientIp,optional"`
 	}
 	PhoneLoginRes {
@@ -19,7 +19,7 @@ type (
 	EmailPasswordLoginReq {
 		Email    string `json:"email"`
 		Password string `json:"password"`
-		DeviceID string `header:"deviceId"`
+		DeviceID string `header:"device-id"`
 		ClientIP string `header:"clientIp,optional"`
 	}
 	EmailPasswordLoginRes {
@@ -32,7 +32,7 @@ type (
 	OAuthCodeLoginReq {
 		OauthId    string `json:"oauthId"`
 		Code     string `json:"code"`
-		DeviceID string `header:"deviceId"`
+		DeviceID string `header:"device-id"`
 		ClientIP string `header:"clientIp,optional"`
 	}
 	OAuthCodeLoginRes {
@@ -88,7 +88,7 @@ type (
 	EmailLoginReq {
 		Email    string `json:"email"`
 		Code     string `json:"code"`
-		DeviceID string `header:"deviceId"`
+		DeviceID string `header:"device-id"`
 		ClientIP string `header:"clientIp,optional"`
 	}
 	EmailLoginRes {
@@ -108,7 +108,7 @@ type (
 
 type (
 	QrcodeGenerateReq {
-		DeviceID string `header:"deviceId"`
+		DeviceID string `header:"device-id"`
 		ClientIP string `header:"clientIp,optional"`
 		Source   string `json:"source,optional"`
 	}
@@ -121,7 +121,7 @@ type (
 type (
 	QrcodeStatusReq {
 		Token    string `form:"token"`
-		DeviceID string `header:"deviceId"`
+		DeviceID string `header:"device-id"`
 		ClientIP string `header:"clientIp,optional"`
 	}
 	QrcodeStatusRes {

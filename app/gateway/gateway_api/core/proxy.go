@@ -228,10 +228,15 @@ func (p Proxy) ServeHTTP(res http.ResponseWriter, req *http.Request) {
 
 	// 鉴权流水线：剥客户端身份头 → 外部票按路由组验 → 写身份头 → 注入网关 ES256 断言。
 	// 鉴权失败直接 401，不进入服务发现与转发。东西向不经网关。
-	kind, err := p.authenticate(req)
+	kind, userClaims, err := p.authenticate(req)
 	if err != nil {
 		writeAuthError(rec, err.Error())
 		finish("网关鉴权失败", "warn", map[string]any{"reason": err.Error()})
+		return
+	}
+	if err := p.enforceBeaverClient(req, kind, userClaims); err != nil {
+		writeAuthError(rec, err.Error())
+		finish("网关终端校验失败", "warn", map[string]any{"reason": err.Error()})
 		return
 	}
 	if err := p.injectGatewayAssertion(req, kind); err != nil {

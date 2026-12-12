@@ -20,67 +20,43 @@
 package auth
 
 import (
-	"encoding/json"
 	"errors"
-	"fmt"
+	"net/http"
+	"strings"
 
-	beaverlog "beaver/utils/beaverlog"
-	"beaver/utils/beaverlog/model"
-	"beaver/utils/jwts"
+	"beaver/utils/device"
 
 	"github.com/go-redis/redis"
 )
 
-var logger = beaverlog.New("ws_auth")
+const headerUserID = "Beaver-User-Id"
 
-// VerifyWsToken 验证 WS 连接鉴权：JWT 签名 + Redis 登录态
-// platform: desktop, mobile, web 等
-func VerifyWsToken(token, accessSecret, userID, platform string, rdb *redis.Client) error {
-	if token == "" {
-		return errors.New("token不能为空")
+// VerifyNorthboundWs 北向 WS：信网关身份头 + deviceId 对齐登录会话（无需每次带 mode/os）
+func VerifyNorthboundWs(r *http.Request, queryUserID string, rdb *redis.Client) (trustedUserID string, id device.ClientIdentity, err error) {
+	uid := strings.TrimSpace(r.Header.Get(headerUserID))
+	if uid == "" {
+		return "", id, errors.New("未登录")
+	}
+	q := strings.TrimSpace(queryUserID)
+	if q != "" && q != uid {
+		return "", id, errors.New("用户标识不匹配")
 	}
 
-	claims, err := jwts.ParseToken(token, accessSecret)
+	deviceID := device.ReadDeviceID(r)
+	if !device.IsValidDeviceID(deviceID) {
+		return "", id, errors.New("设备标识符无效")
+	}
+
+	slot, _, err := device.FindLoginSession(rdb, uid, deviceID)
 	if err != nil {
-		return errors.New("无效的token")
+		return "", id, err
 	}
 
-	if claims.UserID != userID {
-		return errors.New("token与用户不匹配")
+	id = device.ClientIdentity{
+		DeviceID: deviceID,
+		Slot:     slot,
+		Mode:     slot,
+		DeviceOS: strings.TrimSpace(r.Header.Get(device.HeaderOS)),
 	}
-
-	// 1. 如果没有传 platform，则退化为遍历校验（为了兼容性）
-	platforms := []string{platform}
-	if platform == "" {
-		platforms = []string{"desktop", "mobile"}
-	}
-
-	// 2. 检查 Redis 登录态：精准校验对应平台的登录信息
-	for _, dt := range platforms {
-		key := fmt.Sprintf("user_authentication_session:%s:%s", userID, dt)
-		val, err := rdb.Get(key).Result()
-		if err != nil || val == "" {
-			continue
-		}
-		var info map[string]interface{}
-		if json.Unmarshal([]byte(val), &info) != nil {
-			continue
-		}
-		if storedToken, _ := info["token"].(string); storedToken == token {
-			// 增加设备标识符 (GUID) 强一致性校验
-			// 确保当前连接的 Token 确实是给当前这台物理设备签发的
-			if claims.DeviceID != "" {
-				if storedDeviceID, ok := info["device_id"].(string); ok && storedDeviceID != claims.DeviceID {
-					logger.Error(model.LogMsg{
-						Text: "设备指纹不匹配",
-						Data: map[string]any{"userId": userID, "tokenDeviceId": claims.DeviceID, "loginDeviceId": storedDeviceID},
-					})
-					return errors.New("设备标识符不匹配，疑似冒用")
-				}
-			}
-			return nil
-		}
-	}
-
-	return errors.New("登录已过期或在其他设备登录")
+	return uid, id, nil
 }

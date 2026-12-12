@@ -52,7 +52,7 @@ const (
 	clockSkew = 30 * time.Second
 )
 
-// Claims 网关身份断言载荷。
+// Claims 网关身份断言载荷（只传播用户/管理员身份，终端仍走 HTTP 公参头）
 type Claims struct {
 	UserID   string `json:"uid,omitempty"`
 	AdminID  string `json:"aid,omitempty"`

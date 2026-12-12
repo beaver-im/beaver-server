@@ -2,9 +2,8 @@ syntax = "v1"
 
 type wsReq {
 	UserID   string `form:"userId"` // 用户ID
-	Token    string `form:"token"` // 用户token（JWT）
-	Platform string `form:"platform"` // 平台类型：windows/macos/linux/ios/android（后端通过 User-Agent 二次校验）
-	DeviceID string `form:"deviceId"` // 设备唯一标识 (GUID)，用于设备指纹校验
+	Token    string `form:"token,optional"` // 仅网关验票用，业务不二次验签
+	DeviceID string `header:"device-id"`
 }
 
 type IBodySendMsg {

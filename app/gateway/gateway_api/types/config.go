@@ -38,8 +38,8 @@ type Config struct {
 
 	Auth           commonconfig.AuthConfigs `json:",optional"`
 	Assertion      AssertionConfig          `json:",optional"`
-	PublicPatterns []string                 `json:",optional"`
-	AuthRules      []AuthRule               `json:",optional"`
+	PublicPatterns       []string   `json:",optional"`
+	AuthRules            []AuthRule `json:",optional"`
 }
 
 // AuthRule 一条鉴权平面规则：路径正则 → 外部票类型（beaver/open/admin/public）。

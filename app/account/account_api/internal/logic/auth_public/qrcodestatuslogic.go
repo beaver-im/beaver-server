@@ -23,17 +23,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"time"
 
 	"beaver/app/account/account_api/internal/svc"
 	"beaver/app/account/account_api/internal/types"
-	auth_models "beaver/app/account/account_models/auth"
 	accttypes "beaver/app/account/account_rpc/pb"
-	"beaver/common/middleware/ua"
 	beaverlog "beaver/utils/beaverlog"
 	"beaver/utils/beaverlog/model"
 	"beaver/utils/device"
-	"beaver/utils/jwts"
 
 	"github.com/go-redis/redis"
 )
@@ -52,7 +48,7 @@ func NewQrcodeStatusLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Qrco
 	}
 }
 
-func (l *QrcodeStatusLogic) QrcodeStatus(req *types.QrcodeStatusReq) (*types.QrcodeStatusRes, error) {
+func (l *QrcodeStatusLogic) QrcodeStatus(req *types.QrcodeStatusReq, client device.ClientIdentity) (*types.QrcodeStatusRes, error) {
 	key := fmt.Sprintf(QrcodeKeyFmt, req.Token)
 	sessionStr, err := l.svcCtx.Redis.Get(key).Result()
 	if err == redis.Nil {
@@ -91,47 +87,21 @@ func (l *QrcodeStatusLogic) QrcodeStatus(req *types.QrcodeStatusReq) (*types.Qrc
 	}
 	user := infoRes.UserInfo
 
-	profile := ua.Profile(l.ctx)
-	preciseType := ua.DeviceType(l.ctx)
-	deviceGroup := ua.DeviceGroup(l.ctx)
-
 	jwtExpireHours := QrcodeTokenExpireHours
-	token, err := jwts.GenToken(jwts.JwtPayLoad{
-		NickName: user.NickName,
-		UserID:   user.UserId,
-		DeviceID: req.DeviceID,
-	}, l.svcCtx.Config.Auth.User.AccessSecret, jwtExpireHours, jwts.AudienceUser)
+	token, err := bindUserLogin(
+		l.svcCtx.DB, l.svcCtx.Redis,
+		user.UserId, user.NickName, req.DeviceID, req.ClientIP, client,
+		l.svcCtx.Config.Auth.User.AccessSecret, jwtExpireHours,
+		map[string]interface{}{"source": session.Source},
+	)
 	if err != nil {
 		l.logger.Error(model.LogMsg{
-			Text: "扫码登录签发令牌失败",
+			Text: "扫码登录签发会话失败",
 			Data: map[string]any{"userId": user.UserId, "err": err.Error()},
 		})
 		return nil, fmt.Errorf("服务内部异常")
 	}
-
-	loginKey := fmt.Sprintf("user_authentication_session:%s:%s", user.UserId, deviceGroup)
-	loginInfo, _ := json.Marshal(map[string]any{
-		"token": token, "device_id": req.DeviceID, "device_type": preciseType,
-		"device_group": deviceGroup, "login_time": time.Now().Format("2006-01-02 15:04:05"),
-		"source": session.Source,
-	})
-	if err = l.svcCtx.Redis.Set(loginKey, string(loginInfo), time.Duration(jwtExpireHours)*time.Hour).Err(); err != nil {
-		l.logger.Error(model.LogMsg{
-			Text: "扫码登录写入会话失败",
-			Data: map[string]any{"userId": user.UserId, "err": err.Error()},
-		})
-		return nil, fmt.Errorf("服务内部异常")
-	}
-
-	var credential auth_models.AuthCredentialModel
-	if l.svcCtx.DB.Take(&credential, "user_id = ?", user.UserId).Error == nil {
-		now := time.Now()
-		credential.LastLoginAt = &now
-		credential.LoginCount++
-		_ = l.svcCtx.DB.Save(&credential).Error
-	}
-
-	_ = device.UpsertOnLogin(l.svcCtx.DB, user.UserId, req.DeviceID, profile, req.ClientIP)
+	touchCredentialLogin(l.svcCtx.DB, user.UserId)
 
 	l.svcCtx.Redis.Del(key)
 
@@ -139,7 +109,7 @@ func (l *QrcodeStatusLogic) QrcodeStatus(req *types.QrcodeStatusReq) (*types.Qrc
 		Text: "扫码登录成功",
 		Data: map[string]any{
 			"userId":      user.UserId,
-			"deviceGroup": deviceGroup,
+			"deviceGroup": client.Slot,
 			"source":      session.Source,
 		},
 	})

@@ -21,21 +21,16 @@ package logic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"fmt"
-	"time"
 
 	"beaver/app/account/account_api/internal/svc"
 	"beaver/app/account/account_api/internal/types"
 	auth_models "beaver/app/account/account_models/auth"
 	accttypes "beaver/app/account/account_rpc/pb"
-	"beaver/common/middleware/ua"
 	"beaver/utils/authlock"
 	beaverlog "beaver/utils/beaverlog"
 	"beaver/utils/beaverlog/model"
 	"beaver/utils/device"
-	"beaver/utils/jwts"
 	"beaver/utils/pwd"
 )
 
@@ -53,7 +48,7 @@ func NewPhoneLoginLogic(ctx context.Context, svcCtx *svc.ServiceContext) *PhoneL
 	}
 }
 
-func (l *PhoneLoginLogic) PhoneLogin(req *types.PhoneLoginReq) (*types.PhoneLoginRes, error) {
+func (l *PhoneLoginLogic) PhoneLogin(req *types.PhoneLoginReq, client device.ClientIdentity) (*types.PhoneLoginRes, error) {
 	failKey := authlock.LoginFailKey(req.Phone)
 	lockKey := authlock.LoginLockKey(req.Phone)
 	if err := authlock.CheckLocked(l.ctx, l.svcCtx.Redis, lockKey); err != nil {
@@ -85,40 +80,22 @@ func (l *PhoneLoginLogic) PhoneLogin(req *types.PhoneLoginReq) (*types.PhoneLogi
 	}
 	authlock.ClearFailures(l.svcCtx.Redis, failKey, lockKey)
 
-	profile := ua.Profile(l.ctx)
-	preciseType := ua.DeviceType(l.ctx)
-	deviceGroup := ua.DeviceGroup(l.ctx)
-
-	key := fmt.Sprintf("user_authentication_session:%s:%s", userInfo.UserId, deviceGroup)
-	token, err := jwts.GenToken(jwts.JwtPayLoad{
-		NickName: userInfo.NickName,
-		UserID:   userInfo.UserId,
-		DeviceID: req.DeviceID,
-	}, l.svcCtx.Config.Auth.User.AccessSecret, l.svcCtx.Config.Auth.User.AccessExpire, jwts.AudienceUser)
+	token, err := bindUserLogin(
+		l.svcCtx.DB, l.svcCtx.Redis,
+		userInfo.UserId, userInfo.NickName, req.DeviceID, req.ClientIP, client,
+		l.svcCtx.Config.Auth.User.AccessSecret, l.svcCtx.Config.Auth.User.AccessExpire,
+		nil,
+	)
 	if err != nil {
-		return nil, errors.New("服务内部异常")
+		return nil, err
 	}
-
-	loginInfo, _ := json.Marshal(map[string]interface{}{
-		"token": token, "device_id": req.DeviceID, "device_type": preciseType,
-		"device_group": deviceGroup, "login_time": time.Now().Format("2006-01-02 15:04:05"),
-	})
-	if err = l.svcCtx.Redis.Set(key, string(loginInfo), time.Hour*time.Duration(l.svcCtx.Config.Auth.User.AccessExpire)).Err(); err != nil {
-		return nil, errors.New("服务内部异常")
-	}
-
-	now := time.Now()
-	credential.LastLoginAt = &now
-	credential.LoginCount++
-	_ = l.svcCtx.DB.Save(&credential).Error
-
-	_ = device.UpsertOnLogin(l.svcCtx.DB, userInfo.UserId, req.DeviceID, profile, req.ClientIP)
+	touchCredentialLogin(l.svcCtx.DB, userInfo.UserId)
 
 	l.logger.Info(model.LogMsg{
 		Text: "手机密码登录成功",
 		Data: map[string]interface{}{
 			"userId":      userInfo.UserId,
-			"deviceGroup": deviceGroup,
+			"deviceGroup": client.Slot,
 		},
 	})
 

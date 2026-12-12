@@ -28,7 +28,6 @@ import (
 	"beaver/commonconfig"
 	"beaver/common/etcd"
 	httpMiddleware "beaver/common/middleware/http"
-	uaMiddleware "beaver/common/middleware/ua"
 	"beaver/utils/beaverlog"
 
 	"github.com/zeromicro/go-zero/core/conf"
@@ -48,11 +47,10 @@ func main() {
 	defer server.Stop()
 
 	server.Use(httpMiddleware.TraceMiddleware)
-	server.Use(uaMiddleware.Middleware)
+	server.Use(beaverlog.Middleware)
 
 	ctx := svc.NewServiceContext(c)
-	// 身份鉴权由 .api 的 @server jwt:/middleware: 声明，经 goctl 生成的
-	// rest.WithJwt / rest.WithMiddlewares 按分组挂载；此处只保留 trace / ua 等横切中间件。
+	// 身份鉴权由 .api 的 @server jwt:/middleware: 声明；设备公参仅在登录 handler 解析，不全局挂中间件。
 	handler.RegisterHandlers(server, ctx)
 
 	etcd.DeliveryAddress(c.Etcd.Addrs(), c.Etcd.User, c.Etcd.Pass, commonconfig.HTTPDiscoveryName(c.Name), fmt.Sprintf("%s:%d", c.Host, c.Port))

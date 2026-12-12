@@ -30,7 +30,7 @@ type AuthDeviceModel struct {
 	models.Model
 	UserID          string    `gorm:"size:64;not null;uniqueIndex:idx_auth_user_device" json:"userId"`
 	DeviceID        string    `gorm:"size:128;not null;uniqueIndex:idx_auth_user_device" json:"deviceId"`
-	DeviceType      string    `gorm:"size:32;not null;index" json:"deviceType"` // 槽位：desktop / mobile
+	DeviceType      string    `gorm:"size:32;not null;index" json:"deviceType"` // 互踢形态：app / desktop / web / miniapp
 	DeviceOS        string    `gorm:"size:32;index" json:"deviceOs"`            // windows / ios / android / macos / linux
 	DeviceModel     string    `gorm:"size:128;index" json:"deviceModel"`        // iPhone17,3、SM-G991B
 	DeviceOsVersion string    `gorm:"size:64" json:"deviceOsVersion"`           // 18.2、10.0.19045

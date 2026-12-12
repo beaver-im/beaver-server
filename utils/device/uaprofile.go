@@ -24,24 +24,32 @@ import (
 	"strings"
 )
 
-// UAProfile 从客户端 UA 解析的设备档案
+// UAProfile 登录落库用设备档案（形态/Os 来自 Beaver 头，展示字段可再由 UA 补全）
 type UAProfile struct {
-	PreciseType string // windows / ios / android / macos / linux
-	DeviceGroup string // desktop / mobile
-	Model       string // iPhone17,3、SM-G991B、Windows-PC
-	OsVersion   string // 18.2、10.0.19045
-	DisplayName string // iPhone 17 Pro、DESKTOP-HOME
+	PreciseType string // 宿主 Os，与 deviceOs 一致
+	DeviceGroup string // 互踢形态，与 deviceMode 一致
+	Model       string
+	OsVersion   string
+	DisplayName string
+	DeviceInfo  string
 }
 
-func ParseUAProfile(userAgent string) UAProfile {
-	preciseType := GetDeviceType(userAgent)
-	return UAProfile{
-		PreciseType: preciseType,
-		DeviceGroup: GetDeviceGroup(preciseType),
-		Model:       parseUAToken(userAgent, "model"),
-		OsVersion:   parseUAToken(userAgent, "os"),
-		DisplayName: parseUAToken(userAgent, "name"),
+// EnrichProfileFromBeaverUA 解析 BeaverMobile/BeaverDesktop UA 中的 model/os/name 令牌，仅补展示字段，不参与鉴权
+func EnrichProfileFromBeaverUA(p UAProfile, userAgent string) UAProfile {
+	ua := strings.TrimSpace(userAgent)
+	if ua == "" || !strings.Contains(ua, "Beaver") {
+		return p
 	}
+	if p.Model == "" {
+		p.Model = parseUAToken(ua, "model")
+	}
+	if p.OsVersion == "" {
+		p.OsVersion = parseUAToken(ua, "os")
+	}
+	if p.DisplayName == "" {
+		p.DisplayName = parseUAToken(ua, "name")
+	}
+	return p
 }
 
 func parseUAToken(userAgent, key string) string {

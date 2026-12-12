@@ -45,7 +45,7 @@ func NewLogoutLogic(ctx context.Context, svcCtx *svc.ServiceContext) *LogoutLogi
 }
 
 func (l *LogoutLogic) Logout(req *types.LogoutReq) (*types.LogoutRes, error) {
-	for _, group := range []string{"desktop", "mobile"} {
+	for _, group := range device.KickSlots() {
 		key := fmt.Sprintf("user_authentication_session:%s:%s", req.UserID, group)
 		l.svcCtx.Redis.Del(key)
 	}

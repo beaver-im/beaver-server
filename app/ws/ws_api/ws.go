@@ -49,6 +49,10 @@ func main() {
 	server := rest.MustNewServer(c.RestConf)
 	defer server.Stop()
 
+	server.Use(httpMiddleware.TraceMiddleware)
+	server.Use(beaverlog.Middleware)
+	server.Use(middleware.LogMiddleware)
+
 	ctx := svc.NewServiceContext(c)
 	handler.RegisterHandlers(server, ctx)
 
@@ -63,9 +67,6 @@ func main() {
 	}
 
 	etcd.DeliveryAddress(c.Etcd.Addrs(), c.Etcd.User, c.Etcd.Pass, commonconfig.HTTPDiscoveryName(c.Name), fmt.Sprintf("%s:%d", c.Host, c.Port))
-
-	server.Use(httpMiddleware.TraceMiddleware)
-	server.Use(middleware.LogMiddleware)
 
 	fmt.Printf("Starting server at %s:%d...\n", c.Host, c.Port)
 	server.Start()

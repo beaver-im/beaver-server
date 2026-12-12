@@ -52,82 +52,62 @@ func NewChatWebsocketLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Cha
 	}
 }
 func (l *ChatWebsocketLogic) ChatWebsocket(req *types.WsReq, w http.ResponseWriter, r *http.Request) (resp *types.WsRes, err error) {
-	// 连接入口即挂公参 + trace，后续日志自动带上
-	l.ctx = beaverlog.Attach(l.ctx, r, req.UserID, map[string]any{
-		"device_id":          req.DeviceID,
-		"client_remote_addr": r.RemoteAddr,
-		"user_agent":         r.Header.Get("User-Agent"),
-	})
-	l.logger = beaverlog.New("chat_websocket", l.ctx)
-
-	// 1. 基础入口校验：精准识别设备
-	userAgent := r.Header.Get("User-Agent")
-	preciseType := device.GetDeviceType(userAgent)
-	if preciseType == device.DeviceUnknown {
-		l.logger.Error(model.LogMsg{
-			Text: "连接拒绝非法设备接入",
-			Data: map[string]any{"userAgent": userAgent},
-		})
-		http.Error(w, "Illegal Device", http.StatusForbidden)
-		return nil, nil
-	}
-
-	// 2. 获取所属槽位 (Group: mobile/desktop)，用于检索 Redis 登录态
-	deviceGroup := device.GetDeviceGroup(preciseType)
-
-	// 3. 鉴权：先于升级执行。使用槽位 (Group) 进行登录态比对
-	if authErr := ws_auth.VerifyWsToken(req.Token, l.svcCtx.Config.Auth.User.AccessSecret, req.UserID, deviceGroup, l.svcCtx.Redis); authErr != nil {
+	trustedUserID, id, authErr := ws_auth.VerifyNorthboundWs(r, req.UserID, l.svcCtx.Redis)
+	preciseType := id.DeviceOS
+	deviceGroup := id.Slot
+	if authErr != nil {
 		l.logger.Error(model.LogMsg{
 			Text: "WS鉴权失败",
-			Data: map[string]any{"userId": req.UserID, "preciseType": preciseType, "deviceGroup": deviceGroup, "err": authErr.Error()},
+			Data: map[string]any{"queryUserId": req.UserID, "preciseType": preciseType, "deviceGroup": deviceGroup, "err": authErr.Error()},
 		})
 		http.Error(w, authErr.Error(), http.StatusUnauthorized)
 		return nil, nil
 	}
 
-	// 2. 升级 HTTP → WebSocket
+	l.ctx = beaverlog.Attach(l.ctx, r, trustedUserID, map[string]any{
+		"device_id":          id.DeviceID,
+		"client_remote_addr": r.RemoteAddr,
+		"user_agent":         r.Header.Get("User-Agent"),
+	})
+	l.logger = beaverlog.New("chat_websocket", l.ctx)
+
 	conn, err := upgradeToWebSocket(w, r)
 	if err != nil {
 		l.logger.Error(model.LogMsg{
 			Text: "WebSocket升级失败",
-			Data: map[string]any{"userId": req.UserID, "err": err.Error()},
+			Data: map[string]any{"userId": trustedUserID, "err": err.Error()},
 		})
 		return nil, nil
 	}
 
-	// 3. 配置连接参数
 	configureWebSocketConn(conn, l.svcCtx)
 
-	// 4. 封装为 Client（带写 mutex）
 	client := ws_conn.NewClient(conn)
 
-	// 5. 注册连接：统一使用槽位 (Group) 管理，确保互踢逻辑闭合
-	// 无论具体的 OS 是 windows、macos 还是 linux，在 WS 路由层统一视为 desktop 槽位
-	userKey := ws_conn.GetUserKey(req.UserID, deviceGroup)
+	userKey := ws_conn.GetUserKey(trustedUserID, deviceGroup)
 
 	l.logger.Info(model.LogMsg{
 		Text: "用户上线",
 		Data: map[string]interface{}{
-			"userId":      req.UserID,
+			"userId":      trustedUserID,
 			"deviceGroup": deviceGroup,
 			"preciseType": preciseType,
 			"remoteAddr":  conn.RemoteAddr().String(),
 		},
 	})
-	l.manageUserConnection(userKey, client, req.UserID, deviceGroup)
-	coreonline.MarkOnline(l.svcCtx.Redis, req.UserID, deviceGroup, l.svcCtx.InstanceID)
+	l.manageUserConnection(userKey, client, trustedUserID, deviceGroup)
+	coreonline.MarkOnline(l.svcCtx.Redis, trustedUserID, deviceGroup, l.svcCtx.InstanceID)
 	connAddr := conn.RemoteAddr().String()
 	defer func() {
 		conn.Close()
-		l.cleanupConnection(req.UserID, deviceGroup, connAddr)
+		l.cleanupConnection(trustedUserID, deviceGroup, connAddr)
 	}()
 
-	// 6. 启动心跳
-	heartbeatManager := heartbeat.NewManager(client, req.UserID, deviceGroup, l.svcCtx)
+	heartbeatManager := heartbeat.NewManager(client, trustedUserID, deviceGroup, l.svcCtx)
 	defer heartbeatManager.Stop()
 	heartbeatManager.Start()
 
-	// 7. 消息循环
+	req.UserID = trustedUserID
 	ws.HandleWebSocketMessages(l.ctx, l.svcCtx, req, deviceGroup, r, client)
 
 	return nil, nil
@@ -141,8 +121,7 @@ func (l *ChatWebsocketLogic) manageUserConnection(userKey string, client *ws_con
 	userWsInfo, ok := ws_conn.UserOnlineWsMap[userKey]
 
 	if ok {
-		// 槽位级互踢：目前 desktop 和 mobile 均限制单物理设备在线
-		if deviceGroup == "desktop" || deviceGroup == "mobile" {
+		if device.IsKickSlot(deviceGroup) {
 			for oldAddr, oldClient := range userWsInfo.WsClientMap {
 				l.logger.Info(model.LogMsg{
 					Text: "槽位互踢关闭旧连接",

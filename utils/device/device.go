@@ -19,62 +19,60 @@
 
 package device
 
-import (
-	"strings"
-)
-
+// 客户端形态（互踢槽位）：与北向头 deviceMode 一致
 const (
-	DeviceIOS     = "ios"
-	DeviceAndroid = "android"
-	DeviceWindows = "windows"
-	DeviceMacOS   = "macos"
-	DeviceLinux   = "linux"
-	DeviceUnknown = "illegal" // 不再使用 unknown，改用 illegal 标识非法接入
+	ModeApp      = "app"      // 原生壳（Flutter、uni app-plus 等）
+	ModeDesktop  = "desktop"  // 桌面客户端（Electron）
+	ModeWeb      = "web"      // 浏览器 H5
+	ModeMiniApp  = "miniapp"  // 小程序（微信/支付宝/鸿蒙 MP 等，与原生 app 分槽）
 )
 
-// GetDeviceType 根据 User-Agent 识别精准 OS
-func GetDeviceType(userAgent string) string {
-	ua := strings.ToLower(userAgent)
+// 宿主操作系统（设备档案）：与北向头 deviceOs 一致
+const (
+	DeviceIOS       = "ios"
+	DeviceAndroid   = "android"
+	DeviceWindows   = "windows"
+	DeviceMacOS     = "macos"
+	DeviceLinux     = "linux"
+	DeviceHarmonyOS = "harmonyos"
+	DeviceUnknown   = "illegal"
+)
 
-	// 桌面端识别
-	if strings.Contains(ua, "beaverdesktop") {
-		if strings.Contains(ua, "windows") {
-			return DeviceWindows
-		}
-		if strings.Contains(ua, "mac") {
-			return DeviceMacOS
-		}
-		if strings.Contains(ua, "linux") {
-			return DeviceLinux
-		}
-	}
+var kickSlots = []string{ModeApp, ModeDesktop, ModeWeb, ModeMiniApp}
 
-	// 移动端识别
-	if strings.Contains(ua, "beavermobile") {
-		if strings.Contains(ua, "ios") {
-			return DeviceIOS
-		}
-		if strings.Contains(ua, "android") {
-			return DeviceAndroid
-		}
-	}
-
-	return DeviceUnknown
+// KickSlots 全部互踢槽位（app / desktop / web / miniapp）
+func KickSlots() []string {
+	out := make([]string, len(kickSlots))
+	copy(out, kickSlots)
+	return out
 }
 
-// GetDeviceGroup 获取设备族群，用于同族互踢（大厂通用逻辑：1个手机 + 1个电脑在线）
-func GetDeviceGroup(deviceType string) string {
-	switch deviceType {
-	case DeviceWindows, DeviceMacOS, DeviceLinux:
-		return "desktop"
-	case DeviceIOS, DeviceAndroid:
-		return "mobile"
+// ValidMode 客户端形态是否合法
+func ValidMode(mode string) bool {
+	switch mode {
+	case ModeApp, ModeDesktop, ModeWeb, ModeMiniApp:
+		return true
 	default:
-		return "unknown"
+		return false
 	}
 }
 
-// 验证设备ID格式
+// ValidOS 宿主系统是否合法
+func ValidOS(os string) bool {
+	switch os {
+	case DeviceIOS, DeviceAndroid, DeviceWindows, DeviceMacOS, DeviceLinux, DeviceHarmonyOS:
+		return true
+	default:
+		return false
+	}
+}
+
+// IsKickSlot 是否为合法互踢槽（与 Mode 同义，用于 WS 等同槽互踢）
+func IsKickSlot(slot string) bool {
+	return ValidMode(slot)
+}
+
+// IsValidDeviceID 设备 ID 格式
 func IsValidDeviceID(deviceID string) bool {
 	if deviceID == "" || len(deviceID) < 8 || len(deviceID) > 64 {
 		return false

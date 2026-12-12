@@ -1,14 +1,10 @@
 package handler
 
 import (
-	"errors"
-
 	logic "beaver/app/account/account_api/internal/logic/auth_public"
 	"beaver/app/account/account_api/internal/svc"
 	"beaver/app/account/account_api/internal/types"
-	"beaver/common/middleware/ua"
 	"beaver/common/response"
-	"beaver/utils/device"
 	"net/http"
 
 	"github.com/zeromicro/go-zero/rest/httpx"
@@ -21,24 +17,14 @@ func PhoneLoginHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			response.Response(r, w, nil, err)
 			return
 		}
-		if err := validateLoginDevice(r, req.DeviceID); err != nil {
+
+		client, err := logic.ParseLoginClient(r, req.DeviceID)
+		if err != nil {
 			response.Response(r, w, nil, err)
 			return
 		}
-
 		l := logic.NewPhoneLoginLogic(r.Context(), svcCtx)
-		resp, err := l.PhoneLogin(&req)
+		resp, err := l.PhoneLogin(&req, client)
 		response.Response(r, w, resp, err)
 	}
-}
-
-func validateLoginDevice(r *http.Request, deviceID string) error {
-	preciseType := ua.DeviceType(r.Context())
-	if preciseType == "" || preciseType == device.DeviceUnknown {
-		return errors.New("不支持的设备类型")
-	}
-	if deviceID == "" {
-		return errors.New("无法识别的物理设备，请联系管理员")
-	}
-	return nil
 }

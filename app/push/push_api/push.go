@@ -29,7 +29,6 @@ import (
 	"beaver/commonconfig"
 	"beaver/common/etcd"
 	httpMiddleware "beaver/common/middleware/http"
-	uaMiddleware "beaver/common/middleware/ua"
 	"beaver/utils/beaverlog"
 
 	"github.com/zeromicro/go-zero/core/conf"
@@ -49,7 +48,7 @@ func main() {
 	defer server.Stop()
 
 	server.Use(httpMiddleware.TraceMiddleware)
-	server.Use(uaMiddleware.Middleware)
+	server.Use(beaverlog.Middleware)
 
 	ctx := svc.NewServiceContext(c)
 	// 身份鉴权由 .api 的 @server middleware: JwtS2s 声明，经 goctl 生成 WithMiddlewares 挂载。

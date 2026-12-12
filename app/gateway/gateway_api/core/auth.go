@@ -138,18 +138,18 @@ func (p Proxy) routeAuthKind(path string) ticketKind {
 // 东西向服务间调用不经网关（直连内网 + S2S）；网关只服务客户端北向流量。
 // admin 平面写 Beaver-Admin-Id，其余平面写 Beaver-User-Id。
 // public 路由不验票，但同样先剥头，杜绝客户端自带身份头透传到下游。
-func (p Proxy) authenticate(r *http.Request) (ticketKind, error) {
+func (p Proxy) authenticate(r *http.Request) (ticketKind, *jwts.CustomClaims, error) {
 	stripIdentityHeaders(r)
 	preferred := p.routeAuthKind(r.URL.Path)
 	if preferred == ticketPublic {
-		return ticketPublic, nil
+		return ticketPublic, nil, nil
 	}
 	kind, claims, err := p.verifyExternalTicket(r, preferred)
 	if err != nil {
-		return preferred, err
+		return preferred, nil, err
 	}
 	r.Header.Set(identityHeader(kind), claims.UserID)
-	return kind, nil
+	return kind, claims, nil
 }
 
 // verifyExternalTicket 验外部票并返回票的真实平面。

@@ -17,13 +17,13 @@ func OauthCodeLoginHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			response.Response(r, w, nil, err)
 			return
 		}
-		if err := validateLoginDevice(r, req.DeviceID); err != nil {
+		client, err := logic.ParseLoginClient(r, req.DeviceID)
+		if err != nil {
 			response.Response(r, w, nil, err)
 			return
 		}
-
 		l := logic.NewOAuthCodeLoginLogic(r.Context(), svcCtx)
-		resp, err := l.OAuthCodeLogin(&req)
+		resp, err := l.OAuthCodeLogin(&req, client)
 		response.Response(r, w, resp, err)
 	}
 }

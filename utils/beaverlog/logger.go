@@ -26,9 +26,9 @@ import (
 	"strings"
 	"sync"
 
-	"beaver/common/middleware/ua"
 	"beaver/common/traceid"
 	"beaver/utils/beaverlog/model"
+	"beaver/utils/device"
 
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/service"
@@ -87,9 +87,6 @@ func Attach(ctx context.Context, r *http.Request, userID string, extra any) cont
 	}
 	if len(m) > 0 {
 		ctx = context.WithValue(ctx, ctxKeyReq, m)
-		if id := mapString(m, "device_id"); id != "" {
-			ctx = context.WithValue(ctx, ua.KeyDeviceID, id)
-		}
 	}
 
 	if traceid.FromContext(ctx) == "" {
@@ -103,11 +100,11 @@ func Attach(ctx context.Context, r *http.Request, userID string, extra any) cont
 	return ctx
 }
 
-// Middleware HTTP 入口挂公参。顺序：TraceMiddleware → ua.Middleware → beaverlog.Middleware。
+// Middleware HTTP 入口挂公参。顺序：TraceMiddleware → beaverlog.Middleware。
 func Middleware(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := Attach(r.Context(), r, r.Header.Get("Beaver-User-Id"), map[string]any{
-			"device_id":          r.Header.Get("Beaver-Device-Id"),
+			"device_id":          device.ReadDeviceID(r),
 			"client_remote_addr": r.RemoteAddr,
 			"user_agent":         r.Header.Get("User-Agent"),
 		})
@@ -206,11 +203,6 @@ func reqFromCtx(ctx context.Context) map[string]any {
 	if v, ok := ctx.Value(ctxKeyReq).(map[string]any); ok {
 		for k, val := range v {
 			m[k] = val
-		}
-	}
-	if _, ok := m["device_id"]; !ok {
-		if v, ok := ctx.Value(ua.KeyDeviceID).(string); ok && v != "" {
-			m["device_id"] = v
 		}
 	}
 	return m

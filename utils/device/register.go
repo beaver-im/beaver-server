@@ -36,7 +36,7 @@ func UpsertOnLogin(db *gorm.DB, userID, deviceID string, profile UAProfile, clie
 	var dev auth_models.AuthDeviceModel
 	err := db.Where("user_id = ? AND device_id = ?", userID, deviceID).First(&dev).Error
 	if err == gorm.ErrRecordNotFound {
-		return db.Create(&auth_models.AuthDeviceModel{
+		row := auth_models.AuthDeviceModel{
 			UserID:          userID,
 			DeviceID:        deviceID,
 			DeviceType:      profile.DeviceGroup,
@@ -47,13 +47,17 @@ func UpsertOnLogin(db *gorm.DB, userID, deviceID string, profile UAProfile, clie
 			LastLoginTime:   now,
 			IsActive:        true,
 			LastLoginIP:     clientIP,
-		}).Error
+		}
+		if profile.DeviceInfo != "" {
+			row.DeviceInfo = profile.DeviceInfo
+		}
+		return db.Create(&row).Error
 	}
 	if err != nil {
 		return err
 	}
 
-	return db.Model(&dev).Updates(map[string]interface{}{
+	updates := map[string]interface{}{
 		"device_type":       profile.DeviceGroup,
 		"device_os":         profile.PreciseType,
 		"device_model":      profile.Model,
@@ -63,7 +67,11 @@ func UpsertOnLogin(db *gorm.DB, userID, deviceID string, profile UAProfile, clie
 		"is_active":         true,
 		"last_login_ip":     clientIP,
 		"updated_at":        now,
-	}).Error
+	}
+	if profile.DeviceInfo != "" {
+		updates["device_info"] = profile.DeviceInfo
+	}
+	return db.Model(&dev).Updates(updates).Error
 }
 
 // Deactivate 登出或踢下线后标记设备会话失效

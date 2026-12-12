@@ -27,9 +27,9 @@ import (
 
 	"beaver/app/account/account_api/internal/svc"
 	"beaver/app/account/account_api/internal/types"
-	"beaver/common/middleware/ua"
 	beaverlog "beaver/utils/beaverlog"
 	"beaver/utils/beaverlog/model"
+	"beaver/utils/device"
 	"beaver/utils/jwts"
 )
 
@@ -61,11 +61,7 @@ func (l *AuthenticationLogic) Authentication(req *types.AuthenticationReq) (*typ
 		return nil, errors.New("认证失败")
 	}
 
-	deviceGroup, _ := l.ctx.Value(ua.KeyDeviceGroup).(string)
-	groups := []string{deviceGroup}
-	if deviceGroup == "" {
-		groups = []string{"desktop", "mobile"}
-	}
+	groups := device.KickSlots()
 
 	var sessionKey string
 	var loginInfo map[string]interface{}

@@ -109,8 +109,10 @@ func loginOne(authAPIBase, email, password, deviceID string) (token, userID stri
 		authAPIBase+"/beaver/api/account/auth_public/v1/email_password_login",
 		map[string]string{"email": email, "password": password},
 		map[string]string{
-			"deviceId":   deviceID,
-			"User-Agent": "BeaverDesktop/1.0 (Windows)",
+			"device-id":  deviceID,
+			"deviceMode": "desktop",
+			"deviceOs":   "windows",
+			"User-Agent":           "BeaverDesktop/1.0 (windows; x64) device_id/" + deviceID,
 		},
 	)
 	if err != nil {

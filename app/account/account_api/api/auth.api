@@ -4,7 +4,7 @@ syntax = "v1"
 type (
 	LogoutReq {
 		UserID string `header:"Beaver-User-Id"` // 当前用户ID（网关注入的可信身份头）
-		DeviceID string `header:"deviceId"`
+		DeviceID string `header:"device-id"`
 	}
 	LogoutRes  {}
 )

@@ -41,7 +41,7 @@ const (
 
 type Slot struct {
 	InstanceID string
-	Slot       string // desktop | mobile
+	Slot       string // app | desktop | web | miniapp
 }
 
 type User struct {
@@ -83,7 +83,7 @@ func MarkOffline(rdb *redis.Client, userID, slot, instanceID string) {
 	}
 }
 
-// IsSlotOnline 某槽位（desktop/mobile）是否 WS 在线。
+// IsSlotOnline 某槽位（app/desktop/web/miniapp）是否 WS 在线。
 func IsSlotOnline(rdb *redis.Client, userID, slot string) bool {
 	if rdb == nil || userID == "" || slot == "" {
 		return false

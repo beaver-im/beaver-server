@@ -58,7 +58,7 @@ func (l *GetDevicesLogic) GetDevices(req *types.GetDevicesReq) (*types.GetDevice
 	}
 
 	onlineDeviceIDs := make(map[string]bool)
-	for _, slot := range []string{"desktop", "mobile"} {
+	for _, slot := range device.KickSlots() {
 		if !coreonline.IsSlotOnline(l.svcCtx.Redis, req.UserID, slot) {
 			continue
 		}

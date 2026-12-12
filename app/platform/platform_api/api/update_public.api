@@ -4,7 +4,7 @@ syntax = "v1"
 
 type (
 ReportVersionReq {
-		DeviceID   string `header:"deviceId"`
+		DeviceID   string `header:"device-id"`
 		Version    string `header:"version"`
 		AppID      string `json:"appId"`
 		PlatformID uint   `json:"platformId"`
@@ -16,7 +16,7 @@ ReportVersionRes {}
 
 type (
 GetLatestVersionReq {
-		DeviceID   string `header:"deviceId"`
+		DeviceID   string `header:"device-id"`
 		AppID      string `json:"appId"`
 		PlatformID uint   `json:"platformId"`
 		ArchID     uint   `json:"archId"`
@@ -40,7 +40,7 @@ GetLatestVersionRes {
 
 type (
 GetLatestYmlReq {
-		DeviceID   string `header:"deviceId"`
+		DeviceID   string `header:"device-id"`
 		Version    string `header:"version"`
 		AppID      string `path:"appId"`
 		PlatformID uint   `path:"platformId"`

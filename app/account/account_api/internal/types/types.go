@@ -64,7 +64,7 @@ type DeviceInfo struct {
 type EmailLoginReq struct {
 	Email    string `json:"email"`
 	Code     string `json:"code"`
-	DeviceID string `header:"deviceId"`
+	DeviceID string `header:"device-id"`
 	ClientIP string `header:"clientIp,optional"`
 }
 
@@ -76,7 +76,7 @@ type EmailLoginRes struct {
 type EmailPasswordLoginReq struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
-	DeviceID string `header:"deviceId"`
+	DeviceID string `header:"device-id"`
 	ClientIP string `header:"clientIp,optional"`
 }
 
@@ -174,7 +174,7 @@ type ListUserDevicesRes struct {
 
 type LogoutReq struct {
 	UserID   string `header:"Beaver-User-Id"` // 当前用户ID（网关注入的可信身份头）
-	DeviceID string `header:"deviceId"`
+	DeviceID string `header:"device-id"`
 }
 
 type LogoutRes struct {
@@ -183,7 +183,7 @@ type LogoutRes struct {
 type OAuthCodeLoginReq struct {
 	OauthId  string `json:"oauthId"`
 	Code     string `json:"code"`
-	DeviceID string `header:"deviceId"`
+	DeviceID string `header:"device-id"`
 	ClientIP string `header:"clientIp,optional"`
 }
 
@@ -195,7 +195,7 @@ type OAuthCodeLoginRes struct {
 type PhoneLoginReq struct {
 	Phone    string `json:"phone"`
 	Password string `json:"password"`
-	DeviceID string `header:"deviceId"`
+	DeviceID string `header:"device-id"`
 	ClientIP string `header:"clientIp,optional"`
 }
 
@@ -214,7 +214,7 @@ type PhoneRegisterRes struct {
 }
 
 type QrcodeGenerateReq struct {
-	DeviceID string `header:"deviceId"`
+	DeviceID string `header:"device-id"`
 	ClientIP string `header:"clientIp,optional"`
 	Source   string `json:"source,optional"`
 }
@@ -235,7 +235,7 @@ type QrcodeScanRes struct {
 
 type QrcodeStatusReq struct {
 	Token    string `form:"token"`
-	DeviceID string `header:"deviceId"`
+	DeviceID string `header:"device-id"`
 	ClientIP string `header:"clientIp,optional"`
 }
 
