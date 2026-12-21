@@ -139,18 +139,6 @@ func (l *SendMsgLogic) BuildMsgToRpc(apiMsg *types.Msg) *chat_rpc.Msg {
 		if apiMsg.WithdrawMsg != nil {
 			rpcMsg.WithdrawMsg = &chat_rpc.WithdrawMsg{
 				OriginMsgId: apiMsg.WithdrawMsg.OriginMsgID,
-				// 递归转换快照
-				OriginMsg: l.BuildMsgToRpc(apiMsg.WithdrawMsg.OriginMsg),
-			}
-		}
-	case ctype.ReplyMsgType:
-		if apiMsg.ReplyMsg != nil {
-			rpcMsg.ReplyMsg = &chat_rpc.ReplyMsg{
-				OriginMsgId: apiMsg.ReplyMsg.OriginMsgID,
-				// 递归转换快照
-				OriginMsg: l.BuildMsgToRpc(apiMsg.ReplyMsg.OriginMsg),
-				// 递归转换回复的主体消息
-				ReplyMsg: l.BuildMsgToRpc(apiMsg.ReplyMsg.ReplyMsg),
 			}
 		}
 	case ctype.ForwardMsgType:
@@ -172,6 +160,15 @@ func (l *SendMsgLogic) BuildMsgToRpc(apiMsg *types.Msg) *chat_rpc.Msg {
 				CoverUrl: apiMsg.CloudDocMsg.CoverURL,
 				Revision: apiMsg.CloudDocMsg.Revision,
 			}
+		}
+	}
+	if len(apiMsg.AtUserIDs) > 0 {
+		rpcMsg.AtUserIds = apiMsg.AtUserIDs
+	}
+	if apiMsg.Reply != nil {
+		rpcMsg.Reply = &chat_rpc.ReplyRef{
+			OriginMsgId: apiMsg.Reply.OriginMsgID,
+			// OriginSeq/OriginPreview 由 RPC 层服务端校验后回填，客户端提交无效
 		}
 	}
 	return rpcMsg

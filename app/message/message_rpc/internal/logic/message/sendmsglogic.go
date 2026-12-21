@@ -217,30 +217,6 @@ func (l *SendMsgLogic) BuildMsgFromProto(protoMsg *chat_rpc.Msg) *ctype.Msg {
 				Type: ctype.WithdrawMsgType,
 				WithdrawMsg: &ctype.WithdrawMsg{
 					OriginMsgID: protoMsg.WithdrawMsg.OriginMsgId,
-					OriginMsg:   l.BuildMsgFromProto(protoMsg.WithdrawMsg.OriginMsg), // 支持快照递归
-				},
-			}
-		}
-	case ctype.ReplyMsgType:
-		if protoMsg.ReplyMsg != nil {
-			// 这里递归转换被回复的消息 (引用部分)
-			var originMsg *ctype.Msg
-			if protoMsg.ReplyMsg.OriginMsg != nil {
-				originMsg = l.BuildMsgFromProto(protoMsg.ReplyMsg.OriginMsg)
-			}
-
-			// 这里递归转换回复的具体内容 (回复内容部分)
-			var replyMsg *ctype.Msg
-			if protoMsg.ReplyMsg.ReplyMsg != nil {
-				replyMsg = l.BuildMsgFromProto(protoMsg.ReplyMsg.ReplyMsg)
-			}
-
-			msg = ctype.Msg{
-				Type: ctype.ReplyMsgType,
-				ReplyMsg: &ctype.ReplyMsg{
-					OriginMsgID: protoMsg.ReplyMsg.OriginMsgId,
-					OriginMsg:   originMsg,
-					ReplyMsg:    replyMsg,
 				},
 			}
 		}
@@ -311,7 +287,46 @@ func (l *SendMsgLogic) BuildMsgFromProto(protoMsg *chat_rpc.Msg) *ctype.Msg {
 	if protoMsg.AtAll {
 		msg.AtAll = true
 	}
+	if protoMsg.Reply != nil {
+		msg.Reply = &ctype.ReplyRef{
+			OriginMsgID: protoMsg.Reply.OriginMsgId,
+			// OriginSeq/OriginPreview 由服务端校验后回填，客户端提交无效
+		}
+	}
 	return &msg
+}
+
+// normalizeReply 归一化回复引用：目标消息必须存在且属于本会话、不能回复撤回指令消息；
+// OriginSeq/OriginPreview 一律由服务端从库里回填（客户端提交无效）。
+// 引用的消息已撤回时 preview 固定为「该消息已撤回」，保留引用关系（对标大厂引用块撤回占位）。
+func (l *SendMsgLogic) normalizeReply(conversationID, messageID string, msg *ctype.Msg) error {
+	if msg == nil || msg.Reply == nil {
+		return nil
+	}
+	if msg.Reply.OriginMsgID == messageID {
+		return errors.New("不能回复自己这条消息")
+	}
+
+	var origin message_models.ChatMessage
+	err := l.svcCtx.DB.Where("message_id = ? AND conversation_id = ?", msg.Reply.OriginMsgID, conversationID).
+		First(&origin).Error
+	if err != nil {
+		l.logger.Warn(model.LogMsg{Text: "回复的目标消息不存在", Data: map[string]interface{}{
+			"conversationId": conversationID, "originMsgId": msg.Reply.OriginMsgID,
+		}})
+		return errors.New("回复的消息不存在")
+	}
+	if origin.MsgType == ctype.WithdrawMsgType {
+		return errors.New("不能回复撤回指令")
+	}
+
+	msg.Reply.OriginSeq = origin.Seq
+	if origin.Status == 2 {
+		msg.Reply.OriginPreview = "该消息已撤回"
+	} else {
+		msg.Reply.OriginPreview = origin.MsgPreview
+	}
+	return nil
 }
 
 // normalizeMention 归一化 @提及：私聊/数字伙伴/圈子会话无 @ 语义直接剥离；
@@ -448,6 +463,11 @@ func (l *SendMsgLogic) SendMsg(in *chat_rpc.SendMsgReq) (*chat_rpc.SendMsgRes, e
 	// @提及归一化与校验：私聊剥离、群聊过滤非成员、@全体校验群主/管理员权限。
 	mention, err := l.normalizeMention(conversationType, in.ConversationId, in.UserId, msg)
 	if err != nil {
+		return nil, err
+	}
+
+	// 回复引用归一化：目标存在且属于本会话，OriginSeq/OriginPreview 服务端回填。
+	if err := l.normalizeReply(in.ConversationId, in.MessageId, msg); err != nil {
 		return nil, err
 	}
 	msgType := msg.Type
@@ -763,26 +783,8 @@ func (l *SendMsgLogic) convertCtypeMsgToGrpcMsg(m ctype.Msg) (*chat_rpc.Msg, err
 		}
 	case ctype.WithdrawMsgType:
 		if m.WithdrawMsg != nil {
-			convertedOrigin, _ := l.convertCtypeMsgToGrpcMsg(*m.WithdrawMsg.OriginMsg)
 			rpcMsg.WithdrawMsg = &chat_rpc.WithdrawMsg{
 				OriginMsgId: m.WithdrawMsg.OriginMsgID,
-				OriginMsg:   convertedOrigin,
-			}
-		}
-	case ctype.ReplyMsgType:
-		if m.ReplyMsg != nil {
-			var convertedOrigin *chat_rpc.Msg
-			if m.ReplyMsg.OriginMsg != nil {
-				convertedOrigin, _ = l.convertCtypeMsgToGrpcMsg(*m.ReplyMsg.OriginMsg)
-			}
-			var convertedReply *chat_rpc.Msg
-			if m.ReplyMsg.ReplyMsg != nil {
-				convertedReply, _ = l.convertCtypeMsgToGrpcMsg(*m.ReplyMsg.ReplyMsg)
-			}
-			rpcMsg.ReplyMsg = &chat_rpc.ReplyMsg{
-				OriginMsgId: m.ReplyMsg.OriginMsgID,
-				OriginMsg:   convertedOrigin,
-				ReplyMsg:    convertedReply,
 			}
 		}
 	case ctype.ForwardMsgType:
@@ -829,6 +831,13 @@ func (l *SendMsgLogic) convertCtypeMsgToGrpcMsg(m ctype.Msg) (*chat_rpc.Msg, err
 				ExpireAt:    m.CardMsg.ExpireAt,
 				InviteToken: m.CardMsg.InviteToken,
 			}
+		}
+	}
+	if m.Reply != nil {
+		rpcMsg.Reply = &chat_rpc.ReplyRef{
+			OriginMsgId:   m.Reply.OriginMsgID,
+			OriginSeq:     m.Reply.OriginSeq,
+			OriginPreview: m.Reply.OriginPreview,
 		}
 	}
 	return rpcMsg, nil

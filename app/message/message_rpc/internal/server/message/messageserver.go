@@ -43,11 +43,6 @@ func (s *MessageServer) ListChatMessages(ctx context.Context, in *pb.ListChatMes
 	return l.ListChatMessages(in)
 }
 
-func (s *MessageServer) UpdateChatMessages(ctx context.Context, in *pb.UpdateChatMessagesReq) (*pb.UpdateChatMessagesRes, error) {
-	l := messagelogic.NewUpdateChatMessagesLogic(ctx, s.svcCtx)
-	return l.UpdateChatMessages(in)
-}
-
 func (s *MessageServer) GetSyncDeletedMessages(ctx context.Context, in *pb.GetSyncDeletedMessagesReq) (*pb.GetSyncDeletedMessagesRes, error) {
 	l := messagelogic.NewGetSyncDeletedMessagesLogic(ctx, s.svcCtx)
 	return l.GetSyncDeletedMessages(in)

@@ -587,7 +587,6 @@ const (
 	Message_GetChatMessage_FullMethodName         = "/chat_rpc.message/GetChatMessage"
 	Message_GetSyncMessageMedias_FullMethodName   = "/chat_rpc.message/GetSyncMessageMedias"
 	Message_ListChatMessages_FullMethodName       = "/chat_rpc.message/ListChatMessages"
-	Message_UpdateChatMessages_FullMethodName     = "/chat_rpc.message/UpdateChatMessages"
 	Message_GetSyncDeletedMessages_FullMethodName = "/chat_rpc.message/GetSyncDeletedMessages"
 )
 
@@ -601,7 +600,6 @@ type MessageClient interface {
 	GetChatMessage(ctx context.Context, in *GetChatMessageReq, opts ...grpc.CallOption) (*GetChatMessageRes, error)
 	GetSyncMessageMedias(ctx context.Context, in *GetSyncMessageMediasReq, opts ...grpc.CallOption) (*GetSyncMessageMediasRes, error)
 	ListChatMessages(ctx context.Context, in *ListChatMessagesReq, opts ...grpc.CallOption) (*ListChatMessagesRes, error)
-	UpdateChatMessages(ctx context.Context, in *UpdateChatMessagesReq, opts ...grpc.CallOption) (*UpdateChatMessagesRes, error)
 	GetSyncDeletedMessages(ctx context.Context, in *GetSyncDeletedMessagesReq, opts ...grpc.CallOption) (*GetSyncDeletedMessagesRes, error)
 }
 
@@ -653,16 +651,6 @@ func (c *messageClient) ListChatMessages(ctx context.Context, in *ListChatMessag
 	return out, nil
 }
 
-func (c *messageClient) UpdateChatMessages(ctx context.Context, in *UpdateChatMessagesReq, opts ...grpc.CallOption) (*UpdateChatMessagesRes, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(UpdateChatMessagesRes)
-	err := c.cc.Invoke(ctx, Message_UpdateChatMessages_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *messageClient) GetSyncDeletedMessages(ctx context.Context, in *GetSyncDeletedMessagesReq, opts ...grpc.CallOption) (*GetSyncDeletedMessagesRes, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetSyncDeletedMessagesRes)
@@ -683,7 +671,6 @@ type MessageServer interface {
 	GetChatMessage(context.Context, *GetChatMessageReq) (*GetChatMessageRes, error)
 	GetSyncMessageMedias(context.Context, *GetSyncMessageMediasReq) (*GetSyncMessageMediasRes, error)
 	ListChatMessages(context.Context, *ListChatMessagesReq) (*ListChatMessagesRes, error)
-	UpdateChatMessages(context.Context, *UpdateChatMessagesReq) (*UpdateChatMessagesRes, error)
 	GetSyncDeletedMessages(context.Context, *GetSyncDeletedMessagesReq) (*GetSyncDeletedMessagesRes, error)
 	mustEmbedUnimplementedMessageServer()
 }
@@ -706,9 +693,6 @@ func (UnimplementedMessageServer) GetSyncMessageMedias(context.Context, *GetSync
 }
 func (UnimplementedMessageServer) ListChatMessages(context.Context, *ListChatMessagesReq) (*ListChatMessagesRes, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListChatMessages not implemented")
-}
-func (UnimplementedMessageServer) UpdateChatMessages(context.Context, *UpdateChatMessagesReq) (*UpdateChatMessagesRes, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method UpdateChatMessages not implemented")
 }
 func (UnimplementedMessageServer) GetSyncDeletedMessages(context.Context, *GetSyncDeletedMessagesReq) (*GetSyncDeletedMessagesRes, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetSyncDeletedMessages not implemented")
@@ -806,24 +790,6 @@ func _Message_ListChatMessages_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Message_UpdateChatMessages_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(UpdateChatMessagesReq)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(MessageServer).UpdateChatMessages(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: Message_UpdateChatMessages_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MessageServer).UpdateChatMessages(ctx, req.(*UpdateChatMessagesReq))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _Message_GetSyncDeletedMessages_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetSyncDeletedMessagesReq)
 	if err := dec(in); err != nil {
@@ -864,10 +830,6 @@ var Message_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListChatMessages",
 			Handler:    _Message_ListChatMessages_Handler,
-		},
-		{
-			MethodName: "UpdateChatMessages",
-			Handler:    _Message_UpdateChatMessages_Handler,
 		},
 		{
 			MethodName: "GetSyncDeletedMessages",

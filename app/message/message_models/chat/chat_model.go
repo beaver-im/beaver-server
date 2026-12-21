@@ -95,10 +95,6 @@ func getPreview(msg *ctype.Msg) string {
 		return "[音视频通话]"
 	case ctype.WithdrawMsgType:
 		return "[撤回消息]"
-	case ctype.ReplyMsgType:
-		if msg.ReplyMsg != nil {
-			return getPreview(msg.ReplyMsg.ReplyMsg)
-		}
 	case ctype.ForwardMsgType:
 		return "[聊天记录]"
 	case ctype.MarkdownMsgType:
@@ -128,6 +124,16 @@ func getPreview(msg *ctype.Msg) string {
 		return "[名片]"
 	}
 	return "[未知消息]"
+}
+
+// WithdrawnPlaceholderMsg 已撤回消息的占位骨架。
+// 历史/同步/搜索接口对 status=2 的消息一律返回该骨架，不下发原文——
+// 撤回后正文不能通过任何接口反查（对标大厂：历史存储翻状态 + 控制消息广播）。
+func WithdrawnPlaceholderMsg(messageID string) *ctype.Msg {
+	return &ctype.Msg{
+		Type:        ctype.WithdrawMsgType,
+		WithdrawMsg: &ctype.WithdrawMsg{OriginMsgID: messageID},
+	}
 }
 
 func cardPreviewLabel(cardType int) string {
@@ -182,12 +188,6 @@ func ValidateMsgLength(msg *ctype.Msg) error {
 	case ctype.MarkdownMsgType:
 		if msg.MarkdownMsg != nil && utf8.RuneCountInString(msg.MarkdownMsg.Content) > MaxTextMessageRunes {
 			return errors.New("消息内容过长")
-		}
-	case ctype.ReplyMsgType:
-		if msg.ReplyMsg != nil {
-			if err := ValidateMsgLength(msg.ReplyMsg.ReplyMsg); err != nil {
-				return err
-			}
 		}
 	}
 

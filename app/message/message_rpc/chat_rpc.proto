@@ -86,17 +86,16 @@ message CallMsg {
   int64 duration = 4;    // 通话时长(秒)
 }
 
-// 定义WithdrawMsg消息
+// 定义WithdrawMsg消息（撤回指令，不携带原文快照——撤回后正文不能通过任何接口反查）
 message WithdrawMsg {
   string origin_msg_id = 1; // 被撤回的消息ID
-  Msg origin_msg = 2;       // 被撤回的消息内容快照
 }
 
-// 定义ReplyMsg消息
-message ReplyMsg {
-  string origin_msg_id = 1;  // 被回复的消息ID
-  Msg origin_msg = 2;       // 被回复的消息内容快照
-  Msg reply_msg = 3;        // 回复的消息主体 (也可以是图片、视频等)
+// 定义ReplyRef消息（回复引用元数据，挂在 Msg.reply 上；只存引用指针 + 服务端派生预览）
+message ReplyRef {
+  string origin_msg_id = 1;  // 被回复的消息ID（服务端校验存在且属于本会话）
+  int64 origin_seq = 2;      // 被回复消息的会话内序列号（服务端回填）
+  string origin_preview = 3; // 被回复消息的预览文本（服务端从 MsgPreview 派生，客户端提交无效）
 }
 
 
@@ -143,7 +142,7 @@ message Msg {
   AudioFileMsg audio_file_msg = 9; // 音频文件（用户上传的音频文件）
   CallMsg call_msg = 10; // 音视频通话
   WithdrawMsg withdraw_msg = 12; // 撤回消息
-  ReplyMsg reply_msg = 13; // 回复消息
+  ReplyRef reply = 13; // 回复引用元数据（可挂在任意消息类型上）
   ForwardMsg forward_msg = 14; // 转发消息（集合）
   MarkdownMsg markdown_msg = 15; // Markdown 富文本消息
   LinkMsg link_msg = 16; // 链接卡片消息
@@ -409,19 +408,6 @@ message ListChatMessagesRes {
   repeated ChatMessageItem list = 2; // array 消息列表
 }
 
-message UpdateChatMessagesReq {
-  repeated string message_ids = 1; // array 消息 ID，可选
-  string conversation_id = 2; // string 会话 ID，可选
-  int32 msg_type = 3; // int32 消息类型，0 表示不限
-  string start_time = 4; // string 开始时间，可选
-  string end_time = 5; // string 结束时间，可选
-  int32 status = 6; // int32 目标状态
-}
-
-message UpdateChatMessagesRes {
-  int64 affected_count = 1; // int64 影响条数
-}
-
 message GetSyncMessageMediasReq {
   string user_id = 1; // string 用户ID
   int64 since = 2; // int64 从这个时间戳之后开始同步（秒）
@@ -477,7 +463,6 @@ service message {
     rpc GetChatMessage(GetChatMessageReq) returns (GetChatMessageRes); //按消息ID查询消息内容
     rpc GetSyncMessageMedias(GetSyncMessageMediasReq) returns (GetSyncMessageMediasRes); //同步消息媒体状态（语音已听等）
     rpc ListChatMessages(ListChatMessagesReq) returns (ListChatMessagesRes);
-    rpc UpdateChatMessages(UpdateChatMessagesReq) returns (UpdateChatMessagesRes);
     rpc GetSyncDeletedMessages(GetSyncDeletedMessagesReq) returns (GetSyncDeletedMessagesRes); // 同步用户删除的消息ID
 }
 

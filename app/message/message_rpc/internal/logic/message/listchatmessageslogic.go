@@ -118,9 +118,16 @@ func (l *ListChatMessagesLogic) ListChatMessages(in *chat_rpc.ListChatMessagesRe
 			CreatedAt:        time.Time(m.CreatedAt).Format(time.RFC3339),
 			UpdatedAt:        time.Time(m.UpdatedAt).Format(time.RFC3339),
 		}
-		if in.WithContent && m.Msg != nil {
-			if b, err := json.Marshal(m.Msg); err == nil {
-				item.MsgContent = string(b)
+		if in.WithContent {
+			// 已撤回消息只回占位骨架，不下发原文
+			payload := m.Msg
+			if m.Status == 2 {
+				payload = message_models.WithdrawnPlaceholderMsg(m.MessageID)
+			}
+			if payload != nil {
+				if b, err := json.Marshal(payload); err == nil {
+					item.MsgContent = string(b)
+				}
 			}
 		}
 		items = append(items, item)

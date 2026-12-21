@@ -727,11 +727,10 @@ func (x *CallMsg) GetDuration() int64 {
 	return 0
 }
 
-// 定义WithdrawMsg消息
+// 定义WithdrawMsg消息（撤回指令，不携带原文快照——撤回后正文不能通过任何接口反查）
 type WithdrawMsg struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	OriginMsgId   string                 `protobuf:"bytes,1,opt,name=origin_msg_id,json=originMsgId,proto3" json:"origin_msg_id,omitempty"` // 被撤回的消息ID
-	OriginMsg     *Msg                   `protobuf:"bytes,2,opt,name=origin_msg,json=originMsg,proto3" json:"origin_msg,omitempty"`         // 被撤回的消息内容快照
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -773,37 +772,30 @@ func (x *WithdrawMsg) GetOriginMsgId() string {
 	return ""
 }
 
-func (x *WithdrawMsg) GetOriginMsg() *Msg {
-	if x != nil {
-		return x.OriginMsg
-	}
-	return nil
-}
-
-// 定义ReplyMsg消息
-type ReplyMsg struct {
+// 定义ReplyRef消息（回复引用元数据，挂在 Msg.reply 上；只存引用指针 + 服务端派生预览）
+type ReplyRef struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	OriginMsgId   string                 `protobuf:"bytes,1,opt,name=origin_msg_id,json=originMsgId,proto3" json:"origin_msg_id,omitempty"` // 被回复的消息ID
-	OriginMsg     *Msg                   `protobuf:"bytes,2,opt,name=origin_msg,json=originMsg,proto3" json:"origin_msg,omitempty"`         // 被回复的消息内容快照
-	ReplyMsg      *Msg                   `protobuf:"bytes,3,opt,name=reply_msg,json=replyMsg,proto3" json:"reply_msg,omitempty"`            // 回复的消息主体 (也可以是图片、视频等)
+	OriginMsgId   string                 `protobuf:"bytes,1,opt,name=origin_msg_id,json=originMsgId,proto3" json:"origin_msg_id,omitempty"`     // 被回复的消息ID（服务端校验存在且属于本会话）
+	OriginSeq     int64                  `protobuf:"varint,2,opt,name=origin_seq,json=originSeq,proto3" json:"origin_seq,omitempty"`            // 被回复消息的会话内序列号（服务端回填）
+	OriginPreview string                 `protobuf:"bytes,3,opt,name=origin_preview,json=originPreview,proto3" json:"origin_preview,omitempty"` // 被回复消息的预览文本（服务端从 MsgPreview 派生，客户端提交无效）
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ReplyMsg) Reset() {
-	*x = ReplyMsg{}
+func (x *ReplyRef) Reset() {
+	*x = ReplyRef{}
 	mi := &file_chat_rpc_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ReplyMsg) String() string {
+func (x *ReplyRef) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ReplyMsg) ProtoMessage() {}
+func (*ReplyRef) ProtoMessage() {}
 
-func (x *ReplyMsg) ProtoReflect() protoreflect.Message {
+func (x *ReplyRef) ProtoReflect() protoreflect.Message {
 	mi := &file_chat_rpc_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -815,30 +807,30 @@ func (x *ReplyMsg) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ReplyMsg.ProtoReflect.Descriptor instead.
-func (*ReplyMsg) Descriptor() ([]byte, []int) {
+// Deprecated: Use ReplyRef.ProtoReflect.Descriptor instead.
+func (*ReplyRef) Descriptor() ([]byte, []int) {
 	return file_chat_rpc_proto_rawDescGZIP(), []int{11}
 }
 
-func (x *ReplyMsg) GetOriginMsgId() string {
+func (x *ReplyRef) GetOriginMsgId() string {
 	if x != nil {
 		return x.OriginMsgId
 	}
 	return ""
 }
 
-func (x *ReplyMsg) GetOriginMsg() *Msg {
+func (x *ReplyRef) GetOriginSeq() int64 {
 	if x != nil {
-		return x.OriginMsg
+		return x.OriginSeq
 	}
-	return nil
+	return 0
 }
 
-func (x *ReplyMsg) GetReplyMsg() *Msg {
+func (x *ReplyRef) GetOriginPreview() string {
 	if x != nil {
-		return x.ReplyMsg
+		return x.OriginPreview
 	}
-	return nil
+	return ""
 }
 
 // 定义ForwardMsg消息
@@ -1108,7 +1100,7 @@ type Msg struct {
 	AudioFileMsg    *AudioFileMsg          `protobuf:"bytes,9,opt,name=audio_file_msg,json=audioFileMsg,proto3" json:"audio_file_msg,omitempty"`        // 音频文件（用户上传的音频文件）
 	CallMsg         *CallMsg               `protobuf:"bytes,10,opt,name=call_msg,json=callMsg,proto3" json:"call_msg,omitempty"`                        // 音视频通话
 	WithdrawMsg     *WithdrawMsg           `protobuf:"bytes,12,opt,name=withdraw_msg,json=withdrawMsg,proto3" json:"withdraw_msg,omitempty"`            // 撤回消息
-	ReplyMsg        *ReplyMsg              `protobuf:"bytes,13,opt,name=reply_msg,json=replyMsg,proto3" json:"reply_msg,omitempty"`                     // 回复消息
+	Reply           *ReplyRef              `protobuf:"bytes,13,opt,name=reply,proto3" json:"reply,omitempty"`                                           // 回复引用元数据（可挂在任意消息类型上）
 	ForwardMsg      *ForwardMsg            `protobuf:"bytes,14,opt,name=forward_msg,json=forwardMsg,proto3" json:"forward_msg,omitempty"`               // 转发消息（集合）
 	MarkdownMsg     *MarkdownMsg           `protobuf:"bytes,15,opt,name=markdown_msg,json=markdownMsg,proto3" json:"markdown_msg,omitempty"`            // Markdown 富文本消息
 	LinkMsg         *LinkMsg               `protobuf:"bytes,16,opt,name=link_msg,json=linkMsg,proto3" json:"link_msg,omitempty"`                        // 链接卡片消息
@@ -1234,9 +1226,9 @@ func (x *Msg) GetWithdrawMsg() *WithdrawMsg {
 	return nil
 }
 
-func (x *Msg) GetReplyMsg() *ReplyMsg {
+func (x *Msg) GetReply() *ReplyRef {
 	if x != nil {
-		return x.ReplyMsg
+		return x.Reply
 	}
 	return nil
 }
@@ -3516,134 +3508,6 @@ func (x *ListChatMessagesRes) GetList() []*ChatMessageItem {
 	return nil
 }
 
-type UpdateChatMessagesReq struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	MessageIds     []string               `protobuf:"bytes,1,rep,name=message_ids,json=messageIds,proto3" json:"message_ids,omitempty"`             // array 消息 ID，可选
-	ConversationId string                 `protobuf:"bytes,2,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"` // string 会话 ID，可选
-	MsgType        int32                  `protobuf:"varint,3,opt,name=msg_type,json=msgType,proto3" json:"msg_type,omitempty"`                     // int32 消息类型，0 表示不限
-	StartTime      string                 `protobuf:"bytes,4,opt,name=start_time,json=startTime,proto3" json:"start_time,omitempty"`                // string 开始时间，可选
-	EndTime        string                 `protobuf:"bytes,5,opt,name=end_time,json=endTime,proto3" json:"end_time,omitempty"`                      // string 结束时间，可选
-	Status         int32                  `protobuf:"varint,6,opt,name=status,proto3" json:"status,omitempty"`                                      // int32 目标状态
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
-}
-
-func (x *UpdateChatMessagesReq) Reset() {
-	*x = UpdateChatMessagesReq{}
-	mi := &file_chat_rpc_proto_msgTypes[54]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UpdateChatMessagesReq) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UpdateChatMessagesReq) ProtoMessage() {}
-
-func (x *UpdateChatMessagesReq) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_rpc_proto_msgTypes[54]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UpdateChatMessagesReq.ProtoReflect.Descriptor instead.
-func (*UpdateChatMessagesReq) Descriptor() ([]byte, []int) {
-	return file_chat_rpc_proto_rawDescGZIP(), []int{54}
-}
-
-func (x *UpdateChatMessagesReq) GetMessageIds() []string {
-	if x != nil {
-		return x.MessageIds
-	}
-	return nil
-}
-
-func (x *UpdateChatMessagesReq) GetConversationId() string {
-	if x != nil {
-		return x.ConversationId
-	}
-	return ""
-}
-
-func (x *UpdateChatMessagesReq) GetMsgType() int32 {
-	if x != nil {
-		return x.MsgType
-	}
-	return 0
-}
-
-func (x *UpdateChatMessagesReq) GetStartTime() string {
-	if x != nil {
-		return x.StartTime
-	}
-	return ""
-}
-
-func (x *UpdateChatMessagesReq) GetEndTime() string {
-	if x != nil {
-		return x.EndTime
-	}
-	return ""
-}
-
-func (x *UpdateChatMessagesReq) GetStatus() int32 {
-	if x != nil {
-		return x.Status
-	}
-	return 0
-}
-
-type UpdateChatMessagesRes struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AffectedCount int64                  `protobuf:"varint,1,opt,name=affected_count,json=affectedCount,proto3" json:"affected_count,omitempty"` // int64 影响条数
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *UpdateChatMessagesRes) Reset() {
-	*x = UpdateChatMessagesRes{}
-	mi := &file_chat_rpc_proto_msgTypes[55]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UpdateChatMessagesRes) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UpdateChatMessagesRes) ProtoMessage() {}
-
-func (x *UpdateChatMessagesRes) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_rpc_proto_msgTypes[55]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UpdateChatMessagesRes.ProtoReflect.Descriptor instead.
-func (*UpdateChatMessagesRes) Descriptor() ([]byte, []int) {
-	return file_chat_rpc_proto_rawDescGZIP(), []int{55}
-}
-
-func (x *UpdateChatMessagesRes) GetAffectedCount() int64 {
-	if x != nil {
-		return x.AffectedCount
-	}
-	return 0
-}
-
 type GetSyncMessageMediasReq struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"` // string 用户ID
@@ -3654,7 +3518,7 @@ type GetSyncMessageMediasReq struct {
 
 func (x *GetSyncMessageMediasReq) Reset() {
 	*x = GetSyncMessageMediasReq{}
-	mi := &file_chat_rpc_proto_msgTypes[56]
+	mi := &file_chat_rpc_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3666,7 +3530,7 @@ func (x *GetSyncMessageMediasReq) String() string {
 func (*GetSyncMessageMediasReq) ProtoMessage() {}
 
 func (x *GetSyncMessageMediasReq) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_rpc_proto_msgTypes[56]
+	mi := &file_chat_rpc_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3679,7 +3543,7 @@ func (x *GetSyncMessageMediasReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSyncMessageMediasReq.ProtoReflect.Descriptor instead.
 func (*GetSyncMessageMediasReq) Descriptor() ([]byte, []int) {
-	return file_chat_rpc_proto_rawDescGZIP(), []int{56}
+	return file_chat_rpc_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *GetSyncMessageMediasReq) GetUserId() string {
@@ -3706,7 +3570,7 @@ type GetSyncMessageMediasRes struct {
 
 func (x *GetSyncMessageMediasRes) Reset() {
 	*x = GetSyncMessageMediasRes{}
-	mi := &file_chat_rpc_proto_msgTypes[57]
+	mi := &file_chat_rpc_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3718,7 +3582,7 @@ func (x *GetSyncMessageMediasRes) String() string {
 func (*GetSyncMessageMediasRes) ProtoMessage() {}
 
 func (x *GetSyncMessageMediasRes) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_rpc_proto_msgTypes[57]
+	mi := &file_chat_rpc_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3731,7 +3595,7 @@ func (x *GetSyncMessageMediasRes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSyncMessageMediasRes.ProtoReflect.Descriptor instead.
 func (*GetSyncMessageMediasRes) Descriptor() ([]byte, []int) {
-	return file_chat_rpc_proto_rawDescGZIP(), []int{57}
+	return file_chat_rpc_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *GetSyncMessageMediasRes) GetMessageIds() []string {
@@ -3759,7 +3623,7 @@ type GetSyncDeletedMessagesReq struct {
 
 func (x *GetSyncDeletedMessagesReq) Reset() {
 	*x = GetSyncDeletedMessagesReq{}
-	mi := &file_chat_rpc_proto_msgTypes[58]
+	mi := &file_chat_rpc_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3771,7 +3635,7 @@ func (x *GetSyncDeletedMessagesReq) String() string {
 func (*GetSyncDeletedMessagesReq) ProtoMessage() {}
 
 func (x *GetSyncDeletedMessagesReq) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_rpc_proto_msgTypes[58]
+	mi := &file_chat_rpc_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3784,7 +3648,7 @@ func (x *GetSyncDeletedMessagesReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSyncDeletedMessagesReq.ProtoReflect.Descriptor instead.
 func (*GetSyncDeletedMessagesReq) Descriptor() ([]byte, []int) {
-	return file_chat_rpc_proto_rawDescGZIP(), []int{58}
+	return file_chat_rpc_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *GetSyncDeletedMessagesReq) GetUserId() string {
@@ -3811,7 +3675,7 @@ type GetSyncDeletedMessagesRes struct {
 
 func (x *GetSyncDeletedMessagesRes) Reset() {
 	*x = GetSyncDeletedMessagesRes{}
-	mi := &file_chat_rpc_proto_msgTypes[59]
+	mi := &file_chat_rpc_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3823,7 +3687,7 @@ func (x *GetSyncDeletedMessagesRes) String() string {
 func (*GetSyncDeletedMessagesRes) ProtoMessage() {}
 
 func (x *GetSyncDeletedMessagesRes) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_rpc_proto_msgTypes[59]
+	mi := &file_chat_rpc_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3836,7 +3700,7 @@ func (x *GetSyncDeletedMessagesRes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSyncDeletedMessagesRes.ProtoReflect.Descriptor instead.
 func (*GetSyncDeletedMessagesRes) Descriptor() ([]byte, []int) {
-	return file_chat_rpc_proto_rawDescGZIP(), []int{59}
+	return file_chat_rpc_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *GetSyncDeletedMessagesRes) GetMessageIds() []string {
@@ -3864,7 +3728,7 @@ type GetConversationMemberIDsReq struct {
 
 func (x *GetConversationMemberIDsReq) Reset() {
 	*x = GetConversationMemberIDsReq{}
-	mi := &file_chat_rpc_proto_msgTypes[60]
+	mi := &file_chat_rpc_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3876,7 +3740,7 @@ func (x *GetConversationMemberIDsReq) String() string {
 func (*GetConversationMemberIDsReq) ProtoMessage() {}
 
 func (x *GetConversationMemberIDsReq) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_rpc_proto_msgTypes[60]
+	mi := &file_chat_rpc_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3889,7 +3753,7 @@ func (x *GetConversationMemberIDsReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetConversationMemberIDsReq.ProtoReflect.Descriptor instead.
 func (*GetConversationMemberIDsReq) Descriptor() ([]byte, []int) {
-	return file_chat_rpc_proto_rawDescGZIP(), []int{60}
+	return file_chat_rpc_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *GetConversationMemberIDsReq) GetConversationId() string {
@@ -3915,7 +3779,7 @@ type GetConversationMemberIDsRes struct {
 
 func (x *GetConversationMemberIDsRes) Reset() {
 	*x = GetConversationMemberIDsRes{}
-	mi := &file_chat_rpc_proto_msgTypes[61]
+	mi := &file_chat_rpc_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3927,7 +3791,7 @@ func (x *GetConversationMemberIDsRes) String() string {
 func (*GetConversationMemberIDsRes) ProtoMessage() {}
 
 func (x *GetConversationMemberIDsRes) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_rpc_proto_msgTypes[61]
+	mi := &file_chat_rpc_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3940,7 +3804,7 @@ func (x *GetConversationMemberIDsRes) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetConversationMemberIDsRes.ProtoReflect.Descriptor instead.
 func (*GetConversationMemberIDsRes) Descriptor() ([]byte, []int) {
-	return file_chat_rpc_proto_rawDescGZIP(), []int{61}
+	return file_chat_rpc_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *GetConversationMemberIDsRes) GetUserIds() []string {
@@ -4007,16 +3871,14 @@ const file_chat_rpc_proto_rawDesc = "" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x1b\n" +
 	"\tcall_type\x18\x02 \x01(\x05R\bcallType\x12\x16\n" +
 	"\x06status\x18\x03 \x01(\x05R\x06status\x12\x1a\n" +
-	"\bduration\x18\x04 \x01(\x03R\bduration\"_\n" +
+	"\bduration\x18\x04 \x01(\x03R\bduration\"1\n" +
 	"\vWithdrawMsg\x12\"\n" +
-	"\rorigin_msg_id\x18\x01 \x01(\tR\voriginMsgId\x12,\n" +
+	"\rorigin_msg_id\x18\x01 \x01(\tR\voriginMsgId\"t\n" +
+	"\bReplyRef\x12\"\n" +
+	"\rorigin_msg_id\x18\x01 \x01(\tR\voriginMsgId\x12\x1d\n" +
 	"\n" +
-	"origin_msg\x18\x02 \x01(\v2\r.chat_rpc.MsgR\toriginMsg\"\x88\x01\n" +
-	"\bReplyMsg\x12\"\n" +
-	"\rorigin_msg_id\x18\x01 \x01(\tR\voriginMsgId\x12,\n" +
-	"\n" +
-	"origin_msg\x18\x02 \x01(\v2\r.chat_rpc.MsgR\toriginMsg\x12*\n" +
-	"\treply_msg\x18\x03 \x01(\v2\r.chat_rpc.MsgR\breplyMsg\"U\n" +
+	"origin_seq\x18\x02 \x01(\x03R\toriginSeq\x12%\n" +
+	"\x0eorigin_preview\x18\x03 \x01(\tR\roriginPreview\"U\n" +
 	"\n" +
 	"ForwardMsg\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x1b\n" +
@@ -4034,7 +3896,7 @@ const file_chat_rpc_proto_rawDesc = "" +
 	"\tcard_type\x18\x01 \x01(\x05R\bcardType\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\x12\x1b\n" +
 	"\texpire_at\x18\x03 \x01(\x03R\bexpireAt\x12!\n" +
-	"\finvite_token\x18\x04 \x01(\tR\vinviteToken\"\xb9\a\n" +
+	"\finvite_token\x18\x04 \x01(\tR\vinviteToken\"\xb2\a\n" +
 	"\x03Msg\x12\x12\n" +
 	"\x04type\x18\x01 \x01(\rR\x04type\x12\"\n" +
 	"\rtarget_msg_id\x18\v \x01(\tR\vtargetMsgId\x12,\n" +
@@ -4048,8 +3910,8 @@ const file_chat_rpc_proto_rawDesc = "" +
 	"\x0eaudio_file_msg\x18\t \x01(\v2\x16.chat_rpc.AudioFileMsgR\faudioFileMsg\x12,\n" +
 	"\bcall_msg\x18\n" +
 	" \x01(\v2\x11.chat_rpc.CallMsgR\acallMsg\x128\n" +
-	"\fwithdraw_msg\x18\f \x01(\v2\x15.chat_rpc.WithdrawMsgR\vwithdrawMsg\x12/\n" +
-	"\treply_msg\x18\r \x01(\v2\x12.chat_rpc.ReplyMsgR\breplyMsg\x125\n" +
+	"\fwithdraw_msg\x18\f \x01(\v2\x15.chat_rpc.WithdrawMsgR\vwithdrawMsg\x12(\n" +
+	"\x05reply\x18\r \x01(\v2\x12.chat_rpc.ReplyRefR\x05reply\x125\n" +
 	"\vforward_msg\x18\x0e \x01(\v2\x14.chat_rpc.ForwardMsgR\n" +
 	"forwardMsg\x128\n" +
 	"\fmarkdown_msg\x18\x0f \x01(\v2\x15.chat_rpc.MarkdownMsgR\vmarkdownMsg\x12,\n" +
@@ -4223,18 +4085,7 @@ const file_chat_rpc_proto_rawDesc = "" +
 	"\x04list\x18\x02 \x03(\v2 .chat_rpc.ConversationDetailItemR\x04list\"Z\n" +
 	"\x13ListChatMessagesRes\x12\x14\n" +
 	"\x05total\x18\x01 \x01(\x03R\x05total\x12-\n" +
-	"\x04list\x18\x02 \x03(\v2\x19.chat_rpc.ChatMessageItemR\x04list\"\xce\x01\n" +
-	"\x15UpdateChatMessagesReq\x12\x1f\n" +
-	"\vmessage_ids\x18\x01 \x03(\tR\n" +
-	"messageIds\x12'\n" +
-	"\x0fconversation_id\x18\x02 \x01(\tR\x0econversationId\x12\x19\n" +
-	"\bmsg_type\x18\x03 \x01(\x05R\amsgType\x12\x1d\n" +
-	"\n" +
-	"start_time\x18\x04 \x01(\tR\tstartTime\x12\x19\n" +
-	"\bend_time\x18\x05 \x01(\tR\aendTime\x12\x16\n" +
-	"\x06status\x18\x06 \x01(\x05R\x06status\">\n" +
-	"\x15UpdateChatMessagesRes\x12%\n" +
-	"\x0eaffected_count\x18\x01 \x01(\x03R\raffectedCount\"H\n" +
+	"\x04list\x18\x02 \x03(\v2\x19.chat_rpc.ChatMessageItemR\x04list\"H\n" +
 	"\x17GetSyncMessageMediasReq\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x14\n" +
 	"\x05since\x18\x02 \x01(\x03R\x05since\"e\n" +
@@ -4268,13 +4119,12 @@ const file_chat_rpc_proto_rawDesc = "" +
 	"\x14DissolveConversation\x12!.chat_rpc.DissolveConversationReq\x1a!.chat_rpc.DissolveConversationRes\x12e\n" +
 	"\x17SendNotificationMessage\x12$.chat_rpc.SendNotificationMessageReq\x1a$.chat_rpc.SendNotificationMessageRes\x12S\n" +
 	"\x11ListConversations\x12\x1e.chat_rpc.ListConversationsReq\x1a\x1e.chat_rpc.ListConversationsRes\x12h\n" +
-	"\x18GetConversationMemberIDs\x12%.chat_rpc.GetConversationMemberIDsReq\x1a%.chat_rpc.GetConversationMemberIDsRes2\xf8\x03\n" +
+	"\x18GetConversationMemberIDs\x12%.chat_rpc.GetConversationMemberIDsReq\x1a%.chat_rpc.GetConversationMemberIDsRes2\xa0\x03\n" +
 	"\amessage\x125\n" +
 	"\aSendMsg\x12\x14.chat_rpc.SendMsgReq\x1a\x14.chat_rpc.SendMsgRes\x12J\n" +
 	"\x0eGetChatMessage\x12\x1b.chat_rpc.GetChatMessageReq\x1a\x1b.chat_rpc.GetChatMessageRes\x12\\\n" +
 	"\x14GetSyncMessageMedias\x12!.chat_rpc.GetSyncMessageMediasReq\x1a!.chat_rpc.GetSyncMessageMediasRes\x12P\n" +
-	"\x10ListChatMessages\x12\x1d.chat_rpc.ListChatMessagesReq\x1a\x1d.chat_rpc.ListChatMessagesRes\x12V\n" +
-	"\x12UpdateChatMessages\x12\x1f.chat_rpc.UpdateChatMessagesReq\x1a\x1f.chat_rpc.UpdateChatMessagesRes\x12b\n" +
+	"\x10ListChatMessages\x12\x1d.chat_rpc.ListChatMessagesReq\x1a\x1d.chat_rpc.ListChatMessagesRes\x12b\n" +
 	"\x16GetSyncDeletedMessages\x12#.chat_rpc.GetSyncDeletedMessagesReq\x1a#.chat_rpc.GetSyncDeletedMessagesResB\x06Z\x04./pbb\x06proto3"
 
 var (
@@ -4289,7 +4139,7 @@ func file_chat_rpc_proto_rawDescGZIP() []byte {
 	return file_chat_rpc_proto_rawDescData
 }
 
-var file_chat_rpc_proto_msgTypes = make([]protoimpl.MessageInfo, 62)
+var file_chat_rpc_proto_msgTypes = make([]protoimpl.MessageInfo, 60)
 var file_chat_rpc_proto_goTypes = []any{
 	(*TextMsg)(nil),                                 // 0: chat_rpc.TextMsg
 	(*ImageMsg)(nil),                                // 1: chat_rpc.ImageMsg
@@ -4302,7 +4152,7 @@ var file_chat_rpc_proto_goTypes = []any{
 	(*NotificationMsg)(nil),                         // 8: chat_rpc.NotificationMsg
 	(*CallMsg)(nil),                                 // 9: chat_rpc.CallMsg
 	(*WithdrawMsg)(nil),                             // 10: chat_rpc.WithdrawMsg
-	(*ReplyMsg)(nil),                                // 11: chat_rpc.ReplyMsg
+	(*ReplyRef)(nil),                                // 11: chat_rpc.ReplyRef
 	(*ForwardMsg)(nil),                              // 12: chat_rpc.ForwardMsg
 	(*MarkdownMsg)(nil),                             // 13: chat_rpc.MarkdownMsg
 	(*LinkMsg)(nil),                                 // 14: chat_rpc.LinkMsg
@@ -4345,88 +4195,81 @@ var file_chat_rpc_proto_goTypes = []any{
 	(*ListConversationsReq)(nil),                    // 51: chat_rpc.ListConversationsReq
 	(*ListConversationsRes)(nil),                    // 52: chat_rpc.ListConversationsRes
 	(*ListChatMessagesRes)(nil),                     // 53: chat_rpc.ListChatMessagesRes
-	(*UpdateChatMessagesReq)(nil),                   // 54: chat_rpc.UpdateChatMessagesReq
-	(*UpdateChatMessagesRes)(nil),                   // 55: chat_rpc.UpdateChatMessagesRes
-	(*GetSyncMessageMediasReq)(nil),                 // 56: chat_rpc.GetSyncMessageMediasReq
-	(*GetSyncMessageMediasRes)(nil),                 // 57: chat_rpc.GetSyncMessageMediasRes
-	(*GetSyncDeletedMessagesReq)(nil),               // 58: chat_rpc.GetSyncDeletedMessagesReq
-	(*GetSyncDeletedMessagesRes)(nil),               // 59: chat_rpc.GetSyncDeletedMessagesRes
-	(*GetConversationMemberIDsReq)(nil),             // 60: chat_rpc.GetConversationMemberIDsReq
-	(*GetConversationMemberIDsRes)(nil),             // 61: chat_rpc.GetConversationMemberIDsRes
+	(*GetSyncMessageMediasReq)(nil),                 // 54: chat_rpc.GetSyncMessageMediasReq
+	(*GetSyncMessageMediasRes)(nil),                 // 55: chat_rpc.GetSyncMessageMediasRes
+	(*GetSyncDeletedMessagesReq)(nil),               // 56: chat_rpc.GetSyncDeletedMessagesReq
+	(*GetSyncDeletedMessagesRes)(nil),               // 57: chat_rpc.GetSyncDeletedMessagesRes
+	(*GetConversationMemberIDsReq)(nil),             // 58: chat_rpc.GetConversationMemberIDsReq
+	(*GetConversationMemberIDsRes)(nil),             // 59: chat_rpc.GetConversationMemberIDsRes
 }
 var file_chat_rpc_proto_depIdxs = []int32{
-	16, // 0: chat_rpc.WithdrawMsg.origin_msg:type_name -> chat_rpc.Msg
-	16, // 1: chat_rpc.ReplyMsg.origin_msg:type_name -> chat_rpc.Msg
-	16, // 2: chat_rpc.ReplyMsg.reply_msg:type_name -> chat_rpc.Msg
-	0,  // 3: chat_rpc.Msg.text_msg:type_name -> chat_rpc.TextMsg
-	1,  // 4: chat_rpc.Msg.image_msg:type_name -> chat_rpc.ImageMsg
-	2,  // 5: chat_rpc.Msg.video_msg:type_name -> chat_rpc.VideoMsg
-	3,  // 6: chat_rpc.Msg.file_msg:type_name -> chat_rpc.FileMsg
-	5,  // 7: chat_rpc.Msg.voice_msg:type_name -> chat_rpc.VoiceMsg
-	7,  // 8: chat_rpc.Msg.emoji_msg:type_name -> chat_rpc.EmojiMsg
-	8,  // 9: chat_rpc.Msg.notification_msg:type_name -> chat_rpc.NotificationMsg
-	6,  // 10: chat_rpc.Msg.audio_file_msg:type_name -> chat_rpc.AudioFileMsg
-	9,  // 11: chat_rpc.Msg.call_msg:type_name -> chat_rpc.CallMsg
-	10, // 12: chat_rpc.Msg.withdraw_msg:type_name -> chat_rpc.WithdrawMsg
-	11, // 13: chat_rpc.Msg.reply_msg:type_name -> chat_rpc.ReplyMsg
-	12, // 14: chat_rpc.Msg.forward_msg:type_name -> chat_rpc.ForwardMsg
-	13, // 15: chat_rpc.Msg.markdown_msg:type_name -> chat_rpc.MarkdownMsg
-	14, // 16: chat_rpc.Msg.link_msg:type_name -> chat_rpc.LinkMsg
-	4,  // 17: chat_rpc.Msg.cloud_doc_msg:type_name -> chat_rpc.CloudDocMsg
-	15, // 18: chat_rpc.Msg.card_msg:type_name -> chat_rpc.CardMsg
-	16, // 19: chat_rpc.SendMsgReq.msg:type_name -> chat_rpc.Msg
-	16, // 20: chat_rpc.SendMsgRes.msg:type_name -> chat_rpc.Msg
-	18, // 21: chat_rpc.SendMsgRes.sender:type_name -> chat_rpc.Sender
-	25, // 22: chat_rpc.GetUserConversationsRes.conversations:type_name -> chat_rpc.ConversationItem
-	28, // 23: chat_rpc.GetConversationsListByIdsRes.conversations:type_name -> chat_rpc.ConversationListById
-	31, // 24: chat_rpc.GetUserConversationSettingsListByIdsRes.user_conversation_settings:type_name -> chat_rpc.UserConversationSettingListById
-	44, // 25: chat_rpc.GetUserConversationVersionsRes.user_conversation_versions:type_name -> chat_rpc.UserConversationVersion
-	16, // 26: chat_rpc.GetChatMessageRes.msg:type_name -> chat_rpc.Msg
-	50, // 27: chat_rpc.ListConversationsRes.list:type_name -> chat_rpc.ConversationDetailItem
-	48, // 28: chat_rpc.ListChatMessagesRes.list:type_name -> chat_rpc.ChatMessageItem
-	20, // 29: chat_rpc.conversation.UpdateConversation:input_type -> chat_rpc.UpdateConversationReq
-	22, // 30: chat_rpc.conversation.BatchUpdateConversation:input_type -> chat_rpc.BatchUpdateConversationReq
-	24, // 31: chat_rpc.conversation.GetUserConversations:input_type -> chat_rpc.GetUserConversationsReq
-	27, // 32: chat_rpc.conversation.GetConversationsListByIds:input_type -> chat_rpc.GetConversationsListByIdsReq
-	30, // 33: chat_rpc.conversation.GetUserConversationSettingsListByIds:input_type -> chat_rpc.GetUserConversationSettingsListByIdsReq
-	43, // 34: chat_rpc.conversation.GetUserConversationVersions:input_type -> chat_rpc.GetUserConversationVersionsReq
-	33, // 35: chat_rpc.conversation.InitializeConversation:input_type -> chat_rpc.InitializeConversationReq
-	37, // 36: chat_rpc.conversation.AddConversationMembers:input_type -> chat_rpc.AddConversationMembersReq
-	39, // 37: chat_rpc.conversation.RemoveConversationMembers:input_type -> chat_rpc.RemoveConversationMembersReq
-	41, // 38: chat_rpc.conversation.DissolveConversation:input_type -> chat_rpc.DissolveConversationReq
-	35, // 39: chat_rpc.conversation.SendNotificationMessage:input_type -> chat_rpc.SendNotificationMessageReq
-	51, // 40: chat_rpc.conversation.ListConversations:input_type -> chat_rpc.ListConversationsReq
-	60, // 41: chat_rpc.conversation.GetConversationMemberIDs:input_type -> chat_rpc.GetConversationMemberIDsReq
-	17, // 42: chat_rpc.message.SendMsg:input_type -> chat_rpc.SendMsgReq
-	46, // 43: chat_rpc.message.GetChatMessage:input_type -> chat_rpc.GetChatMessageReq
-	56, // 44: chat_rpc.message.GetSyncMessageMedias:input_type -> chat_rpc.GetSyncMessageMediasReq
-	49, // 45: chat_rpc.message.ListChatMessages:input_type -> chat_rpc.ListChatMessagesReq
-	54, // 46: chat_rpc.message.UpdateChatMessages:input_type -> chat_rpc.UpdateChatMessagesReq
-	58, // 47: chat_rpc.message.GetSyncDeletedMessages:input_type -> chat_rpc.GetSyncDeletedMessagesReq
-	21, // 48: chat_rpc.conversation.UpdateConversation:output_type -> chat_rpc.UpdateConversationRes
-	23, // 49: chat_rpc.conversation.BatchUpdateConversation:output_type -> chat_rpc.BatchUpdateConversationRes
-	26, // 50: chat_rpc.conversation.GetUserConversations:output_type -> chat_rpc.GetUserConversationsRes
-	29, // 51: chat_rpc.conversation.GetConversationsListByIds:output_type -> chat_rpc.GetConversationsListByIdsRes
-	32, // 52: chat_rpc.conversation.GetUserConversationSettingsListByIds:output_type -> chat_rpc.GetUserConversationSettingsListByIdsRes
-	45, // 53: chat_rpc.conversation.GetUserConversationVersions:output_type -> chat_rpc.GetUserConversationVersionsRes
-	34, // 54: chat_rpc.conversation.InitializeConversation:output_type -> chat_rpc.InitializeConversationRes
-	38, // 55: chat_rpc.conversation.AddConversationMembers:output_type -> chat_rpc.AddConversationMembersRes
-	40, // 56: chat_rpc.conversation.RemoveConversationMembers:output_type -> chat_rpc.RemoveConversationMembersRes
-	42, // 57: chat_rpc.conversation.DissolveConversation:output_type -> chat_rpc.DissolveConversationRes
-	36, // 58: chat_rpc.conversation.SendNotificationMessage:output_type -> chat_rpc.SendNotificationMessageRes
-	52, // 59: chat_rpc.conversation.ListConversations:output_type -> chat_rpc.ListConversationsRes
-	61, // 60: chat_rpc.conversation.GetConversationMemberIDs:output_type -> chat_rpc.GetConversationMemberIDsRes
-	19, // 61: chat_rpc.message.SendMsg:output_type -> chat_rpc.SendMsgRes
-	47, // 62: chat_rpc.message.GetChatMessage:output_type -> chat_rpc.GetChatMessageRes
-	57, // 63: chat_rpc.message.GetSyncMessageMedias:output_type -> chat_rpc.GetSyncMessageMediasRes
-	53, // 64: chat_rpc.message.ListChatMessages:output_type -> chat_rpc.ListChatMessagesRes
-	55, // 65: chat_rpc.message.UpdateChatMessages:output_type -> chat_rpc.UpdateChatMessagesRes
-	59, // 66: chat_rpc.message.GetSyncDeletedMessages:output_type -> chat_rpc.GetSyncDeletedMessagesRes
-	48, // [48:67] is the sub-list for method output_type
-	29, // [29:48] is the sub-list for method input_type
-	29, // [29:29] is the sub-list for extension type_name
-	29, // [29:29] is the sub-list for extension extendee
-	0,  // [0:29] is the sub-list for field type_name
+	0,  // 0: chat_rpc.Msg.text_msg:type_name -> chat_rpc.TextMsg
+	1,  // 1: chat_rpc.Msg.image_msg:type_name -> chat_rpc.ImageMsg
+	2,  // 2: chat_rpc.Msg.video_msg:type_name -> chat_rpc.VideoMsg
+	3,  // 3: chat_rpc.Msg.file_msg:type_name -> chat_rpc.FileMsg
+	5,  // 4: chat_rpc.Msg.voice_msg:type_name -> chat_rpc.VoiceMsg
+	7,  // 5: chat_rpc.Msg.emoji_msg:type_name -> chat_rpc.EmojiMsg
+	8,  // 6: chat_rpc.Msg.notification_msg:type_name -> chat_rpc.NotificationMsg
+	6,  // 7: chat_rpc.Msg.audio_file_msg:type_name -> chat_rpc.AudioFileMsg
+	9,  // 8: chat_rpc.Msg.call_msg:type_name -> chat_rpc.CallMsg
+	10, // 9: chat_rpc.Msg.withdraw_msg:type_name -> chat_rpc.WithdrawMsg
+	11, // 10: chat_rpc.Msg.reply:type_name -> chat_rpc.ReplyRef
+	12, // 11: chat_rpc.Msg.forward_msg:type_name -> chat_rpc.ForwardMsg
+	13, // 12: chat_rpc.Msg.markdown_msg:type_name -> chat_rpc.MarkdownMsg
+	14, // 13: chat_rpc.Msg.link_msg:type_name -> chat_rpc.LinkMsg
+	4,  // 14: chat_rpc.Msg.cloud_doc_msg:type_name -> chat_rpc.CloudDocMsg
+	15, // 15: chat_rpc.Msg.card_msg:type_name -> chat_rpc.CardMsg
+	16, // 16: chat_rpc.SendMsgReq.msg:type_name -> chat_rpc.Msg
+	16, // 17: chat_rpc.SendMsgRes.msg:type_name -> chat_rpc.Msg
+	18, // 18: chat_rpc.SendMsgRes.sender:type_name -> chat_rpc.Sender
+	25, // 19: chat_rpc.GetUserConversationsRes.conversations:type_name -> chat_rpc.ConversationItem
+	28, // 20: chat_rpc.GetConversationsListByIdsRes.conversations:type_name -> chat_rpc.ConversationListById
+	31, // 21: chat_rpc.GetUserConversationSettingsListByIdsRes.user_conversation_settings:type_name -> chat_rpc.UserConversationSettingListById
+	44, // 22: chat_rpc.GetUserConversationVersionsRes.user_conversation_versions:type_name -> chat_rpc.UserConversationVersion
+	16, // 23: chat_rpc.GetChatMessageRes.msg:type_name -> chat_rpc.Msg
+	50, // 24: chat_rpc.ListConversationsRes.list:type_name -> chat_rpc.ConversationDetailItem
+	48, // 25: chat_rpc.ListChatMessagesRes.list:type_name -> chat_rpc.ChatMessageItem
+	20, // 26: chat_rpc.conversation.UpdateConversation:input_type -> chat_rpc.UpdateConversationReq
+	22, // 27: chat_rpc.conversation.BatchUpdateConversation:input_type -> chat_rpc.BatchUpdateConversationReq
+	24, // 28: chat_rpc.conversation.GetUserConversations:input_type -> chat_rpc.GetUserConversationsReq
+	27, // 29: chat_rpc.conversation.GetConversationsListByIds:input_type -> chat_rpc.GetConversationsListByIdsReq
+	30, // 30: chat_rpc.conversation.GetUserConversationSettingsListByIds:input_type -> chat_rpc.GetUserConversationSettingsListByIdsReq
+	43, // 31: chat_rpc.conversation.GetUserConversationVersions:input_type -> chat_rpc.GetUserConversationVersionsReq
+	33, // 32: chat_rpc.conversation.InitializeConversation:input_type -> chat_rpc.InitializeConversationReq
+	37, // 33: chat_rpc.conversation.AddConversationMembers:input_type -> chat_rpc.AddConversationMembersReq
+	39, // 34: chat_rpc.conversation.RemoveConversationMembers:input_type -> chat_rpc.RemoveConversationMembersReq
+	41, // 35: chat_rpc.conversation.DissolveConversation:input_type -> chat_rpc.DissolveConversationReq
+	35, // 36: chat_rpc.conversation.SendNotificationMessage:input_type -> chat_rpc.SendNotificationMessageReq
+	51, // 37: chat_rpc.conversation.ListConversations:input_type -> chat_rpc.ListConversationsReq
+	58, // 38: chat_rpc.conversation.GetConversationMemberIDs:input_type -> chat_rpc.GetConversationMemberIDsReq
+	17, // 39: chat_rpc.message.SendMsg:input_type -> chat_rpc.SendMsgReq
+	46, // 40: chat_rpc.message.GetChatMessage:input_type -> chat_rpc.GetChatMessageReq
+	54, // 41: chat_rpc.message.GetSyncMessageMedias:input_type -> chat_rpc.GetSyncMessageMediasReq
+	49, // 42: chat_rpc.message.ListChatMessages:input_type -> chat_rpc.ListChatMessagesReq
+	56, // 43: chat_rpc.message.GetSyncDeletedMessages:input_type -> chat_rpc.GetSyncDeletedMessagesReq
+	21, // 44: chat_rpc.conversation.UpdateConversation:output_type -> chat_rpc.UpdateConversationRes
+	23, // 45: chat_rpc.conversation.BatchUpdateConversation:output_type -> chat_rpc.BatchUpdateConversationRes
+	26, // 46: chat_rpc.conversation.GetUserConversations:output_type -> chat_rpc.GetUserConversationsRes
+	29, // 47: chat_rpc.conversation.GetConversationsListByIds:output_type -> chat_rpc.GetConversationsListByIdsRes
+	32, // 48: chat_rpc.conversation.GetUserConversationSettingsListByIds:output_type -> chat_rpc.GetUserConversationSettingsListByIdsRes
+	45, // 49: chat_rpc.conversation.GetUserConversationVersions:output_type -> chat_rpc.GetUserConversationVersionsRes
+	34, // 50: chat_rpc.conversation.InitializeConversation:output_type -> chat_rpc.InitializeConversationRes
+	38, // 51: chat_rpc.conversation.AddConversationMembers:output_type -> chat_rpc.AddConversationMembersRes
+	40, // 52: chat_rpc.conversation.RemoveConversationMembers:output_type -> chat_rpc.RemoveConversationMembersRes
+	42, // 53: chat_rpc.conversation.DissolveConversation:output_type -> chat_rpc.DissolveConversationRes
+	36, // 54: chat_rpc.conversation.SendNotificationMessage:output_type -> chat_rpc.SendNotificationMessageRes
+	52, // 55: chat_rpc.conversation.ListConversations:output_type -> chat_rpc.ListConversationsRes
+	59, // 56: chat_rpc.conversation.GetConversationMemberIDs:output_type -> chat_rpc.GetConversationMemberIDsRes
+	19, // 57: chat_rpc.message.SendMsg:output_type -> chat_rpc.SendMsgRes
+	47, // 58: chat_rpc.message.GetChatMessage:output_type -> chat_rpc.GetChatMessageRes
+	55, // 59: chat_rpc.message.GetSyncMessageMedias:output_type -> chat_rpc.GetSyncMessageMediasRes
+	53, // 60: chat_rpc.message.ListChatMessages:output_type -> chat_rpc.ListChatMessagesRes
+	57, // 61: chat_rpc.message.GetSyncDeletedMessages:output_type -> chat_rpc.GetSyncDeletedMessagesRes
+	44, // [44:62] is the sub-list for method output_type
+	26, // [26:44] is the sub-list for method input_type
+	26, // [26:26] is the sub-list for extension type_name
+	26, // [26:26] is the sub-list for extension extendee
+	0,  // [0:26] is the sub-list for field type_name
 }
 
 func init() { file_chat_rpc_proto_init() }
@@ -4440,7 +4283,7 @@ func file_chat_rpc_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chat_rpc_proto_rawDesc), len(file_chat_rpc_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   62,
+			NumMessages:   60,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

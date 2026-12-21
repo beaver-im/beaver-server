@@ -121,6 +121,7 @@ func main() {
 					&message_models.ChatUserDelete{},
 					&message_models.ChatMessageMedia{},
 					&message_models.ChatForward{},
+					&message_models.ChatMessageReaction{},
 				)
 			},
 		},

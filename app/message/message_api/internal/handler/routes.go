@@ -167,6 +167,24 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Handler: chat.PinnedChatHandler(serverCtx),
 				},
 				{
+					// 添加消息表情回应
+					Method:  http.MethodPost,
+					Path:    "/beaver/api/message/chat/v1/reaction/add",
+					Handler: chat.AddMessageReactionHandler(serverCtx),
+				},
+				{
+					// 批量查询消息表情回应聚合
+					Method:  http.MethodPost,
+					Path:    "/beaver/api/message/chat/v1/reaction/list",
+					Handler: chat.ListMessageReactionHandler(serverCtx),
+				},
+				{
+					// 移除消息表情回应
+					Method:  http.MethodPost,
+					Path:    "/beaver/api/message/chat/v1/reaction/remove",
+					Handler: chat.RemoveMessageReactionHandler(serverCtx),
+				},
+				{
 					// 撤回消息
 					Method:  http.MethodPost,
 					Path:    "/beaver/api/message/chat/v1/recall",
@@ -201,12 +219,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodPost,
 					Path:    "/beaver/api/message/chat/v1/sync",
 					Handler: chat.ChatSyncHandler(serverCtx),
-				},
-				{
-					// 批量更新消息状态
-					Method:  http.MethodPost,
-					Path:    "/beaver/api/message/chat/v1/update_messages",
-					Handler: chat.PeerUpdateChatMessagesHandler(serverCtx),
 				},
 				{
 					// 更新会话已读序列号

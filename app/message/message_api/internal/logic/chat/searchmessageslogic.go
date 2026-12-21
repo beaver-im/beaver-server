@@ -151,9 +151,14 @@ func (l *SearchMessagesLogic) SearchMessages(req *types.SearchMessagesReq) (*typ
 
 	list := make([]types.Message, 0, len(chatMessages))
 	for _, chat := range chatMessages {
+		// 已撤回消息只回占位骨架，不下发原文
+		payload := chat.Msg
+		if chat.Status == 2 {
+			payload = message_models.WithdrawnPlaceholderMsg(chat.MessageID)
+		}
 		var msg types.Msg
-		if chat.Msg != nil {
-			if err := convertCtypeMsgToTypesMsg(*chat.Msg, &msg); err != nil {
+		if payload != nil {
+			if err := convertCtypeMsgToTypesMsg(*payload, &msg); err != nil {
 				l.logger.Error(model.LogMsg{
 					Text: "消息内容转换失败",
 					Data: map[string]any{

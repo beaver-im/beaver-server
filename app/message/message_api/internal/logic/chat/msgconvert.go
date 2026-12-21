@@ -25,8 +25,8 @@ import (
 )
 
 // pbMsgToPeerMsg 把 rpc 的消息结构显式映射到 API 出参。
-// 消息体含自引用（WithdrawMsg/ReplyMsg 里嵌 Msg），故递归转换，不能用反射盲配
-// （那会在自引用上指数展开）。字段逐一写出：pb 的 protoc 命名（Id/Url）→ API 的 Go 规范命名（ID/URL）。
+// 字段逐一写出：pb 的 protoc 命名（Id/Url）→ API 的 Go 规范命名（ID/URL）。
+// 回复引用（ReplyRef）与撤回指令均不携带嵌套消息，无自引用递归。
 func pbMsgToPeerMsg(m *chat_rpc.Msg) *types.PeerMsg {
 	if m == nil {
 		return nil
@@ -35,6 +35,9 @@ func pbMsgToPeerMsg(m *chat_rpc.Msg) *types.PeerMsg {
 		Type:        m.Type,
 		TargetMsgID: m.TargetMsgId,
 		AtUserIDs:   m.AtUserIds,
+	}
+	if v := m.GetReply(); v != nil {
+		out.Reply = &types.PeerReplyRef{OriginMsgID: v.OriginMsgId, OriginSeq: v.OriginSeq, OriginPreview: v.OriginPreview}
 	}
 	if v := m.GetTextMsg(); v != nil {
 		out.TextMsg = &types.PeerTextMsg{Content: v.Content}
@@ -64,14 +67,7 @@ func pbMsgToPeerMsg(m *chat_rpc.Msg) *types.PeerMsg {
 		out.CallMsg = &types.PeerCallMsg{RoomID: v.RoomId, CallType: v.CallType, Status: v.Status, Duration: v.Duration}
 	}
 	if v := m.GetWithdrawMsg(); v != nil {
-		out.WithdrawMsg = &types.PeerWithdrawMsg{OriginMsgID: v.OriginMsgId, OriginMsg: pbMsgToPeerMsg(v.OriginMsg)}
-	}
-	if v := m.GetReplyMsg(); v != nil {
-		out.ReplyMsg = &types.PeerReplyMsg{
-			OriginMsgID: v.OriginMsgId,
-			OriginMsg:   pbMsgToPeerMsg(v.OriginMsg),
-			ReplyMsg:    pbMsgToPeerMsg(v.ReplyMsg),
-		}
+		out.WithdrawMsg = &types.PeerWithdrawMsg{OriginMsgID: v.OriginMsgId}
 	}
 	if v := m.GetForwardMsg(); v != nil {
 		out.ForwardMsg = &types.PeerForwardMsg{Title: v.Title, RecordID: v.RecordId, Count: v.Count}
@@ -132,14 +128,10 @@ func peerMsgToPbMsg(m *types.PeerMsg) *chat_rpc.Msg {
 		out.CallMsg = &chat_rpc.CallMsg{RoomId: v.RoomID, CallType: v.CallType, Status: v.Status, Duration: v.Duration}
 	}
 	if v := m.WithdrawMsg; v != nil {
-		out.WithdrawMsg = &chat_rpc.WithdrawMsg{OriginMsgId: v.OriginMsgID, OriginMsg: peerMsgToPbMsg(v.OriginMsg)}
+		out.WithdrawMsg = &chat_rpc.WithdrawMsg{OriginMsgId: v.OriginMsgID}
 	}
-	if v := m.ReplyMsg; v != nil {
-		out.ReplyMsg = &chat_rpc.ReplyMsg{
-			OriginMsgId: v.OriginMsgID,
-			OriginMsg:   peerMsgToPbMsg(v.OriginMsg),
-			ReplyMsg:    peerMsgToPbMsg(v.ReplyMsg),
-		}
+	if v := m.Reply; v != nil {
+		out.Reply = &chat_rpc.ReplyRef{OriginMsgId: v.OriginMsgID, OriginSeq: v.OriginSeq, OriginPreview: v.OriginPreview}
 	}
 	if v := m.ForwardMsg; v != nil {
 		out.ForwardMsg = &chat_rpc.ForwardMsg{Title: v.Title, RecordId: v.RecordID, Count: v.Count}

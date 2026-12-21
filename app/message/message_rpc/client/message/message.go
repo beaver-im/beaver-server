@@ -35,13 +35,11 @@ type (
 	MarkdownMsg               = pb.MarkdownMsg
 	Msg                       = pb.Msg
 	NotificationMsg           = pb.NotificationMsg
-	ReplyMsg                  = pb.ReplyMsg
+	ReplyRef                  = pb.ReplyRef
 	SendMsgReq                = pb.SendMsgReq
 	SendMsgRes                = pb.SendMsgRes
 	Sender                    = pb.Sender
 	TextMsg                   = pb.TextMsg
-	UpdateChatMessagesReq     = pb.UpdateChatMessagesReq
-	UpdateChatMessagesRes     = pb.UpdateChatMessagesRes
 	VideoMsg                  = pb.VideoMsg
 	VoiceMsg                  = pb.VoiceMsg
 	WithdrawMsg               = pb.WithdrawMsg
@@ -51,7 +49,6 @@ type (
 		GetChatMessage(ctx context.Context, in *GetChatMessageReq, opts ...grpc.CallOption) (*GetChatMessageRes, error)
 		GetSyncMessageMedias(ctx context.Context, in *GetSyncMessageMediasReq, opts ...grpc.CallOption) (*GetSyncMessageMediasRes, error)
 		ListChatMessages(ctx context.Context, in *ListChatMessagesReq, opts ...grpc.CallOption) (*ListChatMessagesRes, error)
-		UpdateChatMessages(ctx context.Context, in *UpdateChatMessagesReq, opts ...grpc.CallOption) (*UpdateChatMessagesRes, error)
 		GetSyncDeletedMessages(ctx context.Context, in *GetSyncDeletedMessagesReq, opts ...grpc.CallOption) (*GetSyncDeletedMessagesRes, error)
 	}
 
@@ -84,11 +81,6 @@ func (m *defaultMessage) GetSyncMessageMedias(ctx context.Context, in *GetSyncMe
 func (m *defaultMessage) ListChatMessages(ctx context.Context, in *ListChatMessagesReq, opts ...grpc.CallOption) (*ListChatMessagesRes, error) {
 	client := pb.NewMessageClient(m.cli.Conn())
 	return client.ListChatMessages(ctx, in, opts...)
-}
-
-func (m *defaultMessage) UpdateChatMessages(ctx context.Context, in *UpdateChatMessagesReq, opts ...grpc.CallOption) (*UpdateChatMessagesRes, error) {
-	client := pb.NewMessageClient(m.cli.Conn())
-	return client.UpdateChatMessages(ctx, in, opts...)
 }
 
 func (m *defaultMessage) GetSyncDeletedMessages(ctx context.Context, in *GetSyncDeletedMessagesReq, opts ...grpc.CallOption) (*GetSyncDeletedMessagesRes, error) {

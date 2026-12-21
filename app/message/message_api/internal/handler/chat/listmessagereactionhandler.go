@@ -10,16 +10,16 @@ import (
 	"github.com/zeromicro/go-zero/rest/httpx"
 )
 
-func PeerUpdateChatMessagesHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
+func ListMessageReactionHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		var req types.PeerUpdateChatMessagesReq
+		var req types.ListMessageReactionReq
 		if err := httpx.Parse(r, &req); err != nil {
 			response.Response(r, w, nil, err)
 			return
 		}
 
-		l := logic.NewPeerUpdateChatMessagesLogic(r.Context(), svcCtx)
-		resp, err := l.PeerUpdateChatMessages(&req)
+		l := logic.NewListMessageReactionLogic(r.Context(), svcCtx)
+		resp, err := l.ListMessageReaction(&req)
 		response.Response(r, w, resp, err)
 	}
 }

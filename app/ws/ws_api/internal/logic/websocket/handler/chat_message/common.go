@@ -191,28 +191,6 @@ func convertToRpcMsg(msg json.RawMessage) (*chat_rpc.Msg, error) {
 			if originMsgId, ok := withdrawMsg["originMsgId"].(string); ok {
 				rpcMsg.WithdrawMsg.OriginMsgId = originMsgId
 			}
-			if originMsgMap, ok := withdrawMsg["originMsg"].(map[string]interface{}); ok {
-				jsonData, _ := json.Marshal(originMsgMap)
-				originMsg, _ := convertToRpcMsg(jsonData)
-				rpcMsg.WithdrawMsg.OriginMsg = originMsg
-			}
-		}
-	case 11:
-		if replyMsg, ok := msgData["replyMsg"].(map[string]interface{}); ok {
-			rpcMsg.ReplyMsg = &chat_rpc.ReplyMsg{}
-			if originMsgId, ok := replyMsg["originMsgId"].(string); ok {
-				rpcMsg.ReplyMsg.OriginMsgId = originMsgId
-			}
-			if originMsgMap, ok := replyMsg["originMsg"].(map[string]interface{}); ok {
-				jsonData, _ := json.Marshal(originMsgMap)
-				originMsg, _ := convertToRpcMsg(jsonData)
-				rpcMsg.ReplyMsg.OriginMsg = originMsg
-			}
-			if replyMsgInnerMap, ok := replyMsg["replyMsg"].(map[string]interface{}); ok {
-				jsonData, _ := json.Marshal(replyMsgInnerMap)
-				replyInnerMsg, _ := convertToRpcMsg(jsonData)
-				rpcMsg.ReplyMsg.ReplyMsg = replyInnerMsg
-			}
 		}
 	case 12:
 		if forwardMsg, ok := msgData["forwardMsg"].(map[string]interface{}); ok {
@@ -305,6 +283,14 @@ func convertToRpcMsg(msg json.RawMessage) (*chat_rpc.Msg, error) {
 	}
 	if v, ok := msgData["atAll"].(bool); ok {
 		rpcMsg.AtAll = v
+	}
+	// 回复引用元数据：可挂在任意消息类型上，服务端校验后回填 OriginSeq/OriginPreview
+	if reply, ok := msgData["reply"].(map[string]interface{}); ok {
+		ref := &chat_rpc.ReplyRef{}
+		if originMsgId, ok := reply["originMsgId"].(string); ok {
+			ref.OriginMsgId = originMsgId
+		}
+		rpcMsg.Reply = ref
 	}
 
 	return rpcMsg, nil

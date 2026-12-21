@@ -64,6 +64,11 @@ func (l *GetChatMessageLogic) GetChatMessage(in *chat_rpc.GetChatMessageReq) (*c
 		return &chat_rpc.GetChatMessageRes{Found: false}, nil
 	}
 
+	// 已撤回消息只回占位骨架，不下发原文
+	if row.Status == 2 {
+		row.Msg = message_models.WithdrawnPlaceholderMsg(row.MessageID)
+	}
+
 	sl := NewSendMsgLogic(l.ctx, l.svcCtx)
 	protoMsg, err := sl.convertCtypeMsgToGrpcMsg(*row.Msg)
 	if err != nil || protoMsg == nil {

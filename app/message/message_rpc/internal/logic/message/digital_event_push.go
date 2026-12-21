@@ -233,11 +233,6 @@ func extractTextContent(msg *ctype.Msg) string {
 	if msg == nil {
 		return ""
 	}
-	if msg.ReplyMsg != nil && msg.ReplyMsg.ReplyMsg != nil {
-		if text := extractTextContent(msg.ReplyMsg.ReplyMsg); text != "" {
-			return text
-		}
-	}
 	if msg.TextMsg != nil {
 		return msg.TextMsg.Content
 	}

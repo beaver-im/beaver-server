@@ -49,12 +49,9 @@ func (l *DeleteMessagesLogic) DeleteMessages(req *types.DeleteMessagesReq) (resp
 	// 对标大厂：这里不改主表状态，而是插入标记表，让同步和历史记录接口过滤
 	deleteRecords := make([]message_models.ChatUserDelete, 0)
 	for _, msgID := range req.MessageIDs {
-		// 生成版本号 (对标大厂：每条操作都有独立版本，确保多端增量同步的原子性)
-		version := l.svcCtx.VersionGen.GetNextVersion("chat_user_deletes", "user_id", req.UserID)
 		deleteRecords = append(deleteRecords, message_models.ChatUserDelete{
 			UserID:    req.UserID,
 			MessageID: msgID,
-			Version:   version,
 		})
 	}
 

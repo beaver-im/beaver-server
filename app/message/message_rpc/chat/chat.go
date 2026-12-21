@@ -39,6 +39,7 @@ type (
 	GetConversationMemberIDsRes             = chat_rpc.GetConversationMemberIDsRes
 	GetSyncMessageMediasReq                 = chat_rpc.GetSyncMessageMediasReq
 	GetSyncMessageMediasRes                 = chat_rpc.GetSyncMessageMediasRes
+	ReplyRef                                = chat_rpc.ReplyRef
 	GetUserConversationSettingsListByIdsReq = chat_rpc.GetUserConversationSettingsListByIdsReq
 	GetUserConversationSettingsListByIdsRes = chat_rpc.GetUserConversationSettingsListByIdsRes
 	GetUserConversationVersionsReq          = chat_rpc.GetUserConversationVersionsReq
@@ -58,15 +59,12 @@ type (
 	NotificationMsg                         = chat_rpc.NotificationMsg
 	RemoveConversationMembersReq            = chat_rpc.RemoveConversationMembersReq
 	RemoveConversationMembersRes            = chat_rpc.RemoveConversationMembersRes
-	ReplyMsg                                = chat_rpc.ReplyMsg
 	SendMsgReq                              = chat_rpc.SendMsgReq
 	SendMsgRes                              = chat_rpc.SendMsgRes
 	SendNotificationMessageReq              = chat_rpc.SendNotificationMessageReq
 	SendNotificationMessageRes              = chat_rpc.SendNotificationMessageRes
 	Sender                                  = chat_rpc.Sender
 	TextMsg                                 = chat_rpc.TextMsg
-	UpdateChatMessagesReq                   = chat_rpc.UpdateChatMessagesReq
-	UpdateChatMessagesRes                   = chat_rpc.UpdateChatMessagesRes
 	UpdateConversationReq                   = chat_rpc.UpdateConversationReq
 	UpdateConversationRes                   = chat_rpc.UpdateConversationRes
 	UserConversationSettingListById         = chat_rpc.UserConversationSettingListById
@@ -91,7 +89,6 @@ type (
 		GetChatMessage(ctx context.Context, in *GetChatMessageReq, opts ...grpc.CallOption) (*GetChatMessageRes, error)
 		GetSyncMessageMedias(ctx context.Context, in *GetSyncMessageMediasReq, opts ...grpc.CallOption) (*GetSyncMessageMediasRes, error)
 		ListChatMessages(ctx context.Context, in *ListChatMessagesReq, opts ...grpc.CallOption) (*ListChatMessagesRes, error)
-		UpdateChatMessages(ctx context.Context, in *UpdateChatMessagesReq, opts ...grpc.CallOption) (*UpdateChatMessagesRes, error)
 		ListConversations(ctx context.Context, in *ListConversationsReq, opts ...grpc.CallOption) (*ListConversationsRes, error)
 		GetConversationMemberIDs(ctx context.Context, in *GetConversationMemberIDsReq, opts ...grpc.CallOption) (*GetConversationMemberIDsRes, error)
 	}
@@ -180,11 +177,6 @@ func (m *defaultChat) GetSyncMessageMedias(ctx context.Context, in *GetSyncMessa
 func (m *defaultChat) ListChatMessages(ctx context.Context, in *ListChatMessagesReq, opts ...grpc.CallOption) (*ListChatMessagesRes, error) {
 	client := chat_rpc.NewMessageClient(m.cli.Conn())
 	return client.ListChatMessages(ctx, in, opts...)
-}
-
-func (m *defaultChat) UpdateChatMessages(ctx context.Context, in *UpdateChatMessagesReq, opts ...grpc.CallOption) (*UpdateChatMessagesRes, error) {
-	client := chat_rpc.NewMessageClient(m.cli.Conn())
-	return client.UpdateChatMessages(ctx, in, opts...)
 }
 
 func (m *defaultChat) ListConversations(ctx context.Context, in *ListConversationsReq, opts ...grpc.CallOption) (*ListConversationsRes, error) {

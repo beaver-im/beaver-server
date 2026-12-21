@@ -120,10 +120,14 @@ func (l *ChatHistoryLogic) ChatHistory(req *types.ChatHistoryReq) (resp *types.C
 	// 构建消息历史
 	var chatHistory []types.Message
 	for _, chat := range chatMessages {
-		// 转换消息内容
+		// 转换消息内容（已撤回消息只回占位骨架，不下发原文）
+		payload := chat.Msg
+		if chat.Status == 2 {
+			payload = message_models.WithdrawnPlaceholderMsg(chat.MessageID)
+		}
 		var msg types.Msg
-		if chat.Msg != nil {
-			err := convertCtypeMsgToTypesMsg(*chat.Msg, &msg)
+		if payload != nil {
+			err := convertCtypeMsgToTypesMsg(*payload, &msg)
 			if err != nil {
 				l.logger.Error(model.LogMsg{
 					Text: "消息内容转换失败",

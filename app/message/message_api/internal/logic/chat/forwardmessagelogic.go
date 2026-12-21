@@ -278,15 +278,6 @@ func (l *ForwardMessageLogic) convertModelToProtoMsg(m *ctype.Msg) *chat_rpc.Msg
 		if m.WithdrawMsg != nil {
 			rpcMsg.WithdrawMsg = &chat_rpc.WithdrawMsg{
 				OriginMsgId: m.WithdrawMsg.OriginMsgID,
-				OriginMsg:   l.convertModelToProtoMsg(m.WithdrawMsg.OriginMsg),
-			}
-		}
-	case ctype.ReplyMsgType:
-		if m.ReplyMsg != nil {
-			rpcMsg.ReplyMsg = &chat_rpc.ReplyMsg{
-				OriginMsgId: m.ReplyMsg.OriginMsgID,
-				OriginMsg:   l.convertModelToProtoMsg(m.ReplyMsg.OriginMsg),
-				ReplyMsg:    l.convertModelToProtoMsg(m.ReplyMsg.ReplyMsg),
 			}
 		}
 	case ctype.ForwardMsgType:

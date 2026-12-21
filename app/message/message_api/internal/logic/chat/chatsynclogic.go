@@ -103,11 +103,15 @@ func (l *ChatSyncLogic) ChatSync(req *types.ChatSyncReq) (resp *types.ChatSyncRe
 	var nextSeq int64 = req.FromSeq
 
 	for _, chat := range chats {
-		// 序列化消息内容
+		// 序列化消息内容（已撤回消息只回占位骨架，不下发原文）
+		payload := chat.Msg
+		if chat.Status == 2 {
+			payload = message_models.WithdrawnPlaceholderMsg(chat.MessageID)
+		}
 		msgJson := ""
-		if chat.Msg != nil {
+		if payload != nil {
 			// 将Msg结构体序列化为JSON字符串
-			msgBytes, err := json.Marshal(chat.Msg)
+			msgBytes, err := json.Marshal(payload)
 			if err != nil {
 				l.logger.Error(model.LogMsg{
 					Text: "消息内容序列化失败",
