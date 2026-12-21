@@ -1,0 +1,97 @@
+syntax = "v1"
+
+// ==================== 鉴权中心：会话注册/校验/作废（S2S 内部接口）====================
+// 三类票（beaver:user / beaver:admin / beaver:developer）共用这套会话契约，
+// 由 audience 字段分区；临时票 beaver:upload 不进会话，不在此契约内。
+
+type (
+	RegisterSessionReq {
+		SID      string `json:"sid"`
+		Audience string `json:"audience"`
+		UserID   string `json:"userId"`
+		DeviceID string `json:"deviceId,optional"`
+		Group    string `json:"group,optional"` // 互踢维度：C 端传槽位(app/desktop/web/miniapp)，其余可空按 deviceId
+		TTL      int64  `json:"ttl"` // 秒
+	}
+	RegisterSessionRes {}
+)
+
+type (
+	VerifySessionReq {
+		SID      string `json:"sid"`
+		Audience string `json:"audience"`
+		UserID   string `json:"userId"`
+		DeviceID string `json:"deviceId,optional"`
+	}
+	VerifySessionRes {
+		Valid bool   `json:"valid"`
+		Slot  string `json:"slot,optional"` // 会话槽位（C 端为设备槽位），网关凭它写 Beaver-Slot 转发头
+	}
+)
+
+type (
+	ListSessionsReq {
+		Audience string `json:"audience"`
+		UserID   string `json:"userId"`
+	}
+	SessionInfo {
+		Slot     string `json:"slot"`
+		DeviceID string `json:"deviceId"`
+	}
+	ListSessionsRes {
+		Sessions []SessionInfo `json:"sessions"`
+	}
+)
+
+type (
+	RevokeSessionReq {
+		Audience string `json:"audience"`
+		UserID   string `json:"userId"`
+		DeviceID string `json:"deviceId,optional"` // 非空=只踢该设备；空=该用户全端下线
+	}
+	RevokeSessionRes {}
+)
+
+type (
+	AuthTokenReq {
+		GrantType    string `json:"grantType,optional"`
+		ClientID     string `json:"clientId"`
+		ClientSecret string `json:"clientSecret"`
+	}
+	AuthTokenRes {
+		AccessToken string `json:"accessToken"`
+		TokenType   string `json:"tokenType"`
+		ExpiresIn   int64  `json:"expiresIn"`
+	}
+)
+
+@server (
+	group: auth_public
+)
+service auth_api {
+	@doc "机器票签发（client_credentials，靠 client_secret 自身鉴权，不走身份闸门）"
+	@handler authToken
+	post /beaver/api/auth/auth_public/v1/issue (AuthTokenReq) returns (AuthTokenRes)
+}
+
+@server (
+	group: session
+	middleware: S2s
+)
+service auth_api {
+	@doc "注册会话（登录成功后由登录服务 S2S 调用）"
+	@handler registerSession
+	post /beaver/api/auth/session/v1/register (RegisterSessionReq) returns (RegisterSessionRes)
+
+	@doc "校验会话（网关验签后 S2S 调用）"
+	@handler verifySession
+	post /beaver/api/auth/session/v1/verify (VerifySessionReq) returns (VerifySessionRes)
+
+	@doc "作废会话（登出/踢设备/改密 S2S 调用）"
+	@handler revokeSession
+	post /beaver/api/auth/session/v1/revoke (RevokeSessionReq) returns (RevokeSessionRes)
+
+	@doc "列出用户当前全部会话（设备列表等场景 S2S 调用）"
+	@handler listSessions
+	post /beaver/api/auth/session/v1/list (ListSessionsReq) returns (ListSessionsRes)
+}

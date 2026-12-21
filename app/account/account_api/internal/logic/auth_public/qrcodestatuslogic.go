@@ -87,11 +87,11 @@ func (l *QrcodeStatusLogic) QrcodeStatus(req *types.QrcodeStatusReq, client devi
 	}
 	user := infoRes.UserInfo
 
-	jwtExpireHours := QrcodeTokenExpireHours
+	jwtExpireSeconds := QrcodeTokenExpireHours * 3600
 	token, err := bindUserLogin(
 		l.svcCtx.DB, l.svcCtx.Redis,
 		user.UserId, user.NickName, req.DeviceID, req.ClientIP, client,
-		l.svcCtx.Config.Auth.User.AccessSecret, jwtExpireHours,
+		l.svcCtx.Config.Auth.User.AccessSecret, jwtExpireSeconds,
 		map[string]interface{}{"source": session.Source},
 	)
 	if err != nil {

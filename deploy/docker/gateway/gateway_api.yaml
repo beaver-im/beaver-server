@@ -65,3 +65,8 @@ AuthRules:
     Ticket: open
   - Pattern: ^/beaver-backend/
     Ticket: admin
+# 会话强制校验：验签后按票里的 sid 查鉴权中心，会话失效即 401。
+RemoteProxy:
+  auth:
+    BaseURL: http://127.0.0.1:20190
+    ClientSecret: beaver-s2s-auth-gateway-eafd6ca12f6a0ef59c4355a113bbc7ed

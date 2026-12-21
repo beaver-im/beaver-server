@@ -20,13 +20,10 @@
 package device
 
 import (
-	"encoding/json"
-	"fmt"
 	"time"
 
 	auth_models "beaver/app/account/account_models/auth"
 
-	"github.com/go-redis/redis"
 	"gorm.io/gorm"
 )
 
@@ -79,20 +76,4 @@ func Deactivate(db *gorm.DB, userID, deviceID string) error {
 	return db.Model(&auth_models.AuthDeviceModel{}).
 		Where("user_id = ? AND device_id = ?", userID, deviceID).
 		Update("is_active", false).Error
-}
-
-// SessionDeviceID 读取某槽位当前登录的 deviceId
-func SessionDeviceID(rdb *redis.Client, userID, slot string) (string, error) {
-	key := fmt.Sprintf("user_authentication_session:%s:%s", userID, slot)
-	raw, err := rdb.Get(key).Result()
-	if err != nil {
-		return "", err
-	}
-	var info struct {
-		DeviceID string `json:"device_id"`
-	}
-	if err := json.Unmarshal([]byte(raw), &info); err != nil {
-		return "", err
-	}
-	return info.DeviceID, nil
 }

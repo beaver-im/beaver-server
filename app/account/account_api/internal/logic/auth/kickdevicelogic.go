@@ -23,15 +23,17 @@ import (
 	pushcli "beaver/remote/push"
 	"context"
 	"errors"
-	"fmt"
 
 	"beaver/app/account/account_api/internal/svc"
 	"beaver/app/account/account_api/internal/types"
 	auth_models "beaver/app/account/account_models/auth"
 	"beaver/common/wsEnum/wsCommandConst"
 	"beaver/common/wsEnum/wsTypeConst"
+	authcli "beaver/remote/auth"
+	remotetype "beaver/types/remote/auth"
 	beaverlog "beaver/utils/beaverlog"
 	"beaver/utils/beaverlog/model"
+	"beaver/utils/jwts"
 )
 
 type KickDeviceLogic struct {
@@ -59,8 +61,18 @@ func (l *KickDeviceLogic) KickDevice(req *types.KickDeviceReq) (*types.KickDevic
 		return nil, errors.New("设备不存在")
 	}
 
-	redisKey := fmt.Sprintf("user_authentication_session:%s:%s", req.UserID, device.DeviceType)
-	l.svcCtx.Redis.Del(redisKey)
+	// 作废鉴权中心会话：踢设备后该设备 token 立即失效。
+	if err := authcli.RevokeSessionApi(l.ctx, remotetype.RevokeSessionReq{
+		Audience: jwts.AudienceUser,
+		UserID:   req.UserID,
+		DeviceID: req.DeviceID,
+	}); err != nil {
+		l.logger.Error(model.LogMsg{
+			Text: "作废会话失败",
+			Data: map[string]any{"userId": req.UserID, "deviceId": req.DeviceID, "err": err.Error()},
+		})
+		return nil, err
+	}
 
 	l.svcCtx.DB.Model(&device).Update("is_active", false)
 

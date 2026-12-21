@@ -21,15 +21,14 @@ package logic
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"time"
 
 	"beaver/app/account/account_api/internal/svc"
 	"beaver/app/account/account_api/internal/types"
+	authcli "beaver/remote/auth"
+	remotetype "beaver/types/remote/auth"
 	beaverlog "beaver/utils/beaverlog"
 	"beaver/utils/beaverlog/model"
-	"beaver/utils/device"
 	"beaver/utils/jwts"
 )
 
@@ -61,51 +60,27 @@ func (l *AuthenticationLogic) Authentication(req *types.AuthenticationReq) (*typ
 		return nil, errors.New("认证失败")
 	}
 
-	groups := device.KickSlots()
-
-	var sessionKey string
-	var loginInfo map[string]interface{}
-	for _, g := range groups {
-		if g == "" {
-			continue
-		}
-		key := "user_authentication_session:" + claims.UserID + ":" + g
-		val, err := l.svcCtx.Redis.Get(key).Result()
-		if err != nil {
-			continue
-		}
-		var info map[string]interface{}
-		if json.Unmarshal([]byte(val), &info) != nil {
-			continue
-		}
-		storedToken, _ := info["token"].(string)
-		if storedToken != req.Token {
-			continue
-		}
-		if claims.DeviceID != "" {
-			if storedDeviceID, ok := info["device_id"].(string); ok && storedDeviceID != claims.DeviceID {
-				l.logger.Warn(model.LogMsg{
-					Text: "设备标识不匹配",
-					Data: map[string]any{"userId": claims.UserID},
-				})
-				return nil, errors.New("设备标识符不匹配")
-			}
-		}
-		sessionKey = key
-		loginInfo = info
-		break
-	}
-	if loginInfo == nil {
+	// 会话权威在鉴权中心：sid 查不到即失效（重新登录/登出/踢设备/改密当场生效）。
+	res, err := authcli.VerifySessionApi(l.ctx, remotetype.VerifySessionReq{
+		SID:      claims.SID,
+		Audience: jwts.AudienceUser,
+		UserID:   claims.UserID,
+		DeviceID: claims.DeviceID,
+	})
+	if err != nil || res == nil || !res.Valid {
 		l.logger.Warn(model.LogMsg{
 			Text: "令牌已失效",
-			Data: map[string]any{"userId": claims.UserID},
+			Data: map[string]any{"userId": claims.UserID, "err": errStr(err)},
 		})
 		return nil, errors.New("token已失效")
 	}
 
-	loginInfo["last_active"] = time.Now().Format("2006-01-02 15:04:05")
-	updated, _ := json.Marshal(loginInfo)
-	l.svcCtx.Redis.Set(sessionKey, string(updated), time.Hour*time.Duration(l.svcCtx.Config.Auth.User.AccessExpire))
-
 	return &types.AuthenticationRes{UserID: claims.UserID}, nil
+}
+
+func errStr(err error) string {
+	if err == nil {
+		return ""
+	}
+	return err.Error()
 }

@@ -34,6 +34,7 @@ import (
 	"beaver/core/coreredis"
 	versionPkg "beaver/core/version"
 	assetcli "beaver/remote/asset"
+	authcli "beaver/remote/auth"
 	opencli "beaver/remote/open"
 	pushcli "beaver/remote/push"
 
@@ -70,6 +71,8 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	if c.RemoteProxy.Asset.BaseURL != "" && c.RemoteProxy.Asset.ClientSecret != "" {
 		assetcli.Init(c.Name, c.RemoteProxy.Asset.ClientSecret)
 	}
+	// 装配鉴权中心出站客户端：登录注册会话、登出/踢设备/改密作废会话。
+	authcli.Init(c.Name, c.RemoteProxy.Auth.ClientSecret)
 
 	return &ServiceContext{
 		Config:          c,

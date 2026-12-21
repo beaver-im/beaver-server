@@ -26,11 +26,11 @@ import (
 	"beaver/app/account/account_rpc/internal/svc"
 	"beaver/app/account/account_rpc/pb"
 	"beaver/core/coreonline"
+	authcli "beaver/remote/auth"
+	remotetype "beaver/types/remote/auth"
+	"beaver/utils/jwts"
 	beaverlog "beaver/utils/beaverlog"
 	"beaver/utils/beaverlog/model"
-	"beaver/utils/device"
-
-	"github.com/go-redis/redis"
 )
 
 type ListUserDevicesLogic struct {
@@ -60,26 +60,22 @@ func (l *ListUserDevicesLogic) ListUserDevices(in *pb.ListUserDevicesReq) (*pb.L
 	}
 
 	onlineDeviceIDs := make(map[string]bool)
-	for _, slot := range device.KickSlots() {
-		if !coreonline.IsSlotOnline(l.svcCtx.Redis, in.UserId, slot) {
-			continue
+	// 会话槽位→设备映射取自鉴权中心（会话唯一真源）。
+	sessions, err := authcli.ListSessionsApi(l.ctx, remotetype.ListSessionsReq{
+		Audience: jwts.AudienceUser,
+		UserID:   in.UserId,
+	})
+	if err != nil {
+		l.logger.Error(model.LogMsg{
+			Text: "查询会话列表失败",
+			Data: map[string]any{"userId": in.UserId, "err": err.Error()},
+		})
+		return nil, err
+	}
+	for _, s := range sessions.Sessions {
+		if coreonline.IsSlotOnline(l.svcCtx.Redis, in.UserId, s.Slot) {
+			onlineDeviceIDs[s.DeviceID] = true
 		}
-		deviceID, err := device.SessionDeviceID(l.svcCtx.Redis, in.UserId, slot)
-		if err == redis.Nil {
-			continue
-		}
-		if err != nil {
-			l.logger.Error(model.LogMsg{
-				Text: "读取会话设备失败",
-				Data: map[string]any{
-					"userId": in.UserId,
-					"slot":   slot,
-					"err":    err.Error(),
-				},
-			})
-			return nil, err
-		}
-		onlineDeviceIDs[deviceID] = true
 	}
 
 	list := make([]*pb.UserDeviceItem, 0, len(devices))

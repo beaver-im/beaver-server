@@ -21,13 +21,15 @@ package logic
 
 import (
 	"context"
-	"fmt"
 
 	"beaver/app/account/account_api/internal/svc"
 	"beaver/app/account/account_api/internal/types"
+	authcli "beaver/remote/auth"
+	remotetype "beaver/types/remote/auth"
 	beaverlog "beaver/utils/beaverlog"
 	"beaver/utils/beaverlog/model"
 	"beaver/utils/device"
+	"beaver/utils/jwts"
 )
 
 type LogoutLogic struct {
@@ -45,9 +47,17 @@ func NewLogoutLogic(ctx context.Context, svcCtx *svc.ServiceContext) *LogoutLogi
 }
 
 func (l *LogoutLogic) Logout(req *types.LogoutReq) (*types.LogoutRes, error) {
-	for _, group := range device.KickSlots() {
-		key := fmt.Sprintf("user_authentication_session:%s:%s", req.UserID, group)
-		l.svcCtx.Redis.Del(key)
+	// 作废鉴权中心会话：按设备精确作废当前登录态，旧 token 立即失效。
+	if err := authcli.RevokeSessionApi(l.ctx, remotetype.RevokeSessionReq{
+		Audience: jwts.AudienceUser,
+		UserID:   req.UserID,
+		DeviceID: req.DeviceID,
+	}); err != nil {
+		l.logger.Error(model.LogMsg{
+			Text: "作废会话失败",
+			Data: map[string]any{"userId": req.UserID, "deviceId": req.DeviceID, "err": err.Error()},
+		})
+		return nil, err
 	}
 
 	if err := device.Deactivate(l.svcCtx.DB, req.UserID, req.DeviceID); err != nil {

@@ -74,8 +74,13 @@ func (l *EmailRegisterLogic) EmailRegister(req *types.EmailRegisterReq) (*types.
 		return nil, errors.New("注册失败")
 	}
 
+	hash, err := pwd.HahPwd(req.Password)
+	if err != nil {
+		l.logger.Error(model.LogMsg{Text: "密码哈希失败", Data: map[string]any{"email": req.Email, "err": err.Error()}})
+		return nil, errors.New("注册失败")
+	}
 	if err := l.svcCtx.DB.Create(&auth_models.AuthCredentialModel{
-		UserID: createRes.UserID, Password: pwd.HahPwd(req.Password),
+		UserID: createRes.UserID, Password: hash,
 	}).Error; err != nil {
 		l.logger.Error(model.LogMsg{
 			Text: "创建用户凭证失败",

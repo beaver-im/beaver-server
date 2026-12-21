@@ -52,7 +52,7 @@ func NewChatWebsocketLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Cha
 	}
 }
 func (l *ChatWebsocketLogic) ChatWebsocket(req *types.WsReq, w http.ResponseWriter, r *http.Request) (resp *types.WsRes, err error) {
-	trustedUserID, id, authErr := ws_auth.VerifyNorthboundWs(r, req.UserID, l.svcCtx.Redis)
+	trustedUserID, id, authErr := ws_auth.VerifyNorthboundWs(r, req.UserID)
 	preciseType := id.DeviceOS
 	deviceGroup := id.Slot
 	if authErr != nil {

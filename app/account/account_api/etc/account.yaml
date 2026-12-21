@@ -12,6 +12,10 @@ RemoteProxy:
   asset:
     BaseURL: http://127.0.0.1:20600
     ClientSecret: beaver-s2s-asset-account-8f3e2a1c9b7d4e6f8a0c1d2e3f4a5b6c
+  # Auth 鉴权中心：会话注册/校验/作废（client_credentials 换票），凭据非签名密钥。
+  auth:
+    BaseURL: http://127.0.0.1:20190
+    ClientSecret: beaver-s2s-auth-account-89062c7a83396ce5116e2385a0c8036f
 Name: account
 Host: 0.0.0.0
 Port: 20100

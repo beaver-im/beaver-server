@@ -62,7 +62,12 @@ func (l *ResetPasswordLogic) ResetPassword(in *pb.ResetPasswordReq) (*pb.ResetPa
 		return nil, errors.New("用户凭证不存在")
 	}
 
-	credential.Password = pwd.HahPwd(in.NewPassword)
+	hash, err := pwd.HahPwd(in.NewPassword)
+	if err != nil {
+		l.logger.Error(model.LogMsg{Text: "密码哈希失败", Data: map[string]any{"userId": in.UserId, "err": err.Error()}})
+		return nil, errors.New("密码处理失败")
+	}
+	credential.Password = hash
 	if err := l.svcCtx.DB.Save(&credential).Error; err != nil {
 		l.logger.Error(model.LogMsg{
 			Text: "重置密码失败",

@@ -63,9 +63,15 @@ func (l *CreateCredentialLogic) CreateCredential(in *pb.CreateCredentialReq) (*p
 		return nil, errors.New("用户凭证已存在")
 	}
 
+	hash, err := pwd.HahPwd(in.Password)
+	if err != nil {
+		l.logger.Error(model.LogMsg{Text: "密码哈希失败", Data: map[string]any{"userId": in.UserId, "err": err.Error()}})
+		return nil, errors.New("密码处理失败")
+	}
+
 	credential = auth_models.AuthCredentialModel{
 		UserID:   in.UserId,
-		Password: pwd.HahPwd(in.Password),
+		Password: hash,
 	}
 
 	err = l.svcCtx.DB.Create(&credential).Error

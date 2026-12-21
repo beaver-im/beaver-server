@@ -71,7 +71,12 @@ func (l *UpdatePasswordLogic) UpdatePassword(in *pb.UpdatePasswordReq) (*pb.Upda
 		return nil, errors.New("旧密码错误")
 	}
 
-	credential.Password = pwd.HahPwd(in.NewPassword)
+	hash, err := pwd.HahPwd(in.NewPassword)
+	if err != nil {
+		l.logger.Error(model.LogMsg{Text: "密码哈希失败", Data: map[string]any{"userId": in.UserId, "err": err.Error()}})
+		return nil, errors.New("密码处理失败")
+	}
+	credential.Password = hash
 	err = l.svcCtx.DB.Save(&credential).Error
 	if err != nil {
 		l.logger.Error(model.LogMsg{

@@ -20,25 +20,21 @@
 package pwd
 
 import (
-	"log"
-
 	"golang.org/x/crypto/bcrypt"
 )
 
-func HahPwd(pwd string) string {
+// HahPwd 生成 bcrypt 哈希。失败（如密码超过 72 字节）必须返回错误，
+// 绝不能静默落库空哈希——否则账号看起来创建成功却永远无法登录。
+func HahPwd(pwd string) (string, error) {
 	hash, err := bcrypt.GenerateFromPassword([]byte(pwd), bcrypt.DefaultCost)
 	if err != nil {
-		log.Println(err)
+		return "", err
 	}
-	return string(hash)
+	return string(hash), nil
 }
 
 func CheckPad(hashPad string, pwd string) bool {
 	byteHash := []byte(hashPad)
 	err := bcrypt.CompareHashAndPassword(byteHash, []byte(pwd))
-	if err != nil {
-		log.Println(err)
-		return false
-	}
-	return true
+	return err == nil
 }

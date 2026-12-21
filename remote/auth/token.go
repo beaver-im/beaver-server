@@ -1,0 +1,50 @@
+/*
+ * Copyright (c) 2024-2026 Beaver IM Team
+ * SPDX-License-Identifier: MIT
+ * Project: beaver-server
+ * https://github.com/beaver-im/beaver-server
+ *
+ * 中文：
+ * 本文件为海狸 IM（Beaver IM）开源项目源代码。
+ * 版权所有 © 2024-2026 Beaver IM Team，基于 MIT 协议授权。
+ * 禁止删除、篡改或替换本文件头部版权与许可声明。
+ * 使用与商业授权说明：https://beaver-im.github.io/beaver-docs/community/license.html
+ *
+ * English:
+ * This file is part of the Beaver IM open-source project.
+ * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
+ * Do not remove, alter, or replace this copyright and license header.
+ * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
+ */
+
+package auth
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"beaver/commonconfig"
+	remotetype "beaver/types/remote"
+	"beaver/utils/ajax"
+)
+
+// GetTokenApi 用 client_credentials 换一次出站令牌，返回 accessToken 与有效期（秒，0 表示对端没给）。
+//
+// auth_api 自带换票端点 POST /beaver/api/auth/auth_public/v1/issue（与 account_api 同构）。
+// 调用方只持有 clientID/clientSecret 凭据，不持有签名密钥；地址与凭据都在本文件，
+// 缓存与带票发包在 session.go，业务侧只管调 RegisterSessionApi / VerifySessionApi / RevokeSessionApi。
+func GetTokenApi(ctx context.Context, clientID, clientSecret string) (string, int, error) {
+	out, err := ajax.Post[remotetype.TokenResponse](ctx, commonconfig.AuthUrl,
+		"/beaver/api/auth/auth_public/v1/issue", nil, remotetype.TokenRequest{
+			ClientID:     clientID,
+			ClientSecret: clientSecret,
+		})
+	if err != nil {
+		return "", 0, fmt.Errorf("换票失败: %w", err)
+	}
+	if out.AccessToken == "" {
+		return "", 0, errors.New("换票响应缺少 accessToken")
+	}
+	return out.AccessToken, out.ExpiresIn, nil
+}

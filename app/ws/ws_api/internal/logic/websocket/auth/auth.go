@@ -25,14 +25,16 @@ import (
 	"strings"
 
 	"beaver/utils/device"
-
-	"github.com/go-redis/redis"
 )
 
-const headerUserID = "Beaver-User-Id"
+const (
+	headerUserID = "Beaver-User-Id"
+	headerSlot   = "Beaver-Slot" // 网关会话校验通过后写入的会话槽位（客户端自带值已被网关剥离）
+)
 
-// VerifyNorthboundWs 北向 WS：信网关身份头 + deviceId 对齐登录会话（无需每次带 mode/os）
-func VerifyNorthboundWs(r *http.Request, queryUserID string, rdb *redis.Client) (trustedUserID string, id device.ClientIdentity, err error) {
+// VerifyNorthboundWs 北向 WS：信网关身份头 + 会话槽位头。
+// 会话有效性由网关在握手时强制校验（fail-closed），本层只做参数完备性检查，不再查任何会话存储。
+func VerifyNorthboundWs(r *http.Request, queryUserID string) (trustedUserID string, id device.ClientIdentity, err error) {
 	uid := strings.TrimSpace(r.Header.Get(headerUserID))
 	if uid == "" {
 		return "", id, errors.New("未登录")
@@ -47,9 +49,9 @@ func VerifyNorthboundWs(r *http.Request, queryUserID string, rdb *redis.Client) 
 		return "", id, errors.New("设备标识符无效")
 	}
 
-	slot, _, err := device.FindLoginSession(rdb, uid, deviceID)
-	if err != nil {
-		return "", id, err
+	slot := strings.TrimSpace(r.Header.Get(headerSlot))
+	if slot == "" {
+		return "", id, errors.New("缺少会话槽位")
 	}
 
 	id = device.ClientIdentity{

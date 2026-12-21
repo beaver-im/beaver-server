@@ -206,9 +206,13 @@ func ensureCredential(authDB *gorm.DB, userID string) error {
 	var credential auth_models.AuthCredentialModel
 	err := authDB.Where("user_id = ?", userID).First(&credential).Error
 	if err == gorm.ErrRecordNotFound {
+		hash, err := pwd.HahPwd(defaultUserPassword)
+		if err != nil {
+			return fmt.Errorf("默认密码哈希失败(userId=%s): %w", userID, err)
+		}
 		credential = auth_models.AuthCredentialModel{
 			UserID:   userID,
-			Password: pwd.HahPwd(defaultUserPassword),
+			Password: hash,
 		}
 		if err := authDB.Create(&credential).Error; err != nil {
 			return fmt.Errorf("创建默认用户凭证失败(userId=%s): %w", userID, err)

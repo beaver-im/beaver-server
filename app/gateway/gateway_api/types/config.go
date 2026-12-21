@@ -40,6 +40,8 @@ type Config struct {
 	Assertion      AssertionConfig          `json:",optional"`
 	PublicPatterns       []string   `json:",optional"`
 	AuthRules            []AuthRule `json:",optional"`
+	// RemoteProxy 出站端点注册表：auth 指向鉴权中心，验签后强制查会话。
+	RemoteProxy commonconfig.RemoteProxy `json:",optional"`
 }
 
 // AuthRule 一条鉴权平面规则：路径正则 → 外部票类型（beaver/open/admin/public）。

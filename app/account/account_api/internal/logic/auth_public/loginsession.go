@@ -20,12 +20,13 @@
 package logic
 
 import (
-	"encoding/json"
+	"context"
 	"errors"
-	"fmt"
 	"time"
 
 	auth_models "beaver/app/account/account_models/auth"
+	authcli "beaver/remote/auth"
+	remotetype "beaver/types/remote/auth"
 	"beaver/utils/device"
 	"beaver/utils/jwts"
 
@@ -33,42 +34,44 @@ import (
 	"gorm.io/gorm"
 )
 
-// bindUserLogin 登录成功：JWT(deviceId) + Redis 槽位会话 + 设备表（仅在登录域调用）
+// bindUserLogin 登录成功：JWT(deviceId+sid) + 设备表 + 鉴权中心注册会话（仅在登录域调用）。
+//
+// sid 是会话唯一标识：网关验签后凭它查鉴权中心，重新登录/登出/踢设备/改密后旧 token 立即失效。
+// 会话真源唯一：鉴权中心。设备槽位、deviceId 全部随会话注册带上，不再维护本域会话 key。
+// tokenExpireSeconds 单位为秒，与 JWT 的 exp 和会话 TTL 一致。
 func bindUserLogin(
 	db *gorm.DB,
 	rdb *redis.Client,
 	userID, nickName, deviceID, clientIP string,
 	client device.ClientIdentity,
 	accessSecret string,
-	tokenExpireHours int,
+	tokenExpireSeconds int,
 	extraSession map[string]interface{},
 ) (token string, err error) {
 	if client.Slot == "" || !device.ValidMode(client.Mode) {
 		return "", errors.New("不支持的设备类型")
 	}
+	sid := jwts.NewSID()
 	token, err = jwts.GenToken(jwts.JwtPayLoad{
 		NickName: nickName,
 		UserID:   userID,
 		DeviceID: deviceID,
-	}, accessSecret, tokenExpireHours, jwts.AudienceUser)
+		SID:      sid,
+	}, accessSecret, tokenExpireSeconds, jwts.AudienceUser)
 	if err != nil {
 		return "", errors.New("服务内部异常")
 	}
 
-	loginInfo := map[string]interface{}{
-		"token":        token,
-		"device_id":    deviceID,
-		"device_type":  client.DeviceOS,
-		"device_group": client.Slot,
-		"login_time":   time.Now().Format("2006-01-02 15:04:05"),
-	}
-	for k, v := range extraSession {
-		loginInfo[k] = v
-	}
-	payload, _ := json.Marshal(loginInfo)
-	key := fmt.Sprintf("user_authentication_session:%s:%s", userID, client.Slot)
-	if err = rdb.Set(key, string(payload), time.Duration(tokenExpireHours)*time.Hour).Err(); err != nil {
-		return "", errors.New("服务内部异常")
+	// 注册到鉴权中心：同一 (user, slot) 的旧 sid 当场覆盖，旧 token 立即失效。
+	if err = authcli.RegisterSessionApi(context.Background(), remotetype.RegisterSessionReq{
+		SID:      sid,
+		Audience: jwts.AudienceUser,
+		UserID:   userID,
+		DeviceID: deviceID,
+		Group:    client.Slot,
+		TTL:      int64(tokenExpireSeconds),
+	}); err != nil {
+		return "", errors.New("注册会话失败")
 	}
 
 	_ = device.UpsertOnLogin(db, userID, deviceID, client.Profile, clientIP)

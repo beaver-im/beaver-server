@@ -27,9 +27,12 @@ import (
 	"beaver/app/account/account_api/internal/types"
 	auth_models "beaver/app/account/account_models/auth"
 	accttypes "beaver/app/account/account_rpc/pb"
+	authcli "beaver/remote/auth"
+	remotetype "beaver/types/remote/auth"
 	"beaver/utils/authlock"
 	beaverlog "beaver/utils/beaverlog"
 	"beaver/utils/beaverlog/model"
+	"beaver/utils/jwts"
 	"beaver/utils/pwd"
 )
 
@@ -68,10 +71,27 @@ func (l *ResetPasswordLogic) ResetPassword(req *types.ResetPasswordReq) (*types.
 		})
 		return nil, fmt.Errorf("重置密码失败")
 	}
-	credential.Password = pwd.HahPwd(req.Password)
+	hash, err := pwd.HahPwd(req.Password)
+	if err != nil {
+		l.logger.Error(model.LogMsg{Text: "密码哈希失败", Data: map[string]any{"userId": searchRes.UserInfo.UserId, "err": err.Error()}})
+		return nil, fmt.Errorf("重置密码失败")
+	}
+	credential.Password = hash
 	if err := l.svcCtx.DB.Save(&credential).Error; err != nil {
 		l.logger.Error(model.LogMsg{
 			Text: "重置密码失败",
+			Data: map[string]any{"userId": searchRes.UserInfo.UserId, "err": err.Error()},
+		})
+		return nil, fmt.Errorf("重置密码失败")
+	}
+
+	// 重置密码后全端下线：作废该用户在 C 端平面的全部会话。
+	if err := authcli.RevokeSessionApi(l.ctx, remotetype.RevokeSessionReq{
+		Audience: jwts.AudienceUser,
+		UserID:   searchRes.UserInfo.UserId,
+	}); err != nil {
+		l.logger.Error(model.LogMsg{
+			Text: "重置密码后作废会话失败",
 			Data: map[string]any{"userId": searchRes.UserInfo.UserId, "err": err.Error()},
 		})
 		return nil, fmt.Errorf("重置密码失败")

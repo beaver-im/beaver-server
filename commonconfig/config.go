@@ -66,6 +66,7 @@ type RemoteProxy struct {
 	Agent   Endpoint `json:"agent,optional"`
 	Push    Endpoint `json:"push,optional"`
 	Asset   Endpoint `json:"asset,optional"`
+	Auth    Endpoint `json:"auth,optional"`
 }
 
 // 各对端服务域名，由 Load 从服务自己的 yaml 灌入。
@@ -77,6 +78,7 @@ var (
 	AgentUrl  string
 	PushUrl   string
 	AssetUrl  string
+	AuthUrl   string
 )
 
 // Load 由各服务 NewServiceContext 在装配依赖前调一次。
@@ -88,4 +90,5 @@ func Load(p RemoteProxy) {
 	AgentUrl = p.Agent.BaseURL
 	PushUrl = p.Push.BaseURL
 	AssetUrl = p.Asset.BaseURL
+	AuthUrl = p.Auth.BaseURL
 }

@@ -24,9 +24,11 @@ import (
 	"beaver/commonconfig"
 	"beaver/common/etcd"
 	"beaver/common/traceid"
+	authcli "beaver/remote/auth"
 	"beaver/utils/assertion"
 	beaverlog "beaver/utils/beaverlog"
 	"beaver/utils/beaverlog/model"
+	"beaver/utils/device"
 	"bufio"
 	"bytes"
 	"encoding/json"
@@ -63,9 +65,10 @@ func writeErrorResponse(res http.ResponseWriter, msg string, statusCode int, uui
 // Proxy 做外部票验签 + 身份头规范化 + 网关断言注入 + 服务发现反向代理。
 // 业务用 JWKS 验网关公钥（北向）或本团队 S2S（东西向）；身份由断言载荷重建。
 type Proxy struct {
-	Config types.Config
-	auth   authMatcher // 预编译的公开/鉴权正则，NewProxy 装配
-	signer *assertion.Signer
+	Config   types.Config
+	auth     authMatcher   // 预编译的公开/鉴权正则，NewProxy 装配
+	signer   *assertion.Signer
+	sessions *sessionCache // 会话校验结果本地缓存（3s TTL）
 }
 
 // NewProxy 用配置构造代理，预编译鉴权正则并装配断言签发器；任一失败即返回错误，调用方须 fail-fast。
@@ -89,7 +92,10 @@ func NewProxy(config types.Config) (*Proxy, error) {
 	if err != nil {
 		return nil, fmt.Errorf("网关断言签发器: %w", err)
 	}
-	return &Proxy{Config: config, auth: matcher, signer: signer}, nil
+	// 装配鉴权中心出站客户端：验签后每请求强制查会话（sid 失效即 401，本地 3s 缓存挡重复查询）。
+	commonconfig.Load(config.RemoteProxy)
+	authcli.Init(config.Name, config.RemoteProxy.Auth.ClientSecret)
+	return &Proxy{Config: config, auth: matcher, signer: signer, sessions: newSessionCache()}, nil
 }
 
 type statusRecorder struct {
@@ -238,6 +244,17 @@ func (p Proxy) ServeHTTP(res http.ResponseWriter, req *http.Request) {
 		writeAuthError(rec, err.Error())
 		finish("网关终端校验失败", "warn", map[string]any{"reason": err.Error()})
 		return
+	}
+	// 会话强制校验：验签后再查鉴权中心，sid 失效即 401（重新登录/登出/踢设备当场生效）。
+	// 校验通过时带回会话槽位，写 Beaver-Slot 转发头（下游 WS 等凭它定位设备，无槽位不写）。
+	slot, err := p.verifySession(ctx, kind, userClaims, device.ReadDeviceID(req))
+	if err != nil {
+		writeAuthError(rec, err.Error())
+		finish("会话校验失败", "warn", map[string]any{"reason": err.Error()})
+		return
+	}
+	if slot != "" {
+		req.Header.Set(HeaderSlot, slot)
 	}
 	if err := p.injectGatewayAssertion(req, kind); err != nil {
 		writeErrorResponse(rec, "身份断言注入失败", http.StatusInternalServerError, serverTrace)

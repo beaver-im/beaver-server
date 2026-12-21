@@ -1,0 +1,32 @@
+Name: auth
+Host: 0.0.0.0
+Port: 20190
+Log:
+  Encoding: json
+  TimeFormat: 2006-01-02T15:04:05
+  KeepDays: 7
+  Level: info
+  Stat: false
+Etcd:
+  Hosts:
+  - 127.0.0.1:2379
+  User: root
+  Pass: 'root123456'
+# 会话 Redis：鉴权中心独占，与其它业务服务的业务库分离（这里用独立 DB 9）。
+Redis:
+  Addr: 127.0.0.1:6379
+  Password: '123456'
+  DB: 9
+# S2S 入站：Secret 是本服务签票密钥；Clients 是允许换票的调用方注册表，
+# 各调用方凭 clientID+clientSecret 走 auth_public/v1/issue 换票（client_credentials）。
+S2S:
+  Secret: beaver-s2s-auth-ef139eab09fe6556597ed714013e451f
+  Clients:
+    gateway:
+      ClientSecret: beaver-s2s-auth-gateway-eafd6ca12f6a0ef59c4355a113bbc7ed
+    account:
+      ClientSecret: beaver-s2s-auth-account-89062c7a83396ce5116e2385a0c8036f
+    open:
+      ClientSecret: beaver-s2s-auth-open-3740c907349d7b64673c653412f0b874
+    backend:
+      ClientSecret: beaver-s2s-auth-backend-42eb063f1e3f29e598e273980c64529d

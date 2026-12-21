@@ -39,6 +39,7 @@ import (
 const (
 	HeaderUserID      = "Beaver-User-Id"
 	HeaderAdminID     = "Beaver-Admin-Id"
+	HeaderSlot        = "Beaver-Slot" // 会话槽位（会话校验后写入，WS 等下游凭它定位设备槽位）
 	HeaderPartnerID   = "X-Partner-Id"
 	HeaderServiceName = "X-Service-Name"
 	HeaderLegacyUser  = "X-User-Id"
@@ -48,7 +49,7 @@ const (
 
 // 客户端可伪造、网关必须先剥后写的身份头。
 var spoofableHeaders = []string{
-	HeaderUserID, HeaderAdminID, HeaderLegacyUser, HeaderPartnerID, HeaderServiceName,
+	HeaderUserID, HeaderAdminID, HeaderSlot, HeaderLegacyUser, HeaderPartnerID, HeaderServiceName,
 }
 
 // ticketKind 外部票平面。三类票密钥各自独立成段（见 jwtBeaver/jwtOpen/jwtAdmin.go），
