@@ -20,8 +20,8 @@
 package main
 
 import (
-	"beaver/commonconfig"
 	"beaver/common/zrpc_interceptor"
+	"beaver/commonconfig"
 	"flag"
 	"fmt"
 

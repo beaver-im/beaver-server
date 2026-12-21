@@ -46,6 +46,8 @@ func NewGetUnreadSummaryLogic(ctx context.Context, svcCtx *svc.ServiceContext) *
 	}
 }
 
+// GetUnreadSummary 未读口径：收件箱行未单独标记已读，且版本高于该分类的已读水位。
+// 用单调递增的 version 做水位，不依赖时间比较（避免时钟漂移与 DATETIME/时间戳混比）。
 func (l *GetUnreadSummaryLogic) GetUnreadSummary(req *types.GetUnreadSummaryReq) (resp *types.GetUnreadSummaryRes, err error) {
 	resp = &types.GetUnreadSummaryRes{Total: 0, ByCat: []types.CategoryUnreadItem{}}
 
@@ -53,41 +55,35 @@ func (l *GetUnreadSummaryLogic) GetUnreadSummary(req *types.GetUnreadSummaryReq)
 		return resp, nil
 	}
 
-	// 使用 scenes 作为类别过滤兜底
 	cats := req.Categories
 	if len(cats) == 0 && len(req.Scenes) > 0 {
 		cats = req.Scenes
 	}
-
-	// 如果没有指定分类，默认查询所有分类
 	if len(cats) == 0 {
 		cats = []string{notification_models.CategorySocial, notification_models.CategoryGroup, notification_models.CategoryMoment}
 	}
 
-	// 为每个分类计算结合游标时间的未读数
+	var cursors []notification_models.NotificationRead
+	if err = l.svcCtx.DB.WithContext(l.ctx).
+		Where("user_id = ? AND category IN ?", req.UserID, cats).
+		Find(&cursors).Error; err != nil && err != gorm.ErrRecordNotFound {
+		l.logger.Error(model.LogMsg{
+			Text: "查询通知已读游标失败",
+			Data: map[string]any{"userId": req.UserID, "err": err.Error()},
+		})
+		return nil, err
+	}
+	cursorVersion := make(map[string]int64, len(cursors))
+	for _, c := range cursors {
+		cursorVersion[c.Category] = c.Version
+	}
+
 	for _, category := range cats {
-		// 获取该分类的游标时间
-		var cursor notification_models.NotificationRead
-		err := l.svcCtx.DB.WithContext(l.ctx).
-			Where("user_id = ? AND category = ?", req.UserID, category).
-			First(&cursor).Error
-
-		var lastReadAt int64
-		if err == nil && cursor.LastReadAt != nil {
-			lastReadAt = cursor.LastReadAt.Unix()
-		}
-
-		// 计算未读数：created_at > last_read_at 且 is_read = false
 		var unreadCount int64
 		query := l.svcCtx.DB.WithContext(l.ctx).
 			Model(&notification_models.NotificationInbox{}).
-			Where("user_id = ? AND category = ? AND is_read = ? AND is_deleted = ?",
-				req.UserID, category, false, false)
-
-		// 如果有游标时间，只统计游标时间之后的未读通知
-		if lastReadAt > 0 {
-			query = query.Where("created_at > ?", lastReadAt)
-		}
+			Where("user_id = ? AND category = ? AND is_read = ? AND is_deleted = ? AND status = ? AND version > ?",
+				req.UserID, category, false, false, 1, cursorVersion[category])
 
 		if err = query.Count(&unreadCount).Error; err != nil && err != gorm.ErrRecordNotFound {
 			l.logger.Error(model.LogMsg{

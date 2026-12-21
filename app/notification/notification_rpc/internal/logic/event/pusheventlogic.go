@@ -60,12 +60,36 @@ func (l *PushEventLogic) PushEvent(in *pb.PushEventReq) (*pb.PushEventRes, error
 		return nil, errors.New("event_type 和 category 不能为空")
 	}
 
+	// 幂等：同一事件类型下 dedup_hash 相同直接返回已有事件，避免重试/重复点击产生多条通知。
+	// 并发下的唯一性由 uk_event_dedup(event_type, dedup_hash) 保证，这里的查询只是快路径。
+	var dedupHash *string
+	if in.DedupHash != "" {
+		dedupHash = &in.DedupHash
+		var existing notification_models.NotificationEvent
+		if err := l.svcCtx.DB.WithContext(l.ctx).
+			Where("event_type = ? AND dedup_hash = ?", in.EventType, in.DedupHash).
+			Take(&existing).Error; err == nil {
+			return &pb.PushEventRes{EventId: existing.EventID, Version: existing.Version}, nil
+		}
+	}
+
 	eventID := uuid.NewString()
 
 	// 生成事件版本（全局）
 	eventVersion := l.svcCtx.VersionGen.GetNextVersion(notification_models.VersionScopeEventGlobal, "", "")
 	if eventVersion == -1 {
 		return nil, errors.New("生成事件版本失败")
+	}
+
+	// 记录每个收件人实际写入的收件箱版本，WS 推送复用同一版本号，
+	// 避免推送版本与落库版本不一致导致客户端重复拉取或漏拉。
+	inboxVersions := make(map[string]int64, len(in.ToUserIds))
+	dedupUserIDs := make([]string, 0, len(in.ToUserIds))
+	for _, uid := range in.ToUserIds {
+		if _, ok := inboxVersions[uid]; ok {
+			continue
+		}
+		dedupUserIDs = append(dedupUserIDs, uid)
 	}
 
 	err := l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
@@ -78,7 +102,7 @@ func (l *PushEventLogic) PushEvent(in *pb.PushEventReq) (*pb.PushEventRes, error
 			Payload:    datatypes.JSON([]byte(in.PayloadJson)),
 			Priority:   5,
 			Status:     1,
-			DedupHash:  in.DedupHash,
+			DedupHash:  dedupHash,
 		}
 		if in.FromUserId != "" {
 			ev.FromUserID = &in.FromUserId
@@ -91,13 +115,14 @@ func (l *PushEventLogic) PushEvent(in *pb.PushEventReq) (*pb.PushEventRes, error
 			return err
 		}
 
-		inboxRows := make([]notification_models.NotificationInbox, 0, len(in.ToUserIds))
-		for _, uid := range in.ToUserIds {
+		inboxRows := make([]notification_models.NotificationInbox, 0, len(dedupUserIDs))
+		for _, uid := range dedupUserIDs {
 			// 针对用户的收件箱版本（按 user_id 递增）
 			inboxVersion := l.svcCtx.VersionGen.GetNextVersion(notification_models.VersionScopeInboxPerUser, "user_id", uid)
 			if inboxVersion == -1 {
 				return errors.New("生成收件箱版本失败")
 			}
+			inboxVersions[uid] = inboxVersion
 
 			inboxRows = append(inboxRows, notification_models.NotificationInbox{
 				UserID:    uid,
@@ -120,15 +145,22 @@ func (l *PushEventLogic) PushEvent(in *pb.PushEventReq) (*pb.PushEventRes, error
 		return nil
 	})
 	if err != nil {
+		// 并发写入同一 dedup_hash 时，输的一方会撞唯一约束：回查已落库的事件按幂等成功返回。
+		if dedupHash != nil {
+			var existing notification_models.NotificationEvent
+			if qErr := l.svcCtx.DB.WithContext(l.ctx).
+				Where("event_type = ? AND dedup_hash = ?", in.EventType, in.DedupHash).
+				Take(&existing).Error; qErr == nil {
+				return &pb.PushEventRes{EventId: existing.EventID, Version: existing.Version}, nil
+			}
+		}
 		return nil, err
 	}
 
 	// 异步通过 WS 通知收件人有新通知
-	go func(toUsers []string, eventID string, eventVersion int64) {
-		// 构建表更新数据 - 包含版本号，让前端知道具体同步哪些数据
+	go func(toUsers []string, eventID string, eventVersion int64, versions map[string]int64) {
 		var tableUpdates []map[string]interface{}
 
-		// 通知事件表更新
 		eventUpdates := map[string]interface{}{
 			"table": "notification_event",
 			"data": []map[string]interface{}{
@@ -140,12 +172,11 @@ func (l *PushEventLogic) PushEvent(in *pb.PushEventReq) (*pb.PushEventRes, error
 		}
 		tableUpdates = append(tableUpdates, eventUpdates)
 
-		// 为每个收件人推送表更新通知
 		for _, uid := range toUsers {
-			// 为每个用户生成独立的收件箱版本号用于通知
-			inboxVersion := l.svcCtx.VersionGen.GetNextVersion(notification_models.VersionScopeInboxPerUser, "user_id", uid)
-
-			// 通知收件箱表更新
+			inboxVersion, ok := versions[uid]
+			if !ok {
+				continue
+			}
 			inboxUpdates := map[string]interface{}{
 				"table":  "notification_inbox",
 				"userId": uid,
@@ -156,7 +187,6 @@ func (l *PushEventLogic) PushEvent(in *pb.PushEventReq) (*pb.PushEventRes, error
 					},
 				},
 			}
-			// 为每个用户创建独立的tableUpdates副本
 			userTableUpdates := append([]map[string]interface{}{}, tableUpdates...)
 			userTableUpdates = append(userTableUpdates, inboxUpdates)
 
@@ -172,7 +202,7 @@ func (l *PushEventLogic) PushEvent(in *pb.PushEventReq) (*pb.PushEventRes, error
 			}
 			pushcli.SendRealtimeApi(context.Background(), "sync", payload)
 		}
-	}(in.ToUserIds, eventID, eventVersion)
+	}(dedupUserIDs, eventID, eventVersion, inboxVersions)
 
 	l.logger.Info(model.LogMsg{
 		Text: "通知事件推送成功",
@@ -180,7 +210,7 @@ func (l *PushEventLogic) PushEvent(in *pb.PushEventReq) (*pb.PushEventRes, error
 			"eventId":   eventID,
 			"eventType": in.EventType,
 			"category":  in.Category,
-			"count":     len(in.ToUserIds),
+			"count":     len(dedupUserIDs),
 		},
 	})
 

@@ -182,6 +182,7 @@ func (l *JoinGroupLogic) JoinGroup(req *types.GroupJoinReq) (resp *types.GroupJo
 					// 这里若放 version 会导致通知里点「同意」永远失败。
 					"requestId": joinRequest.ID,
 					"groupId":   req.GroupID,
+					"groupName": group.Title,
 					"userId":    req.UserID,
 					"message":   req.Message,
 				})

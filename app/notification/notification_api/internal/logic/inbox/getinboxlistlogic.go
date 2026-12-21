@@ -36,8 +36,9 @@ type GetInboxListLogic struct {
 	logger *beaverlog.Logger
 }
 
-// 按用户分页拉取最近通知：服务端为权威数据源，一次 join 出收件箱 + 事件明细。
-// 客户端点开通知入口时直接调用，不再依赖本地库是否被 WS 增量同步完整填充。
+// 按用户拉取最近通知：服务端为权威数据源，一次 join 出收件箱 + 事件明细。
+// 游标分页（beforeId + 自增主键倒序），新通知写入不会导致翻页重复或漏条。
+// 通知域只返回只读提醒，可操作申请的业务状态由 relation 域接口负责。
 func NewGetInboxListLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetInboxListLogic {
 	return &GetInboxListLogic{
 		ctx:    ctx,
@@ -46,24 +47,23 @@ func NewGetInboxListLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetI
 	}
 }
 
-// 收件箱与事件 join 后的行。两表都有 event_type/category/status/version/created_at，
-// 这里统一取收件箱侧（用户视角的状态），事件侧只取展示需要的 payload 和来源。
 type inboxListRow struct {
-	EventID   string `gorm:"column:event_id"`
-	EventType string `gorm:"column:event_type"`
-	Category  string `gorm:"column:category"`
-	Version   int64  `gorm:"column:version"`
-	IsRead    bool   `gorm:"column:is_read"`
-	ReadAt    *time.Time `gorm:"column:read_at"`
-	Status    int8   `gorm:"column:status"`
-	IsDeleted bool   `gorm:"column:is_deleted"`
-	Silent    bool   `gorm:"column:silent"`
-	CreatedAt time.Time `gorm:"column:created_at"`
-	UpdatedAt time.Time `gorm:"column:updated_at"`
-	Payload   string `gorm:"column:payload"`
-	FromUserID string `gorm:"column:from_user_id"`
-	TargetID   string `gorm:"column:target_id"`
-	TargetType string `gorm:"column:target_type"`
+	ID         int64      `gorm:"column:id"`
+	EventID    string     `gorm:"column:event_id"`
+	EventType  string     `gorm:"column:event_type"`
+	Category   string     `gorm:"column:category"`
+	Version    int64      `gorm:"column:version"`
+	IsRead     bool       `gorm:"column:is_read"`
+	ReadAt     *time.Time `gorm:"column:read_at"`
+	Status     int8       `gorm:"column:status"`
+	IsDeleted  bool       `gorm:"column:is_deleted"`
+	Silent     bool       `gorm:"column:silent"`
+	CreatedAt  time.Time  `gorm:"column:created_at"`
+	UpdatedAt  time.Time  `gorm:"column:updated_at"`
+	Payload    string     `gorm:"column:payload"`
+	FromUserID string     `gorm:"column:from_user_id"`
+	TargetID   string     `gorm:"column:target_id"`
+	TargetType string     `gorm:"column:target_type"`
 }
 
 func (l *GetInboxListLogic) GetInboxList(req *types.GetInboxListReq) (resp *types.GetInboxListRes, err error) {
@@ -86,24 +86,27 @@ func (l *GetInboxListLogic) GetInboxList(req *types.GetInboxListReq) (resp *type
 	if limit <= 0 || limit > 100 {
 		limit = 20
 	}
-	offset := int(req.Offset)
-	if offset < 0 {
-		offset = 0
+	beforeID := req.BeforeID
+	if beforeID < 0 {
+		beforeID = 0
+	}
+
+	query := l.svcCtx.DB.WithContext(l.ctx).
+		Table("notification_inboxes AS i").
+		Select(`i.id, i.event_id, i.event_type, i.category, i.version, i.is_read, i.read_at,
+			i.status, i.is_deleted, i.silent,
+			i.created_at, i.updated_at,
+			e.payload, e.from_user_id, e.target_id, e.target_type`).
+		Joins("JOIN notification_events AS e ON e.event_id = i.event_id").
+		Where("i.user_id = ? AND i.category IN ? AND i.is_deleted = ? AND i.status = ? AND e.status = ?",
+			req.UserID, cats, false, 1, 1)
+	if beforeID > 0 {
+		query = query.Where("i.id < ?", beforeID)
 	}
 
 	// 多取一条判断 hasMore，不额外 count
 	var rows []inboxListRow
-	err = l.svcCtx.DB.WithContext(l.ctx).
-		Table("notification_inboxes AS i").
-		Select(`i.event_id, i.event_type, i.category, i.version, i.is_read, i.read_at,
-			i.status, i.is_deleted, i.silent, i.created_at, i.updated_at,
-			e.payload, e.from_user_id, e.target_id, e.target_type`).
-		Joins("JOIN notification_events AS e ON e.event_id = i.event_id").
-		Where("i.user_id = ? AND i.category IN ? AND i.is_deleted = ? AND i.status = ?", req.UserID, cats, false, 1).
-		Order("i.created_at DESC").
-		Limit(limit + 1).
-		Offset(offset).
-		Scan(&rows).Error
+	err = query.Order("i.id DESC").Limit(limit + 1).Scan(&rows).Error
 	if err != nil {
 		l.logger.Error(model.LogMsg{
 			Text: "拉取最近通知列表失败",
@@ -116,18 +119,39 @@ func (l *GetInboxListLogic) GetInboxList(req *types.GetInboxListReq) (resp *type
 	if resp.HasMore {
 		rows = rows[:limit]
 	}
+	if len(rows) == 0 {
+		return resp, nil
+	}
+
+	// 分类已读水位：游标版本 >= 收件箱行版本视为已读
+	var cursors []notification_models.NotificationRead
+	if err = l.svcCtx.DB.WithContext(l.ctx).
+		Where("user_id = ? AND category IN ?", req.UserID, cats).
+		Find(&cursors).Error; err != nil {
+		l.logger.Error(model.LogMsg{
+			Text: "查询通知已读游标失败",
+			Data: map[string]any{"userId": req.UserID, "err": err.Error()},
+		})
+		return nil, err
+	}
+	cursorVersion := make(map[string]int64, len(cursors))
+	for _, c := range cursors {
+		cursorVersion[c.Category] = c.Version
+	}
 
 	for _, row := range rows {
 		var readAt int64
 		if row.ReadAt != nil {
 			readAt = row.ReadAt.UnixMilli()
 		}
+		isRead := row.IsRead || row.Version <= cursorVersion[row.Category]
 		resp.Items = append(resp.Items, types.NotificationListItem{
+			ID:         row.ID,
 			EventID:    row.EventID,
 			EventType:  row.EventType,
 			Category:   row.Category,
 			Version:    row.Version,
-			IsRead:     row.IsRead,
+			IsRead:     isRead,
 			ReadAt:     readAt,
 			Status:     int32(row.Status),
 			IsDeleted:  row.IsDeleted,
@@ -140,6 +164,7 @@ func (l *GetInboxListLogic) GetInboxList(req *types.GetInboxListReq) (resp *type
 			UpdatedAt:  row.UpdatedAt.UnixMilli(),
 		})
 	}
+	resp.NextCursor = rows[len(rows)-1].ID
 
 	return resp, nil
 }

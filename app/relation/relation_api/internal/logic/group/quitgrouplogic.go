@@ -139,9 +139,12 @@ func (l *QuitGroupLogic) QuitGroup(req *types.GroupQuitReq) (resp *types.GroupQu
 			}
 		}
 		if len(toUsers) > 0 {
+			var group group_models.GroupModel
+			_ = l.svcCtx.DB.WithContext(ctx).Where("group_id = ?", req.GroupID).Take(&group).Error
 			payload, _ := json.Marshal(map[string]interface{}{
-				"groupId": req.GroupID,
-				"userId":  req.UserID,
+				"groupId":   req.GroupID,
+				"groupName": group.Title,
+				"userId":    req.UserID,
 			})
 			_, err = l.svcCtx.NotifyRpc.PushEvent(ctx, &notification_rpc.PushEventReq{
 				EventType:   notifyconst.EventTypeGroupLeft,
@@ -151,7 +154,7 @@ func (l *QuitGroupLogic) QuitGroup(req *types.GroupQuitReq) (resp *types.GroupQu
 				TargetType:  notifyconst.TargetTypeGroup,
 				PayloadJson: string(payload),
 				ToUserIds:   toUsers,
-				DedupHash:   fmt.Sprintf("%s_left_%s", req.GroupID, req.UserID),
+				DedupHash:   fmt.Sprintf("%s_left_%s_%d", req.GroupID, req.UserID, memberVersion),
 			})
 			if err != nil {
 				l.logger.Error(model.LogMsg{Text: "投递退出群通知失败", Data: map[string]interface{}{"groupId": req.GroupID, "userId": req.UserID, "err": err.Error()}})

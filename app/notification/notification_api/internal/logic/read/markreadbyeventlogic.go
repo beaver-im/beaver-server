@@ -20,14 +20,20 @@
 package logic
 
 import (
+	pushcli "beaver/remote/push"
 	"context"
+	"errors"
 	"time"
 
 	"beaver/app/notification/notification_api/internal/svc"
 	"beaver/app/notification/notification_api/internal/types"
 	notification_models "beaver/app/notification/notification_models/notification"
+	"beaver/common/wsEnum/wsCommandConst"
+	"beaver/common/wsEnum/wsTypeConst"
 	beaverlog "beaver/utils/beaverlog"
 	"beaver/utils/beaverlog/model"
+
+	"gorm.io/gorm"
 )
 
 type MarkReadByEventLogic struct {
@@ -45,36 +51,80 @@ func NewMarkReadByEventLogic(ctx context.Context, svcCtx *svc.ServiceContext) *M
 	}
 }
 
+// MarkReadByEvent 单条已读：写 is_read 并推进该行版本，同时推给其他端同步。
 func (l *MarkReadByEventLogic) MarkReadByEvent(req *types.MarkReadByEventReq) (resp *types.MarkReadByEventRes, err error) {
 	userId := req.UserID
 	eventId := req.EventID
+	if userId == "" || eventId == "" {
+		return &types.MarkReadByEventRes{}, errors.New("用户ID和事件ID不能为空")
+	}
 
-	// 更新指定通知为已读
-	result := l.svcCtx.DB.Model(&notification_models.NotificationInbox{}).
+	var row notification_models.NotificationInbox
+	if err = l.svcCtx.DB.WithContext(l.ctx).
 		Where("user_id = ? AND event_id = ? AND is_deleted = ?", userId, eventId, false).
+		Take(&row).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return &types.MarkReadByEventRes{}, nil
+		}
+		return nil, err
+	}
+	if row.IsRead {
+		return &types.MarkReadByEventRes{}, nil
+	}
+
+	nextVersion := l.svcCtx.VersionGen.GetNextVersion(notification_models.VersionScopeInboxPerUser, "user_id", userId)
+	if nextVersion == -1 {
+		return nil, errors.New("生成收件箱版本失败")
+	}
+
+	now := time.Now()
+	if err = l.svcCtx.DB.WithContext(l.ctx).Model(&notification_models.NotificationInbox{}).
+		Where("id = ?", row.ID).
 		Updates(map[string]interface{}{
 			"is_read": true,
-			"read_at": time.Now(),
-		})
-
-	if result.Error != nil {
+			"read_at": now,
+			"version": nextVersion,
+		}).Error; err != nil {
 		l.logger.Error(model.LogMsg{
 			Text: "按事件标记通知已读失败",
-			Data: map[string]any{"userId": userId, "eventId": eventId, "err": result.Error.Error()},
+			Data: map[string]any{"userId": userId, "eventId": eventId, "err": err.Error()},
 		})
-		return nil, result.Error
+		return nil, err
 	}
+
+	go func() {
+		payload := map[string]interface{}{
+			"command":  wsCommandConst.NOTIFICATION,
+			"type":     wsTypeConst.NotificationReceive,
+			"senderId": "",
+			"targetId": userId,
+			"body": map[string]interface{}{
+				"tableUpdates": []map[string]interface{}{
+					{
+						"table":  "notification_inbox",
+						"userId": userId,
+						"data": []map[string]interface{}{
+							{
+								"version": nextVersion,
+								"eventId": eventId,
+							},
+						},
+					},
+				},
+			},
+			"conversationId": "",
+		}
+		pushcli.SendRealtimeApi(context.Background(), "sync", payload)
+	}()
 
 	l.logger.Info(model.LogMsg{
 		Text: "按事件标记通知已读成功",
 		Data: map[string]interface{}{
-			"userId":   userId,
-			"eventId":  eventId,
-			"affected": result.RowsAffected,
+			"userId":  userId,
+			"eventId": eventId,
+			"version": nextVersion,
 		},
 	})
 
-	resp = &types.MarkReadByEventRes{}
-
-	return resp, nil
+	return &types.MarkReadByEventRes{}, nil
 }

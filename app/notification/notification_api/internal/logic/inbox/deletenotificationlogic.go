@@ -20,13 +20,19 @@
 package logic
 
 import (
+	pushcli "beaver/remote/push"
 	"context"
+	"errors"
 
 	"beaver/app/notification/notification_api/internal/svc"
 	"beaver/app/notification/notification_api/internal/types"
 	notification_models "beaver/app/notification/notification_models/notification"
+	"beaver/common/wsEnum/wsCommandConst"
+	"beaver/common/wsEnum/wsTypeConst"
 	beaverlog "beaver/utils/beaverlog"
 	"beaver/utils/beaverlog/model"
+
+	"gorm.io/gorm"
 )
 
 type DeleteNotificationLogic struct {
@@ -39,38 +45,72 @@ type DeleteNotificationLogic struct {
 func NewDeleteNotificationLogic(ctx context.Context, svcCtx *svc.ServiceContext) *DeleteNotificationLogic {
 	return &DeleteNotificationLogic{
 		ctx:    ctx,
-		logger: beaverlog.New("delete_notification", ctx),
 		svcCtx: svcCtx,
+		logger: beaverlog.New("delete_notification", ctx),
 	}
 }
 
 func (l *DeleteNotificationLogic) DeleteNotification(req *types.DeleteNotificationReq) (resp *types.DeleteNotificationRes, err error) {
 	userId := req.UserID
 	eventId := req.EventID
+	if userId == "" || eventId == "" {
+		return &types.DeleteNotificationRes{}, errors.New("用户ID和事件ID不能为空")
+	}
 
-	// 将指定用户的指定通知标记为已删除
-	result := l.svcCtx.DB.Model(&notification_models.NotificationInbox{}).
+	var row notification_models.NotificationInbox
+	if err = l.svcCtx.DB.WithContext(l.ctx).
 		Where("user_id = ? AND event_id = ?", userId, eventId).
-		Update("is_deleted", true)
-
-	if result.Error != nil {
-		l.logger.Error(model.LogMsg{Text: "删除通知失败", Data: map[string]interface{}{"userId": userId, "eventId": eventId, "err": result.Error.Error()}})
-		return nil, result.Error
+		Take(&row).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return &types.DeleteNotificationRes{Success: false}, nil
+		}
+		return nil, err
 	}
 
-	resp = &types.DeleteNotificationRes{
-		Success: result.RowsAffected > 0,
+	nextVersion := l.svcCtx.VersionGen.GetNextVersion(notification_models.VersionScopeInboxPerUser, "user_id", userId)
+	if nextVersion == -1 {
+		return nil, errors.New("生成收件箱版本失败")
 	}
 
-	if result.RowsAffected > 0 {
-		l.logger.Info(model.LogMsg{
-			Text: "通知删除成功",
-			Data: map[string]interface{}{
-				"userId":  userId,
-				"eventId": eventId,
+	if err = l.svcCtx.DB.WithContext(l.ctx).Model(&notification_models.NotificationInbox{}).
+		Where("id = ?", row.ID).
+		Updates(map[string]interface{}{
+			"is_deleted": true,
+			"version":    nextVersion,
+		}).Error; err != nil {
+		l.logger.Error(model.LogMsg{Text: "删除通知失败", Data: map[string]interface{}{"userId": userId, "eventId": eventId, "err": err.Error()}})
+		return nil, err
+	}
+
+	go func() {
+		payload := map[string]interface{}{
+			"command":  wsCommandConst.NOTIFICATION,
+			"type":     wsTypeConst.NotificationReceive,
+			"senderId": "",
+			"targetId": userId,
+			"body": map[string]interface{}{
+				"tableUpdates": []map[string]interface{}{
+					{
+						"table":  "notification_inbox",
+						"userId": userId,
+						"data": []map[string]interface{}{
+							{
+								"version": nextVersion,
+								"eventId": eventId,
+							},
+						},
+					},
+				},
 			},
-		})
-	}
+			"conversationId": "",
+		}
+		pushcli.SendRealtimeApi(context.Background(), "sync", payload)
+	}()
 
+	resp = &types.DeleteNotificationRes{Success: true}
+	l.logger.Info(model.LogMsg{
+		Text: "通知删除成功",
+		Data: map[string]interface{}{"userId": userId, "eventId": eventId, "version": nextVersion},
+	})
 	return resp, nil
 }

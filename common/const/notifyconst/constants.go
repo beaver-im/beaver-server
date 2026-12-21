@@ -34,6 +34,8 @@ const (
 	EventTypeFriendRequestReject = "friend_request_reject"
 
 	EventTypeGroupJoinRequest = "group_join_request"
+	EventTypeGroupJoinAccept  = "group_join_accept"
+	EventTypeGroupJoinReject  = "group_join_reject"
 	EventTypeGroupLeft        = "group_left"
 )
 

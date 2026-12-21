@@ -9,6 +9,7 @@ type (
 		EventIDs []string `json:"eventIds"` // 必填
 	}
 	InboxItem {
+		ID        int64  `json:"id"`
 		EventID   string `json:"eventId"`
 		EventType string `json:"eventType"`
 		Category  string `json:"category"`
@@ -43,9 +44,10 @@ type (
 		UserID string `header:"Beaver-User-Id"` // 当前用户ID（网关注入的可信身份头）
 		Categories []string `json:"categories,optional"` // 分类过滤，不传则 social/group/moment
 		Limit int32 `json:"limit,optional"` // 单页条数，默认20，上限100
-		Offset int32 `json:"offset,optional"` // 跳过条数
+		BeforeID int64 `json:"beforeId,optional"` // 游标：只返回 id 小于该值的记录（首页传0）
 	}
 	NotificationListItem {
+		ID int64 `json:"id"`
 		EventID string `json:"eventId"`
 		EventType string `json:"eventType"`
 		Category string `json:"category"`
@@ -65,6 +67,7 @@ type (
 	getInboxListRes {
 		Items []NotificationListItem `json:"items"`
 		HasMore bool `json:"hasMore"`
+		NextCursor int64 `json:"nextCursor"` // 下一页游标（传回 beforeId）
 	}
 )
 

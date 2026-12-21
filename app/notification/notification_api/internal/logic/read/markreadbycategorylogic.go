@@ -32,6 +32,8 @@ import (
 	"beaver/common/wsEnum/wsTypeConst"
 	beaverlog "beaver/utils/beaverlog"
 	"beaver/utils/beaverlog/model"
+
+	"gorm.io/gorm"
 )
 
 type MarkReadByCategoryLogic struct {
@@ -49,100 +51,103 @@ func NewMarkReadByCategoryLogic(ctx context.Context, svcCtx *svc.ServiceContext)
 	}
 }
 
+// MarkReadByCategory 把分类已读水位推进到该用户该分类当前最大的收件箱版本。
+// 未读数按 version > 水位 计算，无需逐行更新收件箱；多端通过游标版本同步。
 func (l *MarkReadByCategoryLogic) MarkReadByCategory(req *types.MarkReadByCategoryReq) (resp *types.MarkReadByCategoryRes, err error) {
 	userId := req.UserID
 	category := req.Category
+	if userId == "" || category == "" {
+		return nil, errors.New("用户ID和分类不能为空")
+	}
 
 	now := time.Now()
 
-	// 生成游标版本号（按用户+分类分区）
-	cursorVersion := l.svcCtx.VersionGen.GetNextVersion(notification_models.VersionScopeCursorPerUser, "user_id", userId)
-	if cursorVersion == -1 {
+	var maxVersion int64
+	if err = l.svcCtx.DB.WithContext(l.ctx).
+		Model(&notification_models.NotificationInbox{}).
+		Where("user_id = ? AND category = ? AND is_deleted = ?", userId, category, false).
+		Select("COALESCE(MAX(version), 0)").
+		Scan(&maxVersion).Error; err != nil {
 		l.logger.Error(model.LogMsg{
-			Text: "生成通知游标版本号失败",
-			Data: map[string]any{"userId": userId, "category": category},
+			Text: "查询分类最大版本失败",
+			Data: map[string]any{"userId": userId, "category": category, "err": err.Error()},
 		})
-		return nil, errors.New("生成版本号失败")
+		return nil, err
 	}
 
-	// 更新或创建游标记录：优先更新，不存在则创建
-	result := l.svcCtx.DB.Model(&notification_models.NotificationRead{}).
+	var cursor notification_models.NotificationRead
+	cursorErr := l.svcCtx.DB.WithContext(l.ctx).
 		Where("user_id = ? AND category = ?", userId, category).
-		Updates(map[string]interface{}{
-			"version":      cursorVersion,
-			"last_read_at": now,
-			"updated_at":   now,
-		})
-
-	if result.Error != nil {
-		l.logger.Error(model.LogMsg{
-			Text: "更新通知已读游标失败",
-			Data: map[string]any{"userId": userId, "category": category, "err": result.Error.Error()},
-		})
-		return nil, result.Error
+		Take(&cursor).Error
+	if cursorErr != nil && !errors.Is(cursorErr, gorm.ErrRecordNotFound) {
+		return nil, cursorErr
 	}
 
-	// 如果没有更新到记录，说明记录不存在，需要创建
-	if result.RowsAffected == 0 {
-		cursor := &notification_models.NotificationRead{
+	targetVersion := maxVersion
+	if cursorErr == nil && cursor.Version > targetVersion {
+		targetVersion = cursor.Version
+	}
+
+	versionChanged := cursorErr != nil || targetVersion != cursor.Version
+
+	if cursorErr == nil {
+		if err = l.svcCtx.DB.WithContext(l.ctx).Model(&notification_models.NotificationRead{}).
+			Where("user_id = ? AND category = ?", userId, category).
+			Updates(map[string]interface{}{
+				"version":      targetVersion,
+				"last_read_at": now,
+				"updated_at":   now,
+			}).Error; err != nil {
+			return nil, err
+		}
+	} else {
+		newCursor := &notification_models.NotificationRead{
 			UserID:     userId,
 			Category:   category,
-			Version:    cursorVersion,
+			Version:    targetVersion,
 			LastReadAt: &now,
 		}
-
-		err = l.svcCtx.DB.Create(cursor).Error
-		if err != nil {
-			l.logger.Error(model.LogMsg{
-				Text: "创建通知已读游标失败",
-				Data: map[string]any{"userId": userId, "category": category, "err": err.Error()},
-			})
+		if err = l.svcCtx.DB.WithContext(l.ctx).Create(newCursor).Error; err != nil {
 			return nil, err
 		}
 	}
 
-	// 异步通过 WS 通知用户其他客户端
-	go func(userId string, category string, cursorVersion int64) {
-		// 构建表更新数据
-		var tableUpdates []map[string]interface{}
-
-		// 通知已读游标表更新
-		cursorUpdates := map[string]interface{}{
-			"table":  "notification_read_cursor",
-			"userId": userId,
-			"data": []map[string]interface{}{
-				{
-					"version":  cursorVersion,
-					"category": category,
+	if versionChanged && targetVersion > 0 {
+		go func(userId string, category string, version int64) {
+			payload := map[string]interface{}{
+				"command":  wsCommandConst.NOTIFICATION,
+				"type":     wsTypeConst.NotificationMarkReadReceive,
+				"senderId": "",
+				"targetId": userId,
+				"body": map[string]interface{}{
+					"tableUpdates": []map[string]interface{}{
+						{
+							"table":  "notification_read_cursor",
+							"userId": userId,
+							"data": []map[string]interface{}{
+								{
+									"version":  version,
+									"category": category,
+								},
+							},
+						},
+					},
 				},
-			},
-		}
-		tableUpdates = append(tableUpdates, cursorUpdates)
-
-		// 通知给自己（用户ID作为接收者，空字符串作为发送者表示系统操作）
-		payload := map[string]interface{}{
-			"command":  wsCommandConst.NOTIFICATION,
-			"type":     wsTypeConst.NotificationMarkReadReceive,
-			"senderId": "",
-			"targetId": userId,
-			"body": map[string]interface{}{
-				"tableUpdates": tableUpdates,
-			},
-			"conversationId": "",
-		}
-		pushcli.SendRealtimeApi(context.Background(), "sync", payload)
-	}(userId, category, cursorVersion)
+				"conversationId": "",
+			}
+			pushcli.SendRealtimeApi(context.Background(), "sync", payload)
+		}(userId, category, targetVersion)
+	}
 
 	l.logger.Info(model.LogMsg{
 		Text: "按分类标记通知已读成功",
 		Data: map[string]interface{}{
-			"userId":        userId,
-			"category":      category,
-			"cursorVersion": cursorVersion,
+			"userId":      userId,
+			"category":    category,
+			"readVersion": targetVersion,
 		},
 	})
 
 	resp = &types.MarkReadByCategoryRes{}
-
 	return resp, nil
 }

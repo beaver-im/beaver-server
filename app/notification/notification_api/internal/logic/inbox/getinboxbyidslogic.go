@@ -70,6 +70,7 @@ func (l *GetInboxByIdsLogic) GetInboxByIds(req *types.GetInboxByIdsReq) (resp *t
 		}
 
 		resp.Inbox = append(resp.Inbox, types.InboxItem{
+			ID:        int64(row.ID),
 			EventID:   row.EventID,
 			EventType: row.EventType,
 			Category:  row.Category,

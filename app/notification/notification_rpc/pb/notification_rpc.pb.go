@@ -31,7 +31,7 @@ type PushEventReq struct {
 	TargetType    string                 `protobuf:"bytes,5,opt,name=target_type,json=targetType,proto3" json:"target_type,omitempty"`    // 目标类型：moment/group/user/other
 	PayloadJson   string                 `protobuf:"bytes,6,opt,name=payload_json,json=payloadJson,proto3" json:"payload_json,omitempty"` // 扩展数据JSON（前端可渲染）
 	ToUserIds     []string               `protobuf:"bytes,7,rep,name=to_user_ids,json=toUserIds,proto3" json:"to_user_ids,omitempty"`     // 接收人列表
-	DedupHash     string                 `protobuf:"bytes,8,opt,name=dedup_hash,json=dedupHash,proto3" json:"dedup_hash,omitempty"`       // 可选，幂等/合并用
+	DedupHash     string                 `protobuf:"bytes,8,opt,name=dedup_hash,json=dedupHash,proto3" json:"dedup_hash,omitempty"`       // 可选，幂等/合并用（同 event_type 下唯一）
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }

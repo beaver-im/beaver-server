@@ -75,7 +75,7 @@ func (l *GetEventsByIdsLogic) GetEventsByIds(req *types.GetEventsByIdsReq) (resp
 			Payload:    string(ev.Payload),
 			Priority:   int32(ev.Priority),
 			Status:     int32(ev.Status),
-			DedupHash:  ev.DedupHash,
+			DedupHash:  derefString(ev.DedupHash),
 			CreatedAt:  time.Time(ev.CreatedAt).UnixMilli(),
 			UpdatedAt:  time.Time(ev.UpdatedAt).UnixMilli(),
 		})

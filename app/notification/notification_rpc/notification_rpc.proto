@@ -14,7 +14,7 @@ message PushEventReq {
   string target_type = 5;       // 目标类型：moment/group/user/other
   string payload_json = 6;      // 扩展数据JSON（前端可渲染）
   repeated string to_user_ids = 7; // 接收人列表
-  string dedup_hash = 8;        // 可选，幂等/合并用
+  string dedup_hash = 8;        // 可选，幂等/合并用（同 event_type 下唯一）
 }
 
 message PushEventRes {

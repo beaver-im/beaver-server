@@ -191,6 +191,10 @@ func (l *UserValidStatusLogic) UserValidStatus(req *types.FriendValidStatusReq) 
 		friendVerify.RevStatus = 2
 		decisionStatus = 2
 
+	case 3: // 忽略：静默处理，不通知申请人
+		friendVerify.RevStatus = 3
+		decisionStatus = 0
+
 	case 4: // 删除
 		// 直接删除验证记录
 		err = l.svcCtx.DB.Delete(&friendVerify).Error

@@ -57,7 +57,7 @@ func (l *GetInboxVersionsLogic) GetInboxVersions(in *pb.GetInboxVersionsReq) (*p
 
 	var rows []notification_models.NotificationInbox
 	query := l.svcCtx.DB.WithContext(l.ctx).
-		Where("user_id = ? AND version >= ? AND is_deleted = ?", in.UserId, in.SinceVersion, false).
+		Where("user_id = ? AND version > ? AND is_deleted = ?", in.UserId, in.SinceVersion, false).
 		Order("version ASC")
 	if in.Limit > 0 {
 		query = query.Limit(int(in.Limit))

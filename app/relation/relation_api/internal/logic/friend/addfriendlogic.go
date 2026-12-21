@@ -136,6 +136,25 @@ func (l *AddFriendLogic) AddFriend(req *types.AddFriendReq) (resp *types.AddFrie
 		return nil, errors.New("添加好友请求失败")
 	}
 
+	// 先同步投递通知事件：保证接收方拿到通知时，业务记录与通知动作都已存在
+	notifyPayload, _ := json.Marshal(map[string]interface{}{
+		"verifyId": verifyModel.VerifyID,
+		"message":  verifyModel.Message,
+		"source":   verifyModel.Source,
+	})
+	if _, err = l.svcCtx.NotifyRpc.PushEvent(l.ctx, &notification_rpc.PushEventReq{
+		EventType:   notifyconst.EventTypeFriendRequest,
+		Category:    notifyconst.CategorySocial,
+		FromUserId:  req.UserID,
+		TargetId:    verifyModel.VerifyID,
+		TargetType:  notifyconst.TargetTypeUser,
+		PayloadJson: string(notifyPayload),
+		ToUserIds:   []string{req.FriendID},
+		DedupHash:   verifyModel.VerifyID,
+	}); err != nil {
+		l.logger.Error(model.LogMsg{Text: "投递好友申请通知失败", Data: map[string]interface{}{"verifyId": verifyModel.VerifyID, "err": err.Error()}})
+	}
+
 	// 异步发送WebSocket通知给发送方和接收方
 	go func() {
 		defer func() {
@@ -143,25 +162,6 @@ func (l *AddFriendLogic) AddFriend(req *types.AddFriendReq) (resp *types.AddFrie
 				l.logger.Error(model.LogMsg{Text: "异步发送WebSocket消息时发生panic", Data: map[string]interface{}{"panic": r}})
 			}
 		}()
-
-		payload, _ := json.Marshal(map[string]interface{}{
-			"verifyId": verifyModel.VerifyID,
-			"message":  verifyModel.Message,
-			"source":   verifyModel.Source,
-		})
-		_, err := l.svcCtx.NotifyRpc.PushEvent(context.Background(), &notification_rpc.PushEventReq{
-			EventType:   notifyconst.EventTypeFriendRequest,
-			Category:    notifyconst.CategorySocial,
-			FromUserId:  req.UserID,
-			TargetId:    verifyModel.VerifyID,
-			TargetType:  notifyconst.TargetTypeUser,
-			PayloadJson: string(payload),
-			ToUserIds:   []string{req.FriendID},
-			DedupHash:   verifyModel.VerifyID,
-		})
-		if err != nil {
-			l.logger.Error(model.LogMsg{Text: "投递好友申请通知失败", Data: map[string]interface{}{"verifyId": verifyModel.VerifyID, "err": err.Error()}})
-		}
 
 		// 获取发送者和接收者的用户信息
 		senderInfo, senderErr := l.svcCtx.UserRpc.UserInfo(context.Background(), &accttypes.UserInfoReq{

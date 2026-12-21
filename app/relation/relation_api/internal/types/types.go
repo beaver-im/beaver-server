@@ -135,7 +135,7 @@ type FriendValidInfo struct {
 	Avatar    string `json:"avatar"`    // 用户头像文件名
 	Message   string `json:"message"`   // 验证消息
 	Source    string `json:"source"`    // 添加好友来源：email/qrcode
-	ID        string `json:"id"`        // 验证记录ID（作为唯一标识）
+	VerifyID  string `json:"verifyId"`  // 验证记录ID（作为唯一标识）
 	Flag      string `json:"flag"`      // 用户角色：send(发送者)/receive(接收者)
 	Status    int8   `json:"status"`    // 验证状态：0(未处理)/1(已通过)/2(已拒绝)
 	CreatedAt string `json:"createdAt"` // 验证时间
@@ -306,6 +306,7 @@ type GroupJoinRequestHandleRes struct {
 type GroupJoinRequestItem struct {
 	RequestID       uint   `json:"requestId"`       // 申请ID
 	GroupID         string `json:"groupId"`         // 群组ID
+	GroupName       string `json:"groupName"`       // 群组名称
 	ApplicantID     string `json:"applicantId"`     // 申请者用户ID
 	ApplicantName   string `json:"applicantName"`   // 申请者昵称
 	ApplicantAvatar string `json:"applicantAvatar"` // 申请者头像

@@ -104,7 +104,7 @@ func (l *ValidListLogic) ValidList(req *types.ValidListReq) (resp *types.ValidLi
 	for _, fv := range fvs {
 		info := types.FriendValidInfo{
 			Message:   fv.Message,
-			ID:        fv.VerifyID,
+			VerifyID:  fv.VerifyID,
 			Source:    fv.Source,
 			CreatedAt: fv.CreatedAt.String(),
 		}

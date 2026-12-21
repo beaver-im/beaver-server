@@ -54,6 +54,7 @@ type EventItem struct {
 }
 
 type InboxItem struct {
+	ID        int64  `json:"id"`
 	EventID   string `json:"eventId"`
 	EventType string `json:"eventType"`
 	Category  string `json:"category"`
@@ -68,6 +69,7 @@ type InboxItem struct {
 }
 
 type NotificationListItem struct {
+	ID         int64  `json:"id"`
 	EventID    string `json:"eventId"`
 	EventType  string `json:"eventType"`
 	Category   string `json:"category"`
@@ -148,12 +150,13 @@ type GetInboxListReq struct {
 	UserID     string   `header:"Beaver-User-Id"`    // 当前用户ID（网关注入的可信身份头）
 	Categories []string `json:"categories,optional"` // 分类过滤，不传则 social/group/moment
 	Limit      int32    `json:"limit,optional"`      // 单页条数，默认20，上限100
-	Offset     int32    `json:"offset,optional"`     // 跳过条数
+	BeforeID   int64    `json:"beforeId,optional"`   // 游标：只返回 id 小于该值的记录
 }
 
 type GetInboxListRes struct {
-	Items   []NotificationListItem `json:"items"`
-	HasMore bool                   `json:"hasMore"`
+	Items      []NotificationListItem `json:"items"`
+	HasMore    bool                   `json:"hasMore"`
+	NextCursor int64                  `json:"nextCursor"`
 }
 
 type GetReadCursorsReq struct {

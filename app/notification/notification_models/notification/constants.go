@@ -34,6 +34,8 @@ const (
 	EventTypeFriendRequestReject = notifyconst.EventTypeFriendRequestReject
 
 	EventTypeGroupJoinRequest = notifyconst.EventTypeGroupJoinRequest
+	EventTypeGroupJoinAccept  = notifyconst.EventTypeGroupJoinAccept
+	EventTypeGroupJoinReject  = notifyconst.EventTypeGroupJoinReject
 	EventTypeGroupLeft        = notifyconst.EventTypeGroupLeft
 )
 
