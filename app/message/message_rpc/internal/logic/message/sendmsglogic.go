@@ -308,7 +308,68 @@ func (l *SendMsgLogic) BuildMsgFromProto(protoMsg *chat_rpc.Msg) *ctype.Msg {
 	if len(protoMsg.AtUserIds) > 0 {
 		msg.AtUserIDs = protoMsg.AtUserIds
 	}
+	if protoMsg.AtAll {
+		msg.AtAll = true
+	}
 	return &msg
+}
+
+// normalizeMention 归一化 @提及：私聊/数字伙伴/圈子会话无 @ 语义直接剥离；
+// 群聊过滤非成员与发送者自身，@全体成员仅群主(1)/管理员(2)可发，无权即拒绝。
+// 落库的 msg.AtUserIDs/AtAll 是校验后的干净数据，客户端伪造无效。
+// 返回 nil 表示本条消息没有有效提及。
+func (l *SendMsgLogic) normalizeMention(conversationType int, conversationID, senderID string, msg *ctype.Msg) (*chatrpcutils.MentionInfo, error) {
+	if msg == nil || (len(msg.AtUserIDs) == 0 && !msg.AtAll) {
+		return nil, nil
+	}
+	if conversationType != chattypeconst.Group {
+		msg.AtUserIDs = nil
+		msg.AtAll = false
+		return nil, nil
+	}
+
+	groupID := conversation.GetTargetIDByConversation(conversationType, conversationID, senderID)
+	res, err := l.svcCtx.GroupRpc.GetGroupMembersListByIds(l.ctx, &pb.GetGroupMembersListByIdsReq{
+		GroupIDs: []string{groupID},
+	})
+	if err != nil || res == nil {
+		errText := ""
+		if err != nil {
+			errText = err.Error()
+		}
+		l.logger.Error(model.LogMsg{Text: "校验@提及查群成员失败", Data: map[string]interface{}{
+			"conversationId": conversationID, "userId": senderID, "err": errText,
+		}})
+		return nil, errors.New("无法校验@提及")
+	}
+
+	memberRole := make(map[string]int32, len(res.Members))
+	senderRole := int32(-1)
+	for _, m := range res.Members {
+		memberRole[m.UserID] = m.Role
+		if m.UserID == senderID {
+			senderRole = m.Role
+		}
+	}
+	if senderRole == -1 {
+		return nil, errors.New("不是群成员")
+	}
+	if msg.AtAll && senderRole != 1 && senderRole != 2 {
+		return nil, errors.New("仅群主或管理员可以@全体成员")
+	}
+
+	kept := msg.AtUserIDs[:0]
+	for _, uid := range msg.AtUserIDs {
+		if _, ok := memberRole[uid]; ok && uid != senderID {
+			kept = append(kept, uid)
+		}
+	}
+	msg.AtUserIDs = kept
+	if len(kept) == 0 && !msg.AtAll {
+		msg.AtAll = false
+		return nil, nil
+	}
+	return &chatrpcutils.MentionInfo{AtUserIDs: kept, AtAll: msg.AtAll}, nil
 }
 
 func (l *SendMsgLogic) SendMsg(in *chat_rpc.SendMsgReq) (*chat_rpc.SendMsgRes, error) {
@@ -383,6 +444,12 @@ func (l *SendMsgLogic) SendMsg(in *chat_rpc.SendMsgReq) (*chat_rpc.SendMsgRes, e
 	if err := message_models.ValidateMsgLength(msg); err != nil {
 		return nil, err
 	}
+
+	// @提及归一化与校验：私聊剥离、群聊过滤非成员、@全体校验群主/管理员权限。
+	mention, err := l.normalizeMention(conversationType, in.ConversationId, in.UserId, msg)
+	if err != nil {
+		return nil, err
+	}
 	msgType := msg.Type
 
 	// 获取下一个消息序列号（消息表内部序列号）
@@ -446,7 +513,7 @@ func (l *SendMsgLogic) SendMsg(in *chat_rpc.SendMsgReq) (*chat_rpc.SendMsgRes, e
 	}
 
 	// 3. 批量更新该会话所有用户的会话关系（包括发送者：恢复隐藏状态，更新版本号，更新已读序列号）
-	allUserConversationUpdates, err := chatrpcutils.UpdateAllUserConversationsInChat(l.svcCtx.DB, l.svcCtx.VersionGen, in.ConversationId, in.UserId, chatModel.Seq)
+	allUserConversationUpdates, err := chatrpcutils.UpdateAllUserConversationsInChat(l.svcCtx.DB, l.svcCtx.VersionGen, in.ConversationId, in.UserId, chatModel.Seq, mention)
 	if err != nil {
 		l.logger.Error(model.LogMsg{Text: "批量更新用户会话关系失败", Data: map[string]interface{}{"conversationId": in.ConversationId, "err": err.Error()}})
 		// 不影响消息发送成功，只记录错误

@@ -168,6 +168,7 @@ type Msg struct {
 	Type            MsgType          `json:"type"`                      // 消息类型 1:文本 2:图片 3:视频 4:文件 5:语音 6:表情 7:通知 8:音频文件 9:通话 10:撤回 11:回复 12:转发 13:markdown 14:链接卡片 15:云文档 16:名片
 	TargetMsgID     string           `json:"targetMsgId,omitempty"`     // 目标消息ID (用于对旧消息的指令：撤回、通话状态变更等)
 	AtUserIDs       []string         `json:"atUserIds,omitempty"`       // @的用户ID列表，服务端据此触发定向推送；文本中用@昵称占位，前端扫描渲染高亮
+	AtAll           bool             `json:"atAll,omitempty"`           // @全体成员（仅群聊，群主/管理员可发；服务端校验权限，无权即拒绝）
 	TextMsg         *TextMsg         `json:"textMsg,omitempty"`         // 文本消息
 	ImageMsg        *ImageMsg        `json:"imageMsg,omitempty"`        // 图片消息
 	VideoMsg        *VideoMsg        `json:"videoMsg,omitempty"`        // 视频消息

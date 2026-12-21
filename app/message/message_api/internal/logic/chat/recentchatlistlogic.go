@@ -197,6 +197,8 @@ func (l *RecentChatListLogic) RecentChatList(req *types.RecentChatListReq) (resp
 		chatInfo.UpdatedAt = convo.UpdatedAt.String()
 		// 会话类型直接下发：1普通私聊 2群聊 3圈子 4数字伙伴 5机器人
 		chatInfo.ChatType = meta.Type
+		// 有人@我：存在比已读游标更新的@我/@全体消息（读后自动消失）
+		chatInfo.HasMention = convo.AtSeq > convo.UserReadSeq
 
 		if chattypeconst.IsP2P(meta.Type) { // 两人会话（普通私聊/数字伙伴/机器人）
 			var opponentID string

@@ -69,6 +69,7 @@ func (l *GetUserConversationSettingsListByIdsLogic) GetUserConversationSettingsL
 			IsPinned:       uc.IsPinned,
 			IsMuted:        uc.IsMuted,
 			UserReadSeq:    uc.UserReadSeq,
+			AtSeq:          uc.AtSeq,
 			Version:        uc.Version,
 			CreatedAt:      time.Time(uc.CreatedAt).Unix(),
 			UpdatedAt:      time.Time(uc.UpdatedAt).Unix(),

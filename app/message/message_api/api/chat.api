@@ -257,6 +257,7 @@ UserConversationSettingByID {
 		IsPinned       bool   `json:"isPinned"` // 是否置顶
 		IsMuted        bool   `json:"isMuted"` // 是否免打扰
 		UserReadSeq    int64  `json:"userReadSeq"` // 用户已读序列号
+		AtSeq          int64  `json:"atSeq"` // 最后一条@我/@全体消息的seq（atSeq>userReadSeq 即有人@我）
 		Version        int64  `json:"version"` // 版本号
 		CreatedAt      int64  `json:"createdAt"` // 创建时间戳
 		UpdatedAt      int64  `json:"updatedAt"` // 更新时间戳
@@ -321,6 +322,7 @@ ConversationInfoRes {
 		ConversationID string `json:"conversationId"` //会话id
 		ChatType       int    `json:"chatType"` //会话类型 1:普通私聊 2:群聊 3:圈子 4:数字伙伴 5:机器人
 		Notice         string `json:"notice"` //备注
+		HasMention     bool   `json:"hasMention"` //有人@我（未读消息里有@我或@全体；读完自动消失）
 	}
 
 Message {

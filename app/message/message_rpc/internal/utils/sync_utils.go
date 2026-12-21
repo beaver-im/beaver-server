@@ -93,8 +93,16 @@ func UpdateUserConversation(db *gorm.DB, versionGen *core.VersionGenerator, user
 	return version, nil
 }
 
-// UpdateAllUserConversationsInChat 更新聊天中所有用户的会话关系，返回所有用户的更新信息（表记录肯定存在）
-func UpdateAllUserConversationsInChat(db *gorm.DB, versionGen *core.VersionGenerator, conversationID, senderID string, messageSeq int64) ([]UserConversationUpdate, error) {
+// MentionInfo 消息的 @提及信息，用于写 per-user 的"有人@我"状态。
+type MentionInfo struct {
+	AtUserIDs []string // 被@的用户ID列表（服务端校验后的）
+	AtAll     bool     // @全体成员
+}
+
+// UpdateAllUserConversationsInChat 更新聊天中所有用户的会话关系，返回所有用户的更新信息（表记录肯定存在）。
+// mention 非 nil 时，被@成员（AtAll 时为除发送者外全部成员）的 at_seq 更新为 messageSeq，
+// 客户端凭 at_seq > user_read_seq 显示"有人@我"，读完自动消失。
+func UpdateAllUserConversationsInChat(db *gorm.DB, versionGen *core.VersionGenerator, conversationID, senderID string, messageSeq int64, mention *MentionInfo) ([]UserConversationUpdate, error) {
 	// 查询该会话相关的所有用户会话记录
 	var userConversations []message_models.ChatUserConversation
 	err := db.Where("conversation_id = ?", conversationID).Find(&userConversations).Error
@@ -139,6 +147,22 @@ func UpdateAllUserConversationsInChat(db *gorm.DB, versionGen *core.VersionGener
 		if shouldUpdateReadSeq {
 			updateFields["user_read_seq"] = messageSeq
 			syncLogger.Info(model.LogMsg{Text: "更新用户已读序列号", Data: map[string]interface{}{"userID": convo.UserID, "conversationID": conversationID, "readSeq": messageSeq, "version": version}})
+		}
+
+		// "有人@我"状态：被@成员（或 @全体时除发送者外的所有人）记下本条 seq。
+		if mention != nil && convo.UserID != senderID {
+			atMe := mention.AtAll
+			if !atMe {
+				for _, uid := range mention.AtUserIDs {
+					if uid == convo.UserID {
+						atMe = true
+						break
+					}
+				}
+			}
+			if atMe {
+				updateFields["at_seq"] = messageSeq
+			}
 		}
 
 		// 直接批量更新所有用户的会话关系

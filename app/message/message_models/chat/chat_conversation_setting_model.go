@@ -36,5 +36,6 @@ type ChatUserConversation struct {
 	IsPinned       bool   `gorm:"default:false" json:"isPinned"`        // 置顶
 	IsMuted        bool   `gorm:"default:false" json:"isMuted"`         // 免打扰
 	UserReadSeq    int64  `gorm:"not;default:0" json:"userReadSeq"`     // 当前用户已读游标
+	AtSeq          int64  `gorm:"not;default:0" json:"atSeq"`           // 最后一条"@我/@全体"消息的 seq；at_seq > user_read_seq 即显示"有人@我"，读完自动消失
 	Version        int64  `gorm:"not;default:0;index" json:"version"`   // 用户会话设置版本，用于多端同步（基于UserID递增，所有会话设置共享版本号，从1开始）
 }

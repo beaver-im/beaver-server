@@ -303,6 +303,9 @@ func convertToRpcMsg(msg json.RawMessage) (*chat_rpc.Msg, error) {
 			}
 		}
 	}
+	if v, ok := msgData["atAll"].(bool); ok {
+		rpcMsg.AtAll = v
+	}
 
 	return rpcMsg, nil
 }
