@@ -22,16 +22,14 @@ package logic
 import (
 	pushcli "beaver/remote/push"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 
-	notification_rpc "beaver/app/notification/notification_rpc/pb"
+	chat_rpc "beaver/app/message/message_rpc/pb"
 	"beaver/app/relation/relation_api/internal/svc"
 	"beaver/app/relation/relation_api/internal/types"
 	group_models "beaver/app/relation/relation_models/group"
 	relationtypes "beaver/app/relation/relation_rpc/pb"
-	notifyconst "beaver/common/const/notifyconst"
 	"beaver/common/wsEnum/wsCommandConst"
 	"beaver/common/wsEnum/wsTypeConst"
 	beaverlog "beaver/utils/beaverlog"
@@ -88,6 +86,17 @@ func (l *QuitGroupLogic) QuitGroup(req *types.GroupQuitReq) (resp *types.GroupQu
 	go func() {
 		// 创建新的context，避免使用请求的context
 		ctx := context.Background()
+		conversationID := "group_" + req.GroupID
+
+		// 群聊内系统通知：xxx 退出了群聊（剩余成员可见）
+		if _, err := l.svcCtx.ChatRpc.SendNotificationMessage(ctx, &chat_rpc.SendNotificationMessageReq{
+			ConversationId: conversationID,
+			MessageType:    4,
+			Content:        fmt.Sprintf("%s 退出了群聊", req.UserID),
+			RelatedUserId:  req.UserID,
+		}); err != nil {
+			l.logger.Error(model.LogMsg{Text: "发送退群通知消息失败", Data: map[string]interface{}{"groupId": req.GroupID, "userId": req.UserID, "err": err.Error()}})
+		}
 
 		// 获取群成员列表
 		response, err := l.svcCtx.GroupRpc.GetGroupMembers(ctx, &relationtypes.GetGroupMembersReq{
@@ -123,41 +132,6 @@ func (l *QuitGroupLogic) QuitGroup(req *types.GroupQuitReq) (resp *types.GroupQu
 					"conversationId": "",
 				}
 				pushcli.SendRealtimeApi(context.Background(), "sync", payload)
-			}
-		}
-
-		// 投递通知给群主/管理员
-		var toUsers []string
-		var admins []group_models.GroupMemberModel
-		if err := l.svcCtx.DB.WithContext(ctx).
-			Where("group_id = ? AND status = 1 AND role IN (?)", req.GroupID, []int{1, 2}).
-			Find(&admins).Error; err != nil {
-			l.logger.Error(model.LogMsg{Text: "获取群管理员/群主失败(用于退出通知)", Data: map[string]interface{}{"groupId": req.GroupID, "err": err.Error()}})
-		} else {
-			for _, m := range admins {
-				toUsers = append(toUsers, m.UserID)
-			}
-		}
-		if len(toUsers) > 0 {
-			var group group_models.GroupModel
-			_ = l.svcCtx.DB.WithContext(ctx).Where("group_id = ?", req.GroupID).Take(&group).Error
-			payload, _ := json.Marshal(map[string]interface{}{
-				"groupId":   req.GroupID,
-				"groupName": group.Title,
-				"userId":    req.UserID,
-			})
-			_, err = l.svcCtx.NotifyRpc.PushEvent(ctx, &notification_rpc.PushEventReq{
-				EventType:   notifyconst.EventTypeGroupLeft,
-				Category:    notifyconst.CategoryGroup,
-				FromUserId:  req.UserID,
-				TargetId:    req.GroupID,
-				TargetType:  notifyconst.TargetTypeGroup,
-				PayloadJson: string(payload),
-				ToUserIds:   toUsers,
-				DedupHash:   fmt.Sprintf("%s_left_%s_%d", req.GroupID, req.UserID, memberVersion),
-			})
-			if err != nil {
-				l.logger.Error(model.LogMsg{Text: "投递退出群通知失败", Data: map[string]interface{}{"groupId": req.GroupID, "userId": req.UserID, "err": err.Error()}})
 			}
 		}
 	}()

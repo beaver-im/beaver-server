@@ -23,7 +23,9 @@ import (
 	pushcli "beaver/remote/push"
 	"context"
 	"errors"
+	"fmt"
 
+	chat_rpc "beaver/app/message/message_rpc/pb"
 	"beaver/app/relation/relation_api/internal/svc"
 	"beaver/app/relation/relation_api/internal/types"
 	group_models "beaver/app/relation/relation_models/group"
@@ -108,6 +110,19 @@ func (l *GroupMemberRemoveLogic) GroupMemberRemove(req *types.GroupMemberRemoveR
 	go func() {
 		// 创建新的context，避免使用请求的context
 		ctx := context.Background()
+		conversationID := "group_" + req.GroupID
+
+		// 群聊内系统通知：每位被移出成员各一条「xxx 被移出群聊」
+		for _, memberID := range req.UserIDs {
+			if _, err := l.svcCtx.ChatRpc.SendNotificationMessage(ctx, &chat_rpc.SendNotificationMessageReq{
+				ConversationId: conversationID,
+				MessageType:    5,
+				Content:        fmt.Sprintf("%s 被移出群聊", memberID),
+				RelatedUserId:  memberID,
+			}); err != nil {
+				l.logger.Error(model.LogMsg{Text: "发送移出群通知消息失败", Data: map[string]interface{}{"groupId": req.GroupID, "memberId": memberID, "err": err.Error()}})
+			}
+		}
 
 		// 获取群成员列表
 		response, err := l.svcCtx.GroupRpc.GetGroupMembers(ctx, &relationtypes.GetGroupMembersReq{
