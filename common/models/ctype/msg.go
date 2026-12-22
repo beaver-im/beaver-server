@@ -287,7 +287,7 @@ const (
 type CallMsg struct {
 	RoomID   string `json:"roomId"`             // 房间ID
 	CallType int    `json:"callType"`           // 通话类型: 1-私聊, 2-群聊
-	CallMode int    `json:"callMode,omitempty"` // 通话模式: 1-语音, 2-视频
+	CallMode int    `json:"callMode"`           // 通话模式: 1-语音, 2-视频
 	Status   int    `json:"status"`             // 状态: 1-进行中, 2-已结束, 3-未接听, 4-已拒绝, 5-已取消
 	Duration int64  `json:"duration,omitempty"` // 通话时长(秒)
 }
@@ -302,9 +302,9 @@ type WithdrawMsg struct {
 // 只存引用指针 + 服务端派生的轻量预览，不嵌套被回复消息的完整内容；
 // 引用的消息被撤回时 OriginPreview 固定为「该消息已撤回」。
 type ReplyRef struct {
-	OriginMsgID   string `json:"originMsgId"`               // 被回复的消息ID（服务端校验存在且属于本会话）
-	OriginSeq     int64  `json:"originSeq,omitempty"`       // 被回复消息的会话内序列号（服务端回填，客户端可据此定位）
-	OriginPreview string `json:"originPreview,omitempty"`   // 被回复消息的预览文本（服务端从 MsgPreview 派生，客户端提交无效）
+	OriginMsgID   string `json:"originMsgId"`             // 被回复的消息ID（服务端校验存在且属于本会话）
+	OriginSeq     int64  `json:"originSeq,omitempty"`     // 被回复消息的会话内序列号（服务端回填，客户端可据此定位）
+	OriginPreview string `json:"originPreview,omitempty"` // 被回复消息的预览文本（服务端从 MsgPreview 派生，客户端提交无效）
 }
 
 // ForwardMsg 转发消息结构（大厂标准：轻量化卡片 + 延迟加载）

@@ -30,55 +30,71 @@ import (
 	"beaver/common/wsEnum/wsTypeConst"
 	pushcli "beaver/remote/push"
 	"beaver/utils/beaverlog/model"
+
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
-// patchCallAnchor 通话状态补丁：原地更新锚点消息的 status/duration，不占 seq、不产生未读、不动会话版本。
+// patchCallAnchor 通话状态补丁：原地更新锚点消息的 status/duration/callMode，不占 seq、不产生未读、不动会话版本。
 // 入口条件：Msg.Type=CallMsgType 且 TargetMsgID 非空；其他消息类型携带 TargetMsgID 一律拒绝。
 func (l *SendMsgLogic) patchCallAnchor(in *chat_rpc.SendMsgReq) (*chat_rpc.SendMsgRes, error) {
 	patch := in.Msg.GetCallMsg()
 	if patch == nil || patch.Status < ctype.CallStatusEnded || patch.Status > ctype.CallStatusCanceled {
 		return nil, errors.New("无效的通话状态补丁")
 	}
+	if patch.CallMode != 1 && patch.CallMode != 2 {
+		return nil, errors.New("无效的通话模式")
+	}
 
 	var anchor message_models.ChatMessage
-	if err := l.svcCtx.DB.Where("message_id = ? AND conversation_id = ? AND msg_type = ?",
-		in.Msg.TargetMsgId, in.ConversationId, ctype.CallMsgType).First(&anchor).Error; err != nil {
-		return nil, errors.New("通话锚点消息不存在")
-	}
-	if anchor.Msg == nil || anchor.Msg.CallMsg == nil || anchor.Msg.CallMsg.RoomID != patch.RoomId {
-		return nil, errors.New("通话锚点消息不匹配")
-	}
-	if anchor.SendUserID == nil || *anchor.SendUserID != in.UserId {
-		return nil, errors.New("无权更新该通话锚点")
-	}
+	var updated bool
+	err := l.svcCtx.DB.Transaction(func(tx *gorm.DB) error {
+		// 行锁保证同一锚点的并发补丁串行，避免双写与重复广播。
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Where("message_id = ? AND conversation_id = ? AND msg_type = ?",
+				in.Msg.TargetMsgId, in.ConversationId, ctype.CallMsgType).
+			First(&anchor).Error; err != nil {
+			return errors.New("通话锚点消息不存在")
+		}
+		if anchor.Msg == nil || anchor.Msg.CallMsg == nil || anchor.Msg.CallMsg.RoomID != patch.RoomId {
+			return errors.New("通话锚点消息不匹配")
+		}
+		if anchor.SendUserID == nil || *anchor.SendUserID != in.UserId {
+			return errors.New("无权更新该通话锚点")
+		}
+		// 终态幂等：重复补丁直接返回当前锚点，绝不回退/覆盖终态。
+		if anchor.Msg.CallMsg.Status >= ctype.CallStatusEnded {
+			return nil
+		}
 
-	// 终态幂等：重复补丁直接返回当前锚点，绝不回退/覆盖终态。
-	if anchor.Msg.CallMsg.Status >= ctype.CallStatusEnded {
-		return l.callAnchorRes(&anchor)
-	}
-
-	anchor.Msg.CallMsg.Status = int(patch.Status)
-	anchor.Msg.CallMsg.Duration = patch.Duration
-	if patch.CallMode > 0 {
+		anchor.Msg.CallMsg.Status = int(patch.Status)
+		anchor.Msg.CallMsg.Duration = patch.Duration
 		anchor.Msg.CallMsg.CallMode = int(patch.CallMode)
-	}
-	anchor.MsgPreview = anchor.PreviewText()
-	if err := l.svcCtx.DB.Model(&message_models.ChatMessage{}).
-		Where("id = ? AND msg_type = ?", anchor.ID, ctype.CallMsgType).
-		Updates(map[string]interface{}{
-			"msg":         anchor.Msg,
-			"msg_preview": anchor.MsgPreview,
-		}).Error; err != nil {
+		anchor.MsgPreview = anchor.PreviewText()
+		if err := tx.Model(&message_models.ChatMessage{}).
+			Where("id = ?", anchor.ID).
+			Updates(map[string]interface{}{
+				"msg":         anchor.Msg,
+				"msg_preview": anchor.MsgPreview,
+			}).Error; err != nil {
+			return err
+		}
+		updated = true
+		return nil
+	})
+	if err != nil {
 		l.logger.Error(model.LogMsg{Text: "更新通话锚点消息失败", Data: map[string]interface{}{
-			"messageId": anchor.MessageID, "roomId": anchor.Msg.CallMsg.RoomID, "err": err.Error(),
+			"messageId": in.Msg.TargetMsgId, "roomId": patch.RoomId, "err": err.Error(),
 		}})
 		return nil, err
 	}
 
-	go l.pushCallAnchorEvent(&anchor)
-	l.logger.Info(model.LogMsg{Text: "通话锚点消息已更新", Data: map[string]interface{}{
-		"messageId": anchor.MessageID, "roomId": anchor.Msg.CallMsg.RoomID, "status": anchor.Msg.CallMsg.Status,
-	}})
+	if updated {
+		go l.pushCallAnchorEvent(&anchor)
+		l.logger.Info(model.LogMsg{Text: "通话锚点消息已更新", Data: map[string]interface{}{
+			"messageId": anchor.MessageID, "roomId": anchor.Msg.CallMsg.RoomID, "status": anchor.Msg.CallMsg.Status,
+		}})
+	}
 	return l.callAnchorRes(&anchor)
 }
 
