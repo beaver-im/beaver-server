@@ -64,7 +64,7 @@ func pbMsgToPeerMsg(m *chat_rpc.Msg) *types.PeerMsg {
 		out.AudioFileMsg = &types.PeerAudioFileMsg{FileUrl: v.FileUrl, FileName: v.FileName, Duration: v.Duration, Size: v.Size}
 	}
 	if v := m.GetCallMsg(); v != nil {
-		out.CallMsg = &types.PeerCallMsg{RoomID: v.RoomId, CallType: v.CallType, Status: v.Status, Duration: v.Duration}
+		out.CallMsg = &types.PeerCallMsg{RoomID: v.RoomId, CallType: v.CallType, CallMode: v.CallMode, Status: v.Status, Duration: v.Duration}
 	}
 	if v := m.GetWithdrawMsg(); v != nil {
 		out.WithdrawMsg = &types.PeerWithdrawMsg{OriginMsgID: v.OriginMsgId}
@@ -125,7 +125,7 @@ func peerMsgToPbMsg(m *types.PeerMsg) *chat_rpc.Msg {
 		out.AudioFileMsg = &chat_rpc.AudioFileMsg{FileUrl: v.FileUrl, FileName: v.FileName, Duration: v.Duration, Size: v.Size}
 	}
 	if v := m.CallMsg; v != nil {
-		out.CallMsg = &chat_rpc.CallMsg{RoomId: v.RoomID, CallType: v.CallType, Status: v.Status, Duration: v.Duration}
+		out.CallMsg = &chat_rpc.CallMsg{RoomId: v.RoomID, CallType: v.CallType, CallMode: v.CallMode, Status: v.Status, Duration: v.Duration}
 	}
 	if v := m.WithdrawMsg; v != nil {
 		out.WithdrawMsg = &chat_rpc.WithdrawMsg{OriginMsgId: v.OriginMsgID}

@@ -206,6 +206,7 @@ func (l *SendMsgLogic) BuildMsgFromProto(protoMsg *chat_rpc.Msg) *ctype.Msg {
 				CallMsg: &ctype.CallMsg{
 					RoomID:   protoMsg.CallMsg.RoomId,
 					CallType: int(protoMsg.CallMsg.CallType),
+					CallMode: int(protoMsg.CallMsg.CallMode),
 					Status:   int(protoMsg.CallMsg.Status),
 					Duration: protoMsg.CallMsg.Duration,
 				},
@@ -388,6 +389,14 @@ func (l *SendMsgLogic) normalizeMention(conversationType int, conversationID, se
 }
 
 func (l *SendMsgLogic) SendMsg(in *chat_rpc.SendMsgReq) (*chat_rpc.SendMsgRes, error) {
+	// 通话状态补丁：TargetMsgID 非空时原地更新锚点消息，不占 seq、不产生未读、不动会话版本。
+	if in.Msg != nil && in.Msg.TargetMsgId != "" {
+		if in.Msg.Type != uint32(ctype.CallMsgType) {
+			return nil, errors.New("无效的状态补丁消息")
+		}
+		return l.patchCallAnchor(in)
+	}
+
 	// 会话类型以会话元数据为准，不从会话ID前缀推断
 	conversationType, err := message_models.LoadConversationType(l.svcCtx.DB, in.ConversationId)
 	if err != nil {
@@ -777,6 +786,7 @@ func (l *SendMsgLogic) convertCtypeMsgToGrpcMsg(m ctype.Msg) (*chat_rpc.Msg, err
 			rpcMsg.CallMsg = &chat_rpc.CallMsg{
 				RoomId:   m.CallMsg.RoomID,
 				CallType: int32(m.CallMsg.CallType),
+				CallMode: int32(m.CallMsg.CallMode),
 				Status:   int32(m.CallMsg.Status),
 				Duration: m.CallMsg.Duration,
 			}

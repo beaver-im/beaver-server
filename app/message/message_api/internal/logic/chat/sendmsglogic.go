@@ -131,6 +131,7 @@ func (l *SendMsgLogic) BuildMsgToRpc(apiMsg *types.Msg) *chat_rpc.Msg {
 			rpcMsg.CallMsg = &chat_rpc.CallMsg{
 				RoomId:   apiMsg.CallMsg.RoomID,
 				CallType: int32(apiMsg.CallMsg.CallType),
+				CallMode: int32(apiMsg.CallMsg.CallMode),
 				Status:   int32(apiMsg.CallMsg.Status),
 				Duration: apiMsg.CallMsg.Duration,
 			}

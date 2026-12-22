@@ -51,7 +51,8 @@ type AuthTokenRes struct {
 type CallMsg struct {
 	RoomID   string `json:"roomId"`            // 房间ID
 	CallType int    `json:"callType"`          // 通话类型: 1-私聊, 2-群聊
-	Status   int    `json:"status"`            // 状态: 1-进行中, 2-已结束
+	CallMode int    `json:"callMode,optional"` // 通话模式: 1-语音, 2-视频
+	Status   int    `json:"status"`            // 状态: 1-进行中, 2-已结束, 3-未接听, 4-已拒绝, 5-已取消
 	Duration int64  `json:"duration,optional"` // 通话时长(秒)
 }
 
@@ -316,6 +317,7 @@ type PeerAudioFileMsg struct {
 type PeerCallMsg struct {
 	RoomID   string `json:"roomId,optional"`
 	CallType int32  `json:"callType,optional"`
+	CallMode int32  `json:"callMode,optional"`
 	Status   int32  `json:"status,optional"`
 	Duration int64  `json:"duration,optional"`
 }

@@ -275,10 +275,20 @@ type EmojiMsg struct {
 }
 
 // CallMsg 音视频通话消息结构 (用于聊天记录显示)
+// 通话锚点消息状态（与 call 域 CallSession.Status 一一对应：session-1）
+const (
+	CallStatusOngoing  = 1 // 进行中
+	CallStatusEnded    = 2 // 正常结束
+	CallStatusMissed   = 3 // 未接听/超时
+	CallStatusRejected = 4 // 已拒绝
+	CallStatusCanceled = 5 // 主叫取消
+)
+
 type CallMsg struct {
 	RoomID   string `json:"roomId"`             // 房间ID
 	CallType int    `json:"callType"`           // 通话类型: 1-私聊, 2-群聊
-	Status   int    `json:"status"`             // 状态: 1-进行中, 2-已结束
+	CallMode int    `json:"callMode,omitempty"` // 通话模式: 1-语音, 2-视频
+	Status   int    `json:"status"`             // 状态: 1-进行中, 2-已结束, 3-未接听, 4-已拒绝, 5-已取消
 	Duration int64  `json:"duration,omitempty"` // 通话时长(秒)
 }
 

@@ -663,8 +663,9 @@ type CallMsg struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	RoomId        string                 `protobuf:"bytes,1,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`        // 房间ID
 	CallType      int32                  `protobuf:"varint,2,opt,name=call_type,json=callType,proto3" json:"call_type,omitempty"` // 通话类型: 1-私聊, 2-群聊
-	Status        int32                  `protobuf:"varint,3,opt,name=status,proto3" json:"status,omitempty"`                     // 状态: 1-进行中, 2-已结束
+	Status        int32                  `protobuf:"varint,3,opt,name=status,proto3" json:"status,omitempty"`                     // 状态: 1-进行中, 2-已结束, 3-未接听, 4-已拒绝, 5-已取消
 	Duration      int64                  `protobuf:"varint,4,opt,name=duration,proto3" json:"duration,omitempty"`                 // 通话时长(秒)
+	CallMode      int32                  `protobuf:"varint,5,opt,name=call_mode,json=callMode,proto3" json:"call_mode,omitempty"` // 通话模式: 1-语音, 2-视频
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -723,6 +724,13 @@ func (x *CallMsg) GetStatus() int32 {
 func (x *CallMsg) GetDuration() int64 {
 	if x != nil {
 		return x.Duration
+	}
+	return 0
+}
+
+func (x *CallMsg) GetCallMode() int32 {
+	if x != nil {
+		return x.CallMode
 	}
 	return 0
 }
@@ -3866,12 +3874,13 @@ const file_chat_rpc_proto_rawDesc = "" +
 	"\x06height\x18\x05 \x01(\x03R\x06height\"=\n" +
 	"\x0fNotificationMsg\x12\x12\n" +
 	"\x04type\x18\x01 \x01(\x05R\x04type\x12\x16\n" +
-	"\x06actors\x18\x02 \x03(\tR\x06actors\"s\n" +
+	"\x06actors\x18\x02 \x03(\tR\x06actors\"\x90\x01\n" +
 	"\aCallMsg\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x1b\n" +
 	"\tcall_type\x18\x02 \x01(\x05R\bcallType\x12\x16\n" +
 	"\x06status\x18\x03 \x01(\x05R\x06status\x12\x1a\n" +
-	"\bduration\x18\x04 \x01(\x03R\bduration\"1\n" +
+	"\bduration\x18\x04 \x01(\x03R\bduration\x12\x1b\n" +
+	"\tcall_mode\x18\x05 \x01(\x05R\bcallMode\"1\n" +
 	"\vWithdrawMsg\x12\"\n" +
 	"\rorigin_msg_id\x18\x01 \x01(\tR\voriginMsgId\"t\n" +
 	"\bReplyRef\x12\"\n" +

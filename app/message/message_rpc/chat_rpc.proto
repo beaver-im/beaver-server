@@ -82,8 +82,9 @@ message NotificationMsg {
 message CallMsg {
   string room_id = 1;     // 房间ID
   int32 call_type = 2;    // 通话类型: 1-私聊, 2-群聊
-  int32 status = 3;      // 状态: 1-进行中, 2-已结束
-  int64 duration = 4;    // 通话时长(秒)
+  int32 status = 3;       // 状态: 1-进行中, 2-已结束, 3-未接听, 4-已拒绝, 5-已取消
+  int64 duration = 4;     // 通话时长(秒)
+  int32 call_mode = 5;    // 通话模式: 1-语音, 2-视频
 }
 
 // 定义WithdrawMsg消息（撤回指令，不携带原文快照——撤回后正文不能通过任何接口反查）

@@ -178,6 +178,9 @@ func convertToRpcMsg(msg json.RawMessage) (*chat_rpc.Msg, error) {
 			if callType, ok := callMsg["callType"].(float64); ok {
 				rpcMsg.CallMsg.CallType = int32(callType)
 			}
+			if callMode, ok := callMsg["callMode"].(float64); ok {
+				rpcMsg.CallMsg.CallMode = int32(callMode)
+			}
 			if status, ok := callMsg["status"].(float64); ok {
 				rpcMsg.CallMsg.Status = int32(status)
 			}

@@ -270,6 +270,7 @@ func (l *ForwardMessageLogic) convertModelToProtoMsg(m *ctype.Msg) *chat_rpc.Msg
 			rpcMsg.CallMsg = &chat_rpc.CallMsg{
 				RoomId:   m.CallMsg.RoomID,
 				CallType: int32(m.CallMsg.CallType),
+				CallMode: int32(m.CallMsg.CallMode),
 				Status:   int32(m.CallMsg.Status),
 				Duration: m.CallMsg.Duration,
 			}

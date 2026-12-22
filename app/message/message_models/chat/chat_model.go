@@ -92,6 +92,16 @@ func getPreview(msg *ctype.Msg) string {
 	case ctype.AudioFileMsgType:
 		return "[音频文件]"
 	case ctype.CallMsgType:
+		if msg.CallMsg != nil {
+			switch msg.CallMsg.Status {
+			case ctype.CallStatusMissed:
+				return "[未接通话]"
+			case ctype.CallStatusRejected:
+				return "[已拒绝通话]"
+			case ctype.CallStatusCanceled:
+				return "[已取消通话]"
+			}
+		}
 		return "[音视频通话]"
 	case ctype.WithdrawMsgType:
 		return "[撤回消息]"
