@@ -64,9 +64,9 @@ type SystemNotification struct {
 }
 
 type WsReq struct {
-	UserID   string `form:"userId"`             // 用户ID
-	Token    string `form:"token,optional"`      // 仅网关验票用，业务不二次验签
-	DeviceID string `header:"device-id"`
+	UserID   string `form:"userId"`         // 用户ID
+	Token    string `form:"token,optional"` // 仅网关验票用，业务不二次验签
+	DeviceID string `header:"deviceId"`
 }
 
 type WsRes struct {

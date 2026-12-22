@@ -20,7 +20,6 @@
 package device
 
 import (
-	"errors"
 	"net/http"
 	"strings"
 )
@@ -28,12 +27,12 @@ import (
 const slotUnknown = "unknown"
 
 const (
-	HeaderDeviceID = "device-id"
+	HeaderDeviceID = "deviceId"
 	HeaderMode     = "deviceMode"
 	HeaderOS       = "deviceOs"
 )
 
-// ClientIdentity 北向公参：device-id + deviceMode + deviceOs
+// ClientIdentity 北向公参：deviceId + deviceMode + deviceOs
 type ClientIdentity struct {
 	DeviceID string
 	Mode     string
@@ -42,22 +41,12 @@ type ClientIdentity struct {
 	Profile  UAProfile
 }
 
-var errLegacyDeviceHeader = errors.New("请使用 device-id 头，勿再使用 deviceId 公参头")
-
-// ReadDeviceID 读取 device-id；H5 WebSocket 可 fallback query deviceId
+// ReadDeviceID 读取 deviceId；H5 WebSocket 可 fallback query deviceId
 func ReadDeviceID(r *http.Request) string {
 	if id := strings.TrimSpace(r.Header.Get(HeaderDeviceID)); id != "" {
 		return id
 	}
 	return strings.TrimSpace(r.URL.Query().Get("deviceId"))
-}
-
-// RejectLegacyDeviceHeader 拒绝旧 deviceId 头（不做翻译）
-func RejectLegacyDeviceHeader(r *http.Request) error {
-	if strings.TrimSpace(r.Header.Get("deviceId")) != "" {
-		return errLegacyDeviceHeader
-	}
-	return nil
 }
 
 // ParseClient 从北向请求解析客户端公参
@@ -86,7 +75,7 @@ func ParseClient(r *http.Request) ClientIdentity {
 	}
 }
 
-// ValidClient 登录校 device-id + deviceMode + deviceOs
+// ValidClient 登录校 deviceId + deviceMode + deviceOs
 func ValidClient(id ClientIdentity) bool {
 	if !IsValidDeviceID(id.DeviceID) {
 		return false

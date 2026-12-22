@@ -202,7 +202,7 @@ type GetFeedbackRes struct {
 }
 
 type GetLatestVersionReq struct {
-	DeviceID   string `header:"device-id"`
+	DeviceID   string `header:"deviceId"`
 	AppID      string `json:"appId"`
 	PlatformID uint   `json:"platformId"`
 	ArchID     uint   `json:"archId"`
@@ -224,7 +224,7 @@ type GetLatestVersionRes struct {
 }
 
 type GetLatestYmlReq struct {
-	DeviceID   string `header:"device-id"`
+	DeviceID   string `header:"deviceId"`
 	Version    string `header:"version"`
 	AppID      string `path:"appId"`
 	PlatformID uint   `path:"platformId"`
@@ -384,7 +384,7 @@ type ReleasePolicyItem struct {
 }
 
 type ReportVersionReq struct {
-	DeviceID   string `header:"device-id"`
+	DeviceID   string `header:"deviceId"`
 	Version    string `header:"version"`
 	AppID      string `json:"appId"`
 	PlatformID uint   `json:"platformId"`

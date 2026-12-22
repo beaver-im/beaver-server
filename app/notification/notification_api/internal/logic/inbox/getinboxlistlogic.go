@@ -75,11 +75,18 @@ func (l *GetInboxListLogic) GetInboxList(req *types.GetInboxListReq) (resp *type
 
 	cats := req.Categories
 	if len(cats) == 0 {
-		cats = []string{
-			notification_models.CategorySocial,
-			notification_models.CategoryGroup,
-			notification_models.CategoryMoment,
+		cats = []string{notification_models.CategoryMoment}
+	} else {
+		filtered := make([]string, 0, len(cats))
+		for _, cat := range cats {
+			if cat == notification_models.CategoryMoment {
+				filtered = append(filtered, cat)
+			}
 		}
+		cats = filtered
+	}
+	if len(cats) == 0 {
+		return resp, nil
 	}
 
 	limit := int(req.Limit)

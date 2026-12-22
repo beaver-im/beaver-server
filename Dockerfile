@@ -17,11 +17,15 @@ COPY . .
 RUN go mod tidy
 
 
-# ==================== ACCOUNT 相关服务（user + auth 合并）====================
+# ==================== ACCOUNT 相关服务（user + 登录合并）====================
 # account_api
 RUN go build -ldflags="-s -w" -o account_api/account app/account/account_api/account.go
 # account_rpc
 RUN go build -ldflags="-s -w" -o account_rpc/accountrpc app/account/account_rpc/accountrpc.go
+
+# ==================== AUTH 相关服务（鉴权中心）====================
+# auth_api
+RUN go build -ldflags="-s -w" -o auth_api/auth app/auth/auth_api/auth.go
 
 # ==================== ASSET 相关服务（file + emoji 合并）====================
 # asset_api

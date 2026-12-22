@@ -618,7 +618,7 @@ service relation {
 	@handler transferOwner
 	post /beaver/api/relation/group/v1/transfer (TransferOwnerReq) returns (TransferOwnerRes)
 
-	@doc "获取用户管理的群组申请列表"
+	@doc "获取入群申请列表（我管理的群 + 我发出的申请）"
 	@handler groupJoinRequestList
 	post /beaver/api/relation/group/v1/join_request_list (GroupJoinRequestListReq) returns (GroupJoinRequestListRes)
 

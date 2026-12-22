@@ -25,6 +25,7 @@ declare -A BIN_PATHS=(
     [account_rpc]="account_rpc/accountrpc"
     [asset_api]="asset_api/asset"
     [asset_rpc]="asset_rpc/assetrpc"
+    [auth_api]="auth_api/auth"
     [datasync_api]="datasync_api/datasync"
     [gateway_api]="gateway_api/gateway"
     [message_api]="message_api/message"

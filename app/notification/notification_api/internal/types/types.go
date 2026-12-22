@@ -111,7 +111,7 @@ type ReadCursorItem struct {
 
 type RegisterPushTokenReq struct {
 	UserID       string `header:"Beaver-User-Id"` // 当前用户ID（网关注入的可信身份头）
-	DeviceID     string `header:"device-id"`
+	DeviceID     string `header:"deviceId"`
 	PushToken    string `json:"pushToken"`
 	PushPlatform string `json:"pushPlatform"`
 }
@@ -148,15 +148,15 @@ type GetInboxByIdsRes struct {
 
 type GetInboxListReq struct {
 	UserID     string   `header:"Beaver-User-Id"`    // 当前用户ID（网关注入的可信身份头）
-	Categories []string `json:"categories,optional"` // 分类过滤，不传则 social/group/moment
+	Categories []string `json:"categories,optional"` // 分类过滤，不传则仅 moment
 	Limit      int32    `json:"limit,optional"`      // 单页条数，默认20，上限100
-	BeforeID   int64    `json:"beforeId,optional"`   // 游标：只返回 id 小于该值的记录
+	BeforeID   int64    `json:"beforeId,optional"`   // 游标：只返回 id 小于该值的记录（首页传0）
 }
 
 type GetInboxListRes struct {
 	Items      []NotificationListItem `json:"items"`
 	HasMore    bool                   `json:"hasMore"`
-	NextCursor int64                  `json:"nextCursor"`
+	NextCursor int64                  `json:"nextCursor"` // 下一页游标（传回 beforeId）
 }
 
 type GetReadCursorsReq struct {

@@ -3,7 +3,7 @@ syntax = "v1"
 type wsReq {
 	UserID   string `form:"userId"` // 用户ID
 	Token    string `form:"token,optional"` // 仅网关验票用，业务不二次验签
-	DeviceID string `header:"device-id"`
+	DeviceID string `header:"deviceId"`
 }
 
 type IBodySendMsg {

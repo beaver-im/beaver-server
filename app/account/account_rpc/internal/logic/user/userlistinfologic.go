@@ -55,9 +55,10 @@ func (l *UserListInfoLogic) UserListInfo(in *pb.UserListInfoReq) (*pb.UserListIn
 	// 构建查询条件
 	query := l.svcCtx.DB.Model(&user_models.UserModel{}).Where("user_id IN ?", in.UserIdList)
 
-	// 如果提供了时间戳，则只返回该时间之后更新的用户
+	// 如果提供了时间戳（毫秒），则只返回该时间之后更新的用户
 	if in.SinceTimestamp > 0 {
-		query = query.Where("updated_at > ?", in.SinceTimestamp)
+		sinceTime := time.UnixMilli(in.SinceTimestamp)
+		query = query.Where("updated_at > ?", sinceTime)
 	}
 
 	var userList []user_models.UserModel

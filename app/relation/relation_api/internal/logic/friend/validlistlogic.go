@@ -22,6 +22,7 @@ package logic
 import (
 	"context"
 	"errors"
+	"time"
 
 	accttypes "beaver/app/account/account_rpc/pb"
 	"beaver/app/relation/relation_api/internal/svc"
@@ -106,7 +107,7 @@ func (l *ValidListLogic) ValidList(req *types.ValidListReq) (resp *types.ValidLi
 			Message:   fv.Message,
 			VerifyID:  fv.VerifyID,
 			Source:    fv.Source,
-			CreatedAt: fv.CreatedAt.String(),
+			CreatedAt: time.Time(fv.CreatedAt).Unix(),
 		}
 
 		if fv.SendUserID == req.UserID {

@@ -1,15 +1,16 @@
 @echo off
 REM Start ALL API services (no RPC; RPC is started by each repo start_rpc.bat)
-REM Core 10 APIs + 7 business repos x1 = 17 tabs.
+REM Core 11 APIs + 7 business repos x1 = 18 tabs.
 setlocal enabledelayedexpansion
 
 for %%i in ("%~dp0..\..") do set "WORKSPACE=%%~fi"
 
 echo Workspace: !WORKSPACE!
-echo Starting all API services (17)...
+echo Starting all API services (18)...
 
 wt new-tab --title "Gateway API" cmd /k "cd /d !WORKSPACE!\beaver-server\app\gateway\gateway_api && go run gateway.go" ^
   ; new-tab --title "Account API" cmd /k "cd /d !WORKSPACE!\beaver-server\app\account\account_api && go run account.go" ^
+  ; new-tab --title "Auth API" cmd /k "cd /d !WORKSPACE!\beaver-server\app\auth\auth_api && go run auth.go" ^
   ; new-tab --title "Asset API" cmd /k "cd /d !WORKSPACE!\beaver-server\app\asset\asset_api && go run asset.go" ^
   ; new-tab --title "Relation API" cmd /k "cd /d !WORKSPACE!\beaver-server\app\relation\relation_api && go run relation.go" ^
   ; new-tab --title "Message API" cmd /k "cd /d !WORKSPACE!\beaver-server\app\message\message_api && go run message.go" ^

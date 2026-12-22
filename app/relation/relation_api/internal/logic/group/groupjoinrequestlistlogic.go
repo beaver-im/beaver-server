@@ -37,7 +37,7 @@ type GroupJoinRequestListLogic struct {
 	logger *beaverlog.Logger
 }
 
-// 获取用户管理的群组申请列表
+// 获取入群申请列表（我管理的群 + 我发出的申请）
 func NewGroupJoinRequestListLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GroupJoinRequestListLogic {
 	return &GroupJoinRequestListLogic{
 		ctx:    ctx,
@@ -68,19 +68,15 @@ func (l *GroupJoinRequestListLogic) GroupJoinRequestList(req *types.GroupJoinReq
 		return nil, err
 	}
 
-	// 如果用户没有管理的群组，直接返回空结果
-	if len(managedGroupIDs) == 0 {
-		return &types.GroupJoinRequestListRes{
-			List:  []types.GroupJoinRequestItem{},
-			Count: 0,
-		}, nil
+	query := l.svcCtx.DB.Model(&group_models.GroupJoinRequestModel{})
+	if len(managedGroupIDs) > 0 {
+		query = query.Where("group_id IN (?) OR applicant_user_id = ?", managedGroupIDs, req.UserID)
+	} else {
+		query = query.Where("applicant_user_id = ?", req.UserID)
 	}
 
 	var requests []group_models.GroupJoinRequestModel
-
-	// 查询用户管理的所有群组的申请列表
-	err = l.svcCtx.DB.Where("group_id IN (?)", managedGroupIDs).
-		Order("created_at DESC").
+	err = query.Order("created_at DESC").
 		Offset(offset).
 		Limit(limit).
 		Find(&requests).Error
@@ -89,25 +85,37 @@ func (l *GroupJoinRequestListLogic) GroupJoinRequestList(req *types.GroupJoinReq
 		return nil, err
 	}
 
-	// 获取总数
+	countQuery := l.svcCtx.DB.Model(&group_models.GroupJoinRequestModel{})
+	if len(managedGroupIDs) > 0 {
+		countQuery = countQuery.Where("group_id IN (?) OR applicant_user_id = ?", managedGroupIDs, req.UserID)
+	} else {
+		countQuery = countQuery.Where("applicant_user_id = ?", req.UserID)
+	}
 	var total int64
-	err = l.svcCtx.DB.Model(&group_models.GroupJoinRequestModel{}).
-		Where("group_id IN (?)", managedGroupIDs).
-		Count(&total).Error
+	err = countQuery.Count(&total).Error
 	if err != nil {
 		l.logger.Error(model.LogMsg{Text: "获取群组申请总数失败", Data: map[string]any{"userId": req.UserID, "err": err.Error()}})
 		return nil, err
 	}
 
-	// 群名称
-	groupNameMap := make(map[string]string, len(managedGroupIDs))
-	var groups []group_models.GroupModel
-	if err = l.svcCtx.DB.Select("group_id, title").Where("group_id IN (?)", managedGroupIDs).Find(&groups).Error; err != nil {
-		l.logger.Error(model.LogMsg{Text: "查询群组信息失败", Data: map[string]any{"userId": req.UserID, "err": err.Error()}})
-		return nil, err
+	groupIDs := make([]string, 0, len(requests))
+	groupIDSet := make(map[string]bool, len(requests))
+	for _, request := range requests {
+		if request.GroupID != "" && !groupIDSet[request.GroupID] {
+			groupIDs = append(groupIDs, request.GroupID)
+			groupIDSet[request.GroupID] = true
+		}
 	}
-	for _, group := range groups {
-		groupNameMap[group.GroupID] = group.Title
+	groupNameMap := make(map[string]string, len(groupIDs))
+	if len(groupIDs) > 0 {
+		var groups []group_models.GroupModel
+		if err = l.svcCtx.DB.Select("group_id, title").Where("group_id IN (?)", groupIDs).Find(&groups).Error; err != nil {
+			l.logger.Error(model.LogMsg{Text: "查询群组信息失败", Data: map[string]any{"userId": req.UserID, "err": err.Error()}})
+			return nil, err
+		}
+		for _, group := range groups {
+			groupNameMap[group.GroupID] = group.Title
+		}
 	}
 
 	// 申请者信息

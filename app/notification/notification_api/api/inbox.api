@@ -42,7 +42,7 @@ type (
 type (
 	getInboxListReq {
 		UserID string `header:"Beaver-User-Id"` // 当前用户ID（网关注入的可信身份头）
-		Categories []string `json:"categories,optional"` // 分类过滤，不传则 social/group/moment
+		Categories []string `json:"categories,optional"` // 分类过滤，不传则仅 moment
 		Limit int32 `json:"limit,optional"` // 单页条数，默认20，上限100
 		BeforeID int64 `json:"beforeId,optional"` // 游标：只返回 id 小于该值的记录（首页传0）
 	}

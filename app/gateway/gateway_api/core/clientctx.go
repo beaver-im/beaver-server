@@ -35,9 +35,6 @@ func (p Proxy) enforceBeaverClient(r *http.Request, kind ticketKind, claims *jwt
 	if !strings.HasPrefix(r.URL.Path, beaverAPIPrefix) {
 		return nil
 	}
-	if err := device.RejectLegacyDeviceHeader(r); err != nil {
-		return errors.New("终端头无效，请使用 device-id")
-	}
 	deviceID := device.ReadDeviceID(r)
 	if deviceID != "" {
 		r.Header.Set(device.HeaderDeviceID, deviceID)
