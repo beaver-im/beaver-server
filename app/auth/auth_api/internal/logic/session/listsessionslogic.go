@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"strings"
 
 	"beaver/app/auth/auth_api/internal/svc"
 	"beaver/app/auth/auth_api/internal/types"
@@ -12,6 +11,7 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 
 	beaverlog "beaver/utils/beaverlog"
+	"beaver/utils/beaverlog/model"
 )
 
 // goctl 会把 logx 写进 imports，占位避免未使用导入。
@@ -39,19 +39,15 @@ func (l *ListSessionsLogic) ListSessions(req *types.ListSessionsReq) (resp *type
 		return nil, errors.New("参数不完整")
 	}
 
-	pattern := sessionKeyPrefix + "cur:" + req.Audience + ":" + req.UserID + ":*"
-	iter := l.svcCtx.Redis.Scan(0, pattern, 100).Iterator()
-	sessions := make([]types.SessionInfo, 0, 4)
-	for iter.Next() {
-		cur := iter.Val()
-		idx := strings.LastIndex(cur, ":")
-		if idx < 0 {
-			continue
-		}
-		sid, err := l.svcCtx.Redis.Get(cur).Result()
-		if err != nil {
-			continue
-		}
+	sids, err := l.svcCtx.Redis.SMembers(uidKey(req.Audience, req.UserID)).Result()
+	if err != nil {
+		l.logger.Error(model.LogMsg{Text: "列出会话失败", Data: map[string]any{
+			"audience": req.Audience, "userId": req.UserID, "err": err.Error(),
+		}})
+		return nil, errors.New("列出会话失败")
+	}
+	sessions := make([]types.SessionInfo, 0, len(sids))
+	for _, sid := range sids {
 		raw, err := l.svcCtx.Redis.Get(sidKey(req.Audience, sid)).Result()
 		if err != nil {
 			continue
@@ -61,7 +57,7 @@ func (l *ListSessionsLogic) ListSessions(req *types.ListSessionsReq) (resp *type
 			continue
 		}
 		sessions = append(sessions, types.SessionInfo{
-			Slot:     cur[idx+1:],
+			Slot:     body.Slot,
 			DeviceID: body.DeviceID,
 		})
 	}

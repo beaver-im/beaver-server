@@ -17,8 +17,24 @@ Redis:
   Addr: 127.0.0.1:6379
   Password: '123456'
   DB: 9
-# S2S 入站：Secret 是本服务签票密钥；Clients 是允许换票的调用方注册表，
-# 各调用方凭 clientID+clientSecret 走 auth_public/v1/issue 换票（client_credentials）。
+# 外部票签发私钥与授权表：私钥全系统唯一一份，只由 auth_api 持有；公钥经 JWKS 分发。
+# Issuers 按 S2S clientID 限定可签受众；MaxTTL 按受众限制票面有效期上限（秒）。
+Ticket:
+  KeyID: auth-ticket-2026-12
+  Issuer: beaver-auth
+  PrivateKeyFile: ../../../deploy/keys/auth-ticket.pem
+  Issuers:
+    account: [beaver:user]
+    open: [beaver:developer]
+    admin: [beaver:admin]
+    asset: [beaver:upload]
+  MaxTTL:
+    beaver:user: 43200
+    beaver:developer: 3600
+    beaver:admin: 3600
+    beaver:upload: 600
+# S2S 入站：Secret 是本服务验签密钥；Clients 是允许换票的调用方注册表，
+# key 必须与调用方 yaml 的 Name 一致，凭 clientID+clientSecret 走 auth_public/v1/issue 换票。
 S2S:
   Secret: beaver-s2s-auth-ef139eab09fe6556597ed714013e451f
   Clients:
@@ -28,5 +44,7 @@ S2S:
       ClientSecret: beaver-s2s-auth-account-89062c7a83396ce5116e2385a0c8036f
     open:
       ClientSecret: beaver-s2s-auth-open-3740c907349d7b64673c653412f0b874
-    backend:
+    admin:
       ClientSecret: beaver-s2s-auth-backend-42eb063f1e3f29e598e273980c64529d
+    asset:
+      ClientSecret: beaver-s2s-auth-asset-7c1f6e4a9b2d8e3f5a0c4b7d2e9f1a6c

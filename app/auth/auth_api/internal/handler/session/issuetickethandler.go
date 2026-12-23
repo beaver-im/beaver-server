@@ -10,16 +10,16 @@ import (
 	"github.com/zeromicro/go-zero/rest/httpx"
 )
 
-func RegisterSessionHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
+func IssueTicketHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		var req types.RegisterSessionReq
+		var req types.IssueTicketReq
 		if err := httpx.Parse(r, &req); err != nil {
 			response.Response(r, w, nil, err)
 			return
 		}
 
-		l := logic.NewRegisterSessionLogic(r.Context(), svcCtx)
-		resp, err := l.RegisterSession(&req)
+		l := logic.NewIssueTicketLogic(r.Context(), svcCtx)
+		resp, err := l.IssueTicket(&req)
 		response.Response(r, w, resp, err)
 	}
 }

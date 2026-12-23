@@ -1,18 +1,18 @@
 /*
  * Copyright (c) 2024-2026 Beaver IM Team
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: Apache-2.0
  * Project: beaver-server
  * https://github.com/beaver-im/beaver-server
  *
  * 中文：
  * 本文件为海狸 IM（Beaver IM）开源项目源代码。
- * 版权所有 © 2024-2026 Beaver IM Team，基于 MIT 协议授权。
+ * 版权所有 © 2024-2026 Beaver IM Team，基于 Apache-2.0 协议授权。
  * 禁止删除、篡改或替换本文件头部版权与许可声明。
  * 使用与商业授权说明：https://beaver-im.github.io/beaver-docs/community/license.html
  *
  * English:
  * This file is part of the Beaver IM open-source project.
- * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
+ * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the Apache License, Version 2.0.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
  */
@@ -52,8 +52,8 @@ var spoofableHeaders = []string{
 	HeaderUserID, HeaderAdminID, HeaderSlot, HeaderLegacyUser, HeaderPartnerID, HeaderServiceName,
 }
 
-// ticketKind 外部票平面。三类票密钥各自独立成段（见 jwtBeaver/jwtOpen/jwtAdmin.go），
-// 受众也各自独立（beaver:user / beaver:developer / beaver:admin），互不通用。
+// ticketKind 外部票平面。四类外部票由 auth 用同一把 ES256 私钥签发，
+// 靠受众两两隔离（beaver:user / beaver:developer / beaver:admin / beaver:upload），互不通用。
 type ticketKind int
 
 const (
@@ -155,7 +155,7 @@ func (p Proxy) authenticate(r *http.Request) (ticketKind, *jwts.CustomClaims, er
 
 // verifyExternalTicket 验外部票并返回票的真实平面。
 //
-// 三把外部票的密钥与受众两两独立（beaver:user / beaver:developer / beaver:admin），
+// 三类登录票由 auth 统一签发、按受众隔离（beaver:user / beaver:developer / beaver:admin），
 // 一张票有且仅有一个平面能验过。AuthRules 给出的首选平面先验，常规请求一次命中。
 //
 // 唯一的兼容是单向的：开放平台面额外接受主站用户票——IM 客户端自用的 oauth 面挂在
@@ -185,21 +185,15 @@ func (p Proxy) verifyExternalByKind(r *http.Request, kind ticketKind) (*jwts.Cus
 	}
 }
 
-// verifyTicket 三个平面共用的验签口径：取票 → 验签 → 校验非空与受众。
-func verifyTicket(r *http.Request, secret, audience, missingSecretMsg string) (*jwts.CustomClaims, error) {
-	if strings.TrimSpace(secret) == "" {
-		return nil, errors.New(missingSecretMsg)
-	}
+// verifyTicket 三个平面共用的验签口径：取票 → auth JWKS 公钥验 ES256 签名与受众。
+func (p Proxy) verifyTicket(r *http.Request, audience string) (*jwts.CustomClaims, error) {
 	token := ticketFromRequest(r)
 	if token == "" {
 		return nil, errors.New("缺少认证令牌")
 	}
-	claims, err := jwts.ParseToken(token, secret)
-	if err != nil || claims.UserID == "" {
+	claims, err := p.ticketVerifier.Verify(audience, token)
+	if err != nil {
 		return nil, errors.New("票据无效或已过期")
-	}
-	if !claims.VerifyAudience(audience, true) {
-		return nil, errors.New("票据与访问平面不匹配")
 	}
 	return claims, nil
 }

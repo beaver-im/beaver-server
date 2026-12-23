@@ -33,13 +33,11 @@ Limit:
   Enable: true
   Rate: 100
   Burst: 200
-Auth:
-  User:
-    AccessSecret: beaver-jwt-user-5a99dd68227b4aa4bca260349995d485
-  Developer:
-    AccessSecret: beaver-jwt-open-089b1407d2b0408dbef868f651750d4b
-  Admin:
-    AccessSecret: beaver-jwt-admin-b2135d16210e40058bc10319272bb994
+# 外部票公钥（auth_api JWKS）：网关只验签，不持任何签发密钥。
+TicketVerify:
+  Issuer: beaver-auth
+  JWKSURL: http://127.0.0.1:20190/beaver/api/auth/.well-known/jwks.json
+  RefreshSec: 60
 Assertion:
   KeyID: gateway-2026-11
   # 容器内路径；由 docker-compose 挂载同目录 gateway-assertion.pem
@@ -57,6 +55,7 @@ Assertion:
     beaver-ai: ai:internal
     beaver-backend/api: admin:internal
 PublicPatterns:
+  - ^/beaver/api/auth/\.well-known/jwks\.json$
   - ^/[^/]+/(?:api|admin)/[^/]+/[^/]+_public/v1/
 AuthRules:
   - Pattern: ^/beaver/

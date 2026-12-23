@@ -117,26 +117,11 @@ rules:
       old: "http://127.0.0.1:20600"
       new: "REPLACE_ME_ASSET_BASEURL"
 
-  # ========== JWT 用户票签名 ==========
-  # 三类外部票密钥各自独立，靠 claims.Audience 分平面；统一放在 Auth.User / Auth.Developer / Auth.Admin，字段名都是 AccessSecret。
-  # section = 只在 yaml 里该段标题下替换（gateway 一份文件三段共存）；default = 文件无该段时全局替换。
-  jwt:
-    - name: JWT 主站用户票（account 签发、ws 验握手、网关 Auth.User 验票）
-      key: JWT_BEAVER
-      section: User
-      default: true
-      old: "beaver-jwt-user-5a99dd68227b4aa4bca260349995d485"
-      new: "REPLACE_ME_JWT_BEAVER"
-    - name: JWT 开放平台开发者票（beaver-server-open developer 签发、网关 Auth.Developer 验票）
-      key: JWT_OPEN
-      section: Developer
-      old: "beaver-jwt-open-089b1407d2b0408dbef868f651750d4b"
-      new: "REPLACE_ME_JWT_OPEN"
-    - name: JWT 后台管理员票（beaver-server-backend 签发、网关 Auth.Admin 验票）
-      key: JWT_ADMIN
-      section: Admin
-      old: "beaver-jwt-admin-b2135d16210e40058bc10319272bb994"
-      new: "REPLACE_ME_JWT_ADMIN"
+  # ========== 外部票签发（ES256，归 auth_api）==========
+  # 外部票私钥只在 auth/auth-ticket.pem，全系统不再分发任何对称签名密钥；
+  # 网关与业务服务配 TicketVerify.JWKSURL，从 auth 的 JWKS 端点定时拉取公钥。
+  # 轮换时 auth 换 Kid，并将旧 key 配进 Ticket.RotatingKeys，旧票过期后再移除；
+  # 依赖方无需改配置或重启。
 
   # ========== 网关北向断言（ES256）==========
   # 用户只改本段 new；./config.sh 会：①刷各业务 Assertion.JWKS/KeyID ②写出 dist/gateway/ 三件套。

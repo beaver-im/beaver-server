@@ -1,18 +1,18 @@
 /*
  * Copyright (c) 2024-2026 Beaver IM Team
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: Apache-2.0
  * Project: beaver-server
  * https://github.com/beaver-im/beaver-server
  *
  * 中文：
  * 本文件为海狸 IM（Beaver IM）开源项目源代码。
- * 版权所有 © 2024-2026 Beaver IM Team，基于 MIT 协议授权。
+ * 版权所有 © 2024-2026 Beaver IM Team，基于 Apache-2.0 协议授权。
  * 禁止删除、篡改或替换本文件头部版权与许可声明。
  * 使用与商业授权说明：https://beaver-im.github.io/beaver-docs/community/license.html
  *
  * English:
  * This file is part of the Beaver IM open-source project.
- * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
+ * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the Apache License, Version 2.0.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
  */
@@ -29,6 +29,7 @@ import (
 	beaverlog "beaver/utils/beaverlog"
 	"beaver/utils/beaverlog/model"
 	"beaver/utils/device"
+	"beaver/utils/jwts"
 	"bufio"
 	"bytes"
 	"encoding/json"
@@ -65,10 +66,11 @@ func writeErrorResponse(res http.ResponseWriter, msg string, statusCode int, uui
 // Proxy 做外部票验签 + 身份头规范化 + 网关断言注入 + 服务发现反向代理。
 // 业务用 JWKS 验网关公钥（北向）或本团队 S2S（东西向）；身份由断言载荷重建。
 type Proxy struct {
-	Config   types.Config
-	auth     authMatcher   // 预编译的公开/鉴权正则，NewProxy 装配
-	signer   *assertion.Signer
-	sessions *sessionCache // 会话校验结果本地缓存（3s TTL）
+	Config         types.Config
+	auth           authMatcher   // 预编译的公开/鉴权正则，NewProxy 装配
+	signer         *assertion.Signer
+	ticketVerifier *jwts.Verifier // auth_api 的 JWKS 公钥验外部票
+	sessions       *sessionCache // 会话校验结果本地缓存（3s TTL）
 }
 
 // NewProxy 用配置构造代理，预编译鉴权正则并装配断言签发器；任一失败即返回错误，调用方须 fail-fast。
@@ -92,10 +94,15 @@ func NewProxy(config types.Config) (*Proxy, error) {
 	if err != nil {
 		return nil, fmt.Errorf("网关断言签发器: %w", err)
 	}
+	tv := config.TicketVerify
+	ticketVerifier, err := jwts.NewVerifier(tv.Issuer, tv.JWKS, tv.JWKSFile, tv.JWKSURL, time.Duration(tv.RefreshSec)*time.Second)
+	if err != nil {
+		return nil, fmt.Errorf("外部票公钥: %w", err)
+	}
 	// 装配鉴权中心出站客户端：验签后每请求强制查会话（sid 失效即 401，本地 3s 缓存挡重复查询）。
 	commonconfig.Load(config.RemoteProxy)
 	authcli.Init(config.Name, config.RemoteProxy.Auth.ClientSecret)
-	return &Proxy{Config: config, auth: matcher, signer: signer, sessions: newSessionCache()}, nil
+	return &Proxy{Config: config, auth: matcher, signer: signer, ticketVerifier: ticketVerifier, sessions: newSessionCache()}, nil
 }
 
 type statusRecorder struct {

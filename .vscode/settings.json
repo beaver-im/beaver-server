@@ -1,7 +1,22 @@
 {
-  "go.toolsManagement.autoUpdate": true,
+  "go.toolsManagement.autoUpdate": false,
   "go.useLanguageServer": true,
   "gopls": {
-    "ui.semanticTokens": true
+    "ui.semanticTokens": true,
+    "build.directoryFilters": [
+      "-**/node_modules",
+      "-**/dist",
+      "-logs",
+      "-scripts/stress"
+    ],
+    "ui.diagnostic.diagnosticsTrigger": "Save",
+    "ui.diagnostic.diagnosticsDelay": "15s"
+  },
+  "files.watcherExclude": {
+    "**/.git/objects/**": true,
+    "**/node_modules/**": true,
+    "**/logs/**": true,
+    "**/deploy/**/dist/**": true,
+    "**/.rocketmq_client_go/**": true
   }
 }

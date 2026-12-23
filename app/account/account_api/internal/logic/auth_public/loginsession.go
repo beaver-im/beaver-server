@@ -1,18 +1,18 @@
 /*
  * Copyright (c) 2024-2026 Beaver IM Team
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: Apache-2.0
  * Project: beaver-server
  * https://github.com/beaver-im/beaver-server
  *
  * 中文：
  * 本文件为海狸 IM（Beaver IM）开源项目源代码。
- * 版权所有 © 2024-2026 Beaver IM Team，基于 MIT 协议授权。
+ * 版权所有 © 2024-2026 Beaver IM Team，基于 Apache-2.0 协议授权。
  * 禁止删除、篡改或替换本文件头部版权与许可声明。
  * 使用与商业授权说明：https://beaver-im.github.io/beaver-docs/community/license.html
  *
  * English:
  * This file is part of the Beaver IM open-source project.
- * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
+ * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the Apache License, Version 2.0.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
  */
@@ -30,52 +30,37 @@ import (
 	"beaver/utils/device"
 	"beaver/utils/jwts"
 
-	"github.com/go-redis/redis"
 	"gorm.io/gorm"
 )
 
-// bindUserLogin 登录成功：JWT(deviceId+sid) + 设备表 + 鉴权中心注册会话（仅在登录域调用）。
+// bindUserLogin 登录成功：S2S 调 auth 唯一签发口（签票 + 会话注册原子完成），再更新设备表。
 //
-// sid 是会话唯一标识：网关验签后凭它查鉴权中心，重新登录/登出/踢设备/改密后旧 token 立即失效。
-// 会话真源唯一：鉴权中心。设备槽位、deviceId 全部随会话注册带上，不再维护本域会话 key。
-// tokenExpireSeconds 单位为秒，与 JWT 的 exp 和会话 TTL 一致。
+// 本服务不持有任何外部票密钥，不生成 sid，也不在本域维护会话 key；
+// tokenExpireSeconds 单位为秒，与票面 exp 和 auth 会话 TTL 一致。
 func bindUserLogin(
+	ctx context.Context,
 	db *gorm.DB,
-	rdb *redis.Client,
 	userID, nickName, deviceID, clientIP string,
 	client device.ClientIdentity,
-	accessSecret string,
 	tokenExpireSeconds int,
-	extraSession map[string]interface{},
 ) (token string, err error) {
 	if client.Slot == "" || !device.ValidMode(client.Mode) {
 		return "", errors.New("不支持的设备类型")
 	}
-	sid := jwts.NewSID()
-	token, err = jwts.GenToken(jwts.JwtPayLoad{
-		NickName: nickName,
-		UserID:   userID,
-		DeviceID: deviceID,
-		SID:      sid,
-	}, accessSecret, tokenExpireSeconds, jwts.AudienceUser)
-	if err != nil {
-		return "", errors.New("服务内部异常")
-	}
-
-	// 注册到鉴权中心：同一 (user, slot) 的旧 sid 当场覆盖，旧 token 立即失效。
-	if err = authcli.RegisterSessionApi(context.Background(), remotetype.RegisterSessionReq{
-		SID:      sid,
+	res, err := authcli.IssueTicketApi(ctx, remotetype.IssueTicketReq{
 		Audience: jwts.AudienceUser,
 		UserID:   userID,
+		NickName: nickName,
 		DeviceID: deviceID,
 		Group:    client.Slot,
 		TTL:      int64(tokenExpireSeconds),
-	}); err != nil {
-		return "", errors.New("注册会话失败")
+	})
+	if err != nil || res.Token == "" {
+		return "", errors.New("签发用户票失败")
 	}
 
 	_ = device.UpsertOnLogin(db, userID, deviceID, client.Profile, clientIP)
-	return token, nil
+	return res.Token, nil
 }
 
 func touchCredentialLogin(db *gorm.DB, userID string) {

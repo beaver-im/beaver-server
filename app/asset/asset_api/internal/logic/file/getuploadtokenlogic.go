@@ -1,18 +1,18 @@
 /*
  * Copyright (c) 2024-2026 Beaver IM Team
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: Apache-2.0
  * Project: beaver-server
  * https://github.com/beaver-im/beaver-server
  *
  * 中文：
  * 本文件为海狸 IM（Beaver IM）开源项目源代码。
- * 版权所有 © 2024-2026 Beaver IM Team，基于 MIT 协议授权。
+ * 版权所有 © 2024-2026 Beaver IM Team，基于 Apache-2.0 协议授权。
  * 禁止删除、篡改或替换本文件头部版权与许可声明。
  * 使用与商业授权说明：https://beaver-im.github.io/beaver-docs/community/license.html
  *
  * English:
  * This file is part of the Beaver IM open-source project.
- * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
+ * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the Apache License, Version 2.0.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
  */
@@ -22,11 +22,13 @@ package logic
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
-	"time"
 
 	"beaver/app/asset/asset_api/internal/svc"
 	"beaver/app/asset/asset_api/internal/types"
+	authcli "beaver/remote/auth"
+	remotetype "beaver/types/remote/auth"
 	beaverlog "beaver/utils/beaverlog"
 	"beaver/utils/beaverlog/model"
 	"beaver/utils/jwts"
@@ -58,22 +60,25 @@ func (l *GetUploadTokenLogic) GetUploadToken(req *types.GetUploadTokenReq) (*typ
 		return nil, errors.New("缺少上传用户身份")
 	}
 
-	secret := strings.TrimSpace(l.svcCtx.Config.Auth.Upload.AccessSecret)
 	expire := l.svcCtx.Config.Auth.Upload.AccessExpire
-	if secret == "" || expire <= 0 {
-		return nil, errors.New("上传凭证配置不完整")
+	if expire <= 0 {
+		return nil, errors.New("上传凭证有效期未配置")
 	}
 
-	ttl := time.Duration(expire) * time.Second
-	token, err := jwts.GenTokenTTL(jwts.JwtPayLoad{UserID: userID}, secret, ttl, jwts.AudienceUpload)
-	if err != nil {
-		l.logger.Error(model.LogMsg{Text: "签发上传能力票失败", Data: map[string]interface{}{"err": err.Error()}})
+	res, err := authcli.IssueTicketApi(l.ctx, remotetype.IssueTicketReq{
+		Audience: jwts.AudienceUpload,
+		UserID:   userID,
+		TTL:      int64(expire),
+	})
+	if err != nil || res.Token == "" {
+		l.logger.Error(model.LogMsg{Text: "签发上传能力票失败", Data: map[string]interface{}{"err": fmt.Sprint(err)}})
 		return nil, errors.New("签发上传能力票失败")
 	}
+	token := res.Token
 
 	l.logger.Info(model.LogMsg{Text: "签发上传能力票成功", Data: map[string]interface{}{
 		"caller":    caller,
-		"expiresIn": int64(ttl.Seconds()),
+		"expiresIn": int64(expire),
 	}})
-	return &types.GetUploadTokenRes{UploadToken: token, ExpiresIn: int64(ttl.Seconds())}, nil
+	return &types.GetUploadTokenRes{UploadToken: token, ExpiresIn: int64(expire)}, nil
 }

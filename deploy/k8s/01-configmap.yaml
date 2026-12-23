@@ -22,8 +22,11 @@ data:
     WhiteList:
       - /beaver/api/account/auth_public/.*
     Auth:
-      AccessSecret: ${JWT_USER_SECRET}
       AccessExpire: 3600
+    TicketVerify:
+      Issuer: beaver-auth
+      JWKSURL: http://auth-api:20190/beaver/api/auth/.well-known/jwks.json
+      RefreshSec: 60
     AccountRpc:
       NonBlock: true
       Target: k8s://beaver/account-rpc:30100
@@ -87,13 +90,10 @@ data:
       Encoding: json
       TimeFormat: 2006-01-02T15:04:05
       Stat: false
-    Auth:
-      AuthBeaver:
-        AccessSecret: ${JWT_USER_SECRET}
-      AuthOpen:
-        AccessSecret: ${JWT_OPEN_SECRET}
-      AuthAdmin:
-        AccessSecret: ${JWT_ADMIN_SECRET}
+    TicketVerify:
+      Issuer: beaver-auth
+      JWKSURL: http://auth-api:20190/beaver/api/auth/.well-known/jwks.json
+      RefreshSec: 60
     Assertion:
       KeyID: ${ASSERTION_KID}
       PrivateKeyFile: /etc/keys/gateway-assertion.pem

@@ -1,19 +1,24 @@
 syntax = "v1"
 
-// ==================== 鉴权中心：会话注册/校验/作废（S2S 内部接口）====================
-// 三类票（beaver:user / beaver:admin / beaver:developer）共用这套会话契约，
-// 由 audience 字段分区；临时票 beaver:upload 不进会话，不在此契约内。
+// ==================== 鉴权中心：唯一外部票签发 + 会话校验/作废（S2S 内部接口）====================
+// 三类登录票（beaver:user / beaver:admin / beaver:developer）共用这套契约，
+// 由 audience 分区；临时票 beaver:upload 同样由 auth 签发但不建会话。
+// 签票与会话注册在同一个 Pipeline 内完成，不再对外暴露独立注册接口。
 
 type (
-	RegisterSessionReq {
-		SID      string `json:"sid"`
+	IssueTicketReq {
 		Audience string `json:"audience"`
 		UserID   string `json:"userId"`
+		NickName string `json:"nickName,optional"`
 		DeviceID string `json:"deviceId,optional"`
-		Group    string `json:"group,optional"` // 互踢维度：C 端传槽位(app/desktop/web/miniapp)，其余可空按 deviceId
-		TTL      int64  `json:"ttl"` // 秒
+		Group    string `json:"group,optional"` // 互踢槽位：登录票必填（app/desktop/web/miniapp/backend/portal），上传票不传
+		TTL      int64  `json:"ttl"`            // 秒
 	}
-	RegisterSessionRes {}
+	IssueTicketRes {
+		Token    string `json:"token"`
+		SID      string `json:"sid"`
+		ExpireAt int64  `json:"expireAt"`
+	}
 )
 
 type (
@@ -21,7 +26,6 @@ type (
 		SID      string `json:"sid"`
 		Audience string `json:"audience"`
 		UserID   string `json:"userId"`
-		DeviceID string `json:"deviceId,optional"`
 	}
 	VerifySessionRes {
 		Valid bool   `json:"valid"`
@@ -79,9 +83,9 @@ service auth_api {
 	middleware: S2s
 )
 service auth_api {
-	@doc "注册会话（登录成功后由登录服务 S2S 调用）"
-	@handler registerSession
-	post /beaver/api/auth/session/v1/register (RegisterSessionReq) returns (RegisterSessionRes)
+	@doc "签发外部票并注册会话（唯一签发口，登录/上传服务 S2S 调用）"
+	@handler issueTicket
+	post /beaver/api/auth/session/v1/issue_ticket (IssueTicketReq) returns (IssueTicketRes)
 
 	@doc "校验会话（网关验签后 S2S 调用）"
 	@handler verifySession

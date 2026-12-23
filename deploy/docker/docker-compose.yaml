@@ -204,6 +204,7 @@ services:
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ./auth/auth_api.yaml:/etc/config.yaml:ro
+      - ./auth/auth-ticket.pem:/etc/keys/auth-ticket.pem:ro
     restart: "no"
     pull_policy: always
 

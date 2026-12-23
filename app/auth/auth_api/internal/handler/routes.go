@@ -1,18 +1,18 @@
 /*
  * Copyright (c) 2024-2026 Beaver IM Team
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: Apache-2.0
  * Project: beaver-server
  * https://github.com/beaver-im/beaver-server
  *
  * 中文：
  * 本文件为海狸 IM（Beaver IM）开源项目源代码。
- * 版权所有 © 2024-2026 Beaver IM Team，基于 MIT 协议授权。
+ * 版权所有 © 2024-2026 Beaver IM Team，基于 Apache-2.0 协议授权。
  * 禁止删除、篡改或替换本文件头部版权与许可声明。
  * 使用与商业授权说明：https://beaver-im.github.io/beaver-docs/community/license.html
  *
  * English:
  * This file is part of the Beaver IM open-source project.
- * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
+ * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the Apache License, Version 2.0.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
  */
@@ -47,16 +47,16 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Middleware{serverCtx.S2s},
 			[]rest.Route{
 				{
+					// 签发外部票并注册会话（唯一签发口，登录/上传服务 S2S 调用）
+					Method:  http.MethodPost,
+					Path:    "/beaver/api/auth/session/v1/issue_ticket",
+					Handler: session.IssueTicketHandler(serverCtx),
+				},
+				{
 					// 列出用户当前全部会话（设备列表等场景 S2S 调用）
 					Method:  http.MethodPost,
 					Path:    "/beaver/api/auth/session/v1/list",
 					Handler: session.ListSessionsHandler(serverCtx),
-				},
-				{
-					// 注册会话（登录成功后由登录服务 S2S 调用）
-					Method:  http.MethodPost,
-					Path:    "/beaver/api/auth/session/v1/register",
-					Handler: session.RegisterSessionHandler(serverCtx),
 				},
 				{
 					// 作废会话（登出/踢设备/改密 S2S 调用）
