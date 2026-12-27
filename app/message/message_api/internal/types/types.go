@@ -268,6 +268,7 @@ type MessageReactionItem struct {
 type Msg struct {
 	Type            uint32           `json:"type"`                     // 消息类型 1:文本 2:图片 3:视频 4:文件 5:语音 6:表情 7:通知 8:音频 9:通话 10:撤回 12:转发 13:markdown 14:链接 15:云文档 16:名片
 	AtUserIDs       []string         `json:"atUserIds,optional"`       // @的用户ID列表
+	AtAll           bool             `json:"atAll,optional"`           // @全体成员（仅群主/管理员可发，服务端校验）
 	Reply           *ReplyRef        `json:"reply,optional"`           // 回复引用元数据（可挂在任意消息类型上）
 	TextMsg         *TextMsg         `json:"textMsg,optional"`         // 文本消息
 	ImageMsg        *ImageMsg        `json:"imageMsg,optional"`        // 图片
@@ -505,6 +506,7 @@ type PeerMsg struct {
 	MarkdownMsg     *PeerMarkdownMsg     `json:"markdownMsg,optional"`
 	LinkMsg         *PeerLinkMsg         `json:"linkMsg,optional"`
 	AtUserIDs       []string             `json:"atUserIds,optional"`
+	AtAll           bool                 `json:"atAll,optional"`
 	CloudDocMsg     *PeerCloudDocMsg     `json:"cloudDocMsg,optional"`
 	CardMsg         *PeerCardMsg         `json:"cardMsg,optional"`
 }

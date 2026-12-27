@@ -35,6 +35,7 @@ func pbMsgToPeerMsg(m *chat_rpc.Msg) *types.PeerMsg {
 		Type:        m.Type,
 		TargetMsgID: m.TargetMsgId,
 		AtUserIDs:   m.AtUserIds,
+		AtAll:       m.AtAll,
 	}
 	if v := m.GetReply(); v != nil {
 		out.Reply = &types.PeerReplyRef{OriginMsgID: v.OriginMsgId, OriginSeq: v.OriginSeq, OriginPreview: v.OriginPreview}
@@ -99,6 +100,7 @@ func peerMsgToPbMsg(m *types.PeerMsg) *chat_rpc.Msg {
 		Type:        m.Type,
 		TargetMsgId: m.TargetMsgID,
 		AtUserIds:   m.AtUserIDs,
+		AtAll:       m.AtAll,
 	}
 	if v := m.TextMsg; v != nil {
 		out.TextMsg = &chat_rpc.TextMsg{Content: v.Content}

@@ -58,6 +58,9 @@ const (
 	// 依赖方在刷新间隔内自动获得新公钥，无需重启与改配置。
 	DefaultJWKSRefresh = 60 * time.Second
 	jwksFetchTimeout   = 3 * time.Second
+	// jwksStartupWait 启动期同步拉取 JWKS 的总等待时长：多个服务同时启动时 auth_api 可能
+	// 晚几秒就绪，等待窗口内退避重试；超时仍失败则构造失败、服务启动失败，不带病接流量。
+	jwksStartupWait = 30 * time.Second
 )
 
 type JwtPayLoad struct {
@@ -218,19 +221,30 @@ type Verifier struct {
 	mu     sync.RWMutex
 	keys   map[string]*ecdsa.PublicKey
 	issuer string
+
+	jwksURL string
+	refresh time.Duration
 }
 
 // NewVerifier 构造验签器。二选一：
-//   - jwksURL 非空：后台立即拉取并定时刷新 auth 的 JWKS；未就绪前 Verify 一律失败（fail-closed），
-//     不依赖启动顺序，也不内联静态公钥副本；
+//   - jwksURL 非空：启动期同步拉取 auth 的 JWKS，成功后才返回，保证服务开始接收请求时公钥已就绪；
+//     等待窗口内 auth 尚未就绪会退避重试，超时返回错误由调用方中止启动；之后后台按周期刷新；
 //   - 否则用静态 jwksJSON / jwksFile（仅用于离线工具）。
 func NewVerifier(issuer, jwksJSON, jwksFile, jwksURL string, refresh time.Duration) (*Verifier, error) {
 	if issuer == "" {
 		issuer = DefaultIssuer
 	}
 	v := &Verifier{issuer: issuer, keys: map[string]*ecdsa.PublicKey{}}
-	if strings.TrimSpace(jwksURL) != "" {
-		v.startRefresh(jwksURL, refresh)
+	if url := strings.TrimSpace(jwksURL); url != "" {
+		if refresh <= 0 {
+			refresh = DefaultJWKSRefresh
+		}
+		v.jwksURL = url
+		v.refresh = refresh
+		if err := v.waitReady(); err != nil {
+			return nil, err
+		}
+		go v.refreshLoop()
 		return v, nil
 	}
 	raw := strings.TrimSpace(jwksJSON)
@@ -306,35 +320,53 @@ func fetchJWKS(url string) ([]byte, error) {
 	return io.ReadAll(io.LimitReader(resp.Body, 64<<10))
 }
 
-func (v *Verifier) startRefresh(url string, interval time.Duration) {
-	if interval <= 0 {
-		interval = DefaultJWKSRefresh
+// pullOnce 拉取并热更新 JWKS。
+func (v *Verifier) pullOnce() error {
+	raw, err := fetchJWKS(v.jwksURL)
+	if err != nil {
+		return err
 	}
-	pull := func() {
-		raw, err := fetchJWKS(url)
-		if err != nil {
+	return v.Refresh(string(raw))
+}
+
+// waitReady 启动期同步拉取 JWKS：等待窗口内退避重试，成功后公钥集必然非空才返回。
+func (v *Verifier) waitReady() error {
+	deadline := time.Now().Add(jwksStartupWait)
+	backoff := 200 * time.Millisecond
+	for {
+		err := v.pullOnce()
+		if err == nil {
+			return nil
+		}
+		if time.Now().Add(backoff).After(deadline) {
+			return fmt.Errorf("启动期拉取外部票 JWKS 失败（%s）: %w", v.jwksURL, err)
+		}
+		beaverlog.New("JWKS").Error(model.LogMsg{Text: "启动期拉取外部票公钥失败，稍后重试", Data: map[string]any{
+			"url": v.jwksURL, "err": err.Error(), "retryIn": backoff.String(),
+		}})
+		time.Sleep(backoff)
+		if backoff *= 2; backoff > 2*time.Second {
+			backoff = 2 * time.Second
+		}
+	}
+}
+
+// refreshLoop 定时刷新 JWKS 以跟进 auth 侧密钥轮换（轮换窗口内新旧 kid 同时在线）；
+// 刷新失败保留当前公钥集并记日志，下一周期继续。
+func (v *Verifier) refreshLoop() {
+	ticker := time.NewTicker(v.refresh)
+	defer ticker.Stop()
+	for range ticker.C {
+		if err := v.pullOnce(); err != nil {
 			beaverlog.New("JWKS").Error(model.LogMsg{Text: "刷新外部票公钥失败", Data: map[string]any{
-				"url": url, "err": err.Error(),
-			}})
-			return
-		}
-		if err := v.Refresh(string(raw)); err != nil {
-			beaverlog.New("JWKS").Error(model.LogMsg{Text: "外部票公钥更新失败", Data: map[string]any{
-				"url": url, "err": err.Error(),
+				"url": v.jwksURL, "err": err.Error(),
 			}})
 		}
 	}
-	go func() {
-		pull()
-		ticker := time.NewTicker(interval)
-		defer ticker.Stop()
-		for range ticker.C {
-			pull()
-		}
-	}()
 }
 
 // Verify 按 kid 选公钥，固定 ES256 算法，校验 iss/aud/exp 与身份主体。
+// 公钥已在启动期同步就绪，验票路径不做网络 IO。
 func (v *Verifier) Verify(aud, raw string) (*CustomClaims, error) {
 	if v == nil {
 		return nil, errors.New("外部票验签器未配置")
@@ -342,12 +374,16 @@ func (v *Verifier) Verify(aud, raw string) (*CustomClaims, error) {
 	if strings.TrimSpace(raw) == "" {
 		return nil, errors.New("缺少认证令牌")
 	}
+	return v.verifyClaims(aud, raw)
+}
+
+func (v *Verifier) verifyClaims(aud, raw string) (*CustomClaims, error) {
 	v.mu.RLock()
 	keys := v.keys
 	issuer := v.issuer
 	v.mu.RUnlock()
 	if len(keys) == 0 {
-		return nil, errors.New("外部票验签器未配置")
+		return nil, errors.New("外部票公钥未就绪")
 	}
 	parsed, err := jwtlib.ParseWithClaims(raw, &CustomClaims{}, func(t *jwtlib.Token) (interface{}, error) {
 		if t.Method.Alg() != "ES256" {

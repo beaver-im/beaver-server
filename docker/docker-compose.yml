@@ -29,7 +29,7 @@ services:
       - ./redis:/data
 
   etcd:
-    image: quay.io/coreos/etcd:v3.4.13
+    image: quay.io/coreos/etcd:v3.5.17
     container_name: etcd
     environment:
       # 官方 coreos 镜像不读 ALLOW_NONE_AUTHENTICATION（那是 Bitnami 的变量）。
@@ -37,13 +37,18 @@ services:
       - ETCD_DATA_DIR=/etcd-data
       - ETCD_ADVERTISE_CLIENT_URLS=http://127.0.0.1:2379
       - ETCD_LISTEN_CLIENT_URLS=http://0.0.0.0:2379
+      # etcd 3.4 默认 simple token 300s 过期，且失效 token 的 watch 返回 PermissionDenied，
+      # clientv3 不认该错误码，go-zero discov 的 watch 重连会死循环刷屏。
+      # 3.5 起失效 token 返回 Unauthenticated（clientv3 可自动刷新），这里再把 TTL 拉到 10 年。
+      - ETCD_AUTH_TOKEN_TTL=315360000
     ports:
       - "127.0.0.1:2379:2379"
     volumes:
       - ./etcd:/etcd-data
 
   etcd-init:
-    image: quay.io/coreos/etcd:v3.4.13
+    # 仅首次初始化（建 root / 开 auth）；etcd 3.5 官方镜像不带 sh，用带 shell + etcdctl 3.5.17 的 bitnami 镜像。
+    image: bitnami/etcd:3.5.17
     container_name: etcd-init
     depends_on:
       - etcd

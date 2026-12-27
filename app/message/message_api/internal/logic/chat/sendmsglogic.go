@@ -166,6 +166,7 @@ func (l *SendMsgLogic) BuildMsgToRpc(apiMsg *types.Msg) *chat_rpc.Msg {
 	if len(apiMsg.AtUserIDs) > 0 {
 		rpcMsg.AtUserIds = apiMsg.AtUserIDs
 	}
+	rpcMsg.AtAll = apiMsg.AtAll
 	if apiMsg.Reply != nil {
 		rpcMsg.Reply = &chat_rpc.ReplyRef{
 			OriginMsgId: apiMsg.Reply.OriginMsgID,
