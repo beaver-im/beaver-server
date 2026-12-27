@@ -30,20 +30,17 @@ import (
 
 const beaverAPIPrefix = "/beaver/api/"
 
-// enforceBeaverClient 北向设备闸门：登录类公开路由全量校公参；已登录 API 只校 deviceId 与 JWT 一致
+// enforceBeaverClient 北向设备闸门（仅已登录 API）：
+//   - 公开面（PublicPatterns 命中）不做任何公参校验，只剥离伪造身份头后直转，
+//     由业务自身校验（如登录 ParseLoginClient）；公开文件预览、更新包下载由浏览器或更新器直接 GET，无法携带自定义头。
+//   - 已登录 API 校验 deviceId 合法且与 JWT 声明一致。
 func (p Proxy) enforceBeaverClient(r *http.Request, kind ticketKind, claims *jwts.CustomClaims) error {
-	if !strings.HasPrefix(r.URL.Path, beaverAPIPrefix) {
+	if kind == ticketPublic || !strings.HasPrefix(r.URL.Path, beaverAPIPrefix) {
 		return nil
 	}
 	deviceID := device.ReadDeviceID(r)
 	if deviceID != "" {
 		r.Header.Set(device.HeaderDeviceID, deviceID)
-	}
-	if kind == ticketPublic {
-		if !device.ValidClient(device.ParseClient(r)) {
-			return errors.New("不支持的设备类型")
-		}
-		return nil
 	}
 	if !device.IsValidDeviceID(deviceID) {
 		return errors.New("设备标识符无效")
