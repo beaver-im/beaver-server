@@ -1,18 +1,18 @@
 /*
  * Copyright (c) 2024-2026 Beaver IM Team
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: Apache-2.0
  * Project: beaver-server
  * https://github.com/beaver-im/beaver-server
  *
  * 中文：
  * 本文件为海狸 IM（Beaver IM）开源项目源代码。
- * 版权所有 © 2024-2026 Beaver IM Team，基于 MIT 协议授权。
+ * 版权所有 © 2024-2026 Beaver IM Team，基于 Apache-2.0 协议授权。
  * 禁止删除、篡改或替换本文件头部版权与许可声明。
  * 使用与商业授权说明：https://beaver-im.github.io/beaver-docs/community/license.html
  *
  * English:
  * This file is part of the Beaver IM open-source project.
- * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
+ * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the Apache License, Version 2.0.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
  */
@@ -23,7 +23,9 @@ import (
 	pushcli "beaver/remote/push"
 	"context"
 	"errors"
+	"fmt"
 
+	chat_rpc "beaver/app/message/message_rpc/pb"
 	"beaver/app/relation/relation_api/internal/svc"
 	"beaver/app/relation/relation_api/internal/types"
 	group_models "beaver/app/relation/relation_models/group"
@@ -108,6 +110,19 @@ func (l *GroupMemberRemoveLogic) GroupMemberRemove(req *types.GroupMemberRemoveR
 	go func() {
 		// 创建新的context，避免使用请求的context
 		ctx := context.Background()
+		conversationID := "group_" + req.GroupID
+
+		// 群聊内系统通知：每位被移出成员各一条「xxx 被移出群聊」
+		for _, memberID := range req.UserIDs {
+			if _, err := l.svcCtx.ChatRpc.SendNotificationMessage(ctx, &chat_rpc.SendNotificationMessageReq{
+				ConversationId: conversationID,
+				MessageType:    5,
+				Content:        fmt.Sprintf("%s 被移出群聊", memberID),
+				RelatedUserId:  memberID,
+			}); err != nil {
+				l.logger.Error(model.LogMsg{Text: "发送移出群通知消息失败", Data: map[string]interface{}{"groupId": req.GroupID, "memberId": memberID, "err": err.Error()}})
+			}
+		}
 
 		// 获取群成员列表
 		response, err := l.svcCtx.GroupRpc.GetGroupMembers(ctx, &relationtypes.GetGroupMembersReq{

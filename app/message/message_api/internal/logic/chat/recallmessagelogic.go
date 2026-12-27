@@ -1,18 +1,18 @@
 /*
  * Copyright (c) 2024-2026 Beaver IM Team
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: Apache-2.0
  * Project: beaver-server
  * https://github.com/beaver-im/beaver-server
  *
  * 中文：
  * 本文件为海狸 IM（Beaver IM）开源项目源代码。
- * 版权所有 © 2024-2026 Beaver IM Team，基于 MIT 协议授权。
+ * 版权所有 © 2024-2026 Beaver IM Team，基于 Apache-2.0 协议授权。
  * 禁止删除、篡改或替换本文件头部版权与许可声明。
  * 使用与商业授权说明：https://beaver-im.github.io/beaver-docs/community/license.html
  *
  * English:
  * This file is part of the Beaver IM open-source project.
- * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
+ * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the Apache License, Version 2.0.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
  */
@@ -77,6 +77,9 @@ func (l *RecallMessageLogic) RecallMessage(req *types.RecallMessageReq) (resp *t
 		})
 		return nil, errors.New("无权撤回他人消息")
 	}
+	if msg.MsgType == ctype.CallMsgType {
+		return nil, errors.New("通话消息不支持撤回")
+	}
 
 	// 3. 时效性校验（对标大厂：3分钟限制）
 	if time.Since(time.Time(msg.CreatedAt)) > 3*time.Minute {
@@ -91,12 +94,37 @@ func (l *RecallMessageLogic) RecallMessage(req *types.RecallMessageReq) (resp *t
 		return nil, errors.New("超过3分钟，无法撤回")
 	}
 
-	// 4. 不修改原始消息记录（只增不改原则）
-	// 撤回通过发送一条新的 WithdrawMsg 指令消息来表达
-	// 这条指令消息有自己的 Seq，会正常进入同步流，客户端通过 originMsgId 识别被撤回的消息
+	// 4. 幂等校验：已撤回的消息不能重复撤回
+	if msg.Status == 2 {
+		l.logger.Warn(model.LogMsg{
+			Text: "消息已被撤回",
+			Data: map[string]any{
+				"userId":         req.UserID,
+				"messageId":      req.MessageID,
+				"conversationId": msg.ConversationID,
+			},
+		})
+		return nil, errors.New("消息已撤回")
+	}
 
-	// 5. 产生一条"撤回指令"到同步流
-	// 这里调用 SendMsg 发送一条 WithdrawMsg 类型的消息，它会产生新的 Seq
+	// 5. 原消息状态翻新：历史/同步/搜索接口对 status=2 只回占位骨架，不下发原文（对标大厂双管齐下：翻状态 + 控制消息广播）
+	if err := l.svcCtx.DB.Model(&message_models.ChatMessage{}).
+		Where("message_id = ? AND status <> 2", req.MessageID).
+		Update("status", 2).Error; err != nil {
+		l.logger.Error(model.LogMsg{
+			Text: "标记消息已撤回失败",
+			Data: map[string]any{
+				"userId":         req.UserID,
+				"messageId":      req.MessageID,
+				"conversationId": msg.ConversationID,
+				"err":            err.Error(),
+			},
+		})
+		return nil, errors.New("撤回失败")
+	}
+
+	// 6. 产生一条"撤回指令"到同步流（不携带原文快照）
+	// 这条指令消息有自己的 Seq，会正常进入同步流，客户端通过 originMsgId 识别被撤回的消息
 	_, err = l.svcCtx.ChatRpc.SendMsg(l.ctx, &chat_rpc.SendMsgReq{
 		UserId:         req.UserID,
 		ConversationId: msg.ConversationID,
@@ -105,14 +133,6 @@ func (l *RecallMessageLogic) RecallMessage(req *types.RecallMessageReq) (resp *t
 			Type: uint32(ctype.WithdrawMsgType),
 			WithdrawMsg: &chat_rpc.WithdrawMsg{
 				OriginMsgId: req.MessageID,
-				// 将被撤回的消息快照带上，供展示或审计
-				OriginMsg: func() *chat_rpc.Msg {
-					res := &chat_rpc.Msg{Type: uint32(msg.MsgType)}
-					if msg.MsgType == ctype.TextMsgType && msg.Msg != nil && msg.Msg.TextMsg != nil {
-						res.TextMsg = &chat_rpc.TextMsg{Content: msg.Msg.TextMsg.Content}
-					}
-					return res
-				}(),
 			},
 		},
 	})

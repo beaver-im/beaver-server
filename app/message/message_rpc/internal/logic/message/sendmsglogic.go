@@ -1,18 +1,18 @@
 /*
  * Copyright (c) 2024-2026 Beaver IM Team
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: Apache-2.0
  * Project: beaver-server
  * https://github.com/beaver-im/beaver-server
  *
  * 中文：
  * 本文件为海狸 IM（Beaver IM）开源项目源代码。
- * 版权所有 © 2024-2026 Beaver IM Team，基于 MIT 协议授权。
+ * 版权所有 © 2024-2026 Beaver IM Team，基于 Apache-2.0 协议授权。
  * 禁止删除、篡改或替换本文件头部版权与许可声明。
  * 使用与商业授权说明：https://beaver-im.github.io/beaver-docs/community/license.html
  *
  * English:
  * This file is part of the Beaver IM open-source project.
- * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
+ * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the Apache License, Version 2.0.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
  */
@@ -206,6 +206,7 @@ func (l *SendMsgLogic) BuildMsgFromProto(protoMsg *chat_rpc.Msg) *ctype.Msg {
 				CallMsg: &ctype.CallMsg{
 					RoomID:   protoMsg.CallMsg.RoomId,
 					CallType: int(protoMsg.CallMsg.CallType),
+					CallMode: int(protoMsg.CallMsg.CallMode),
 					Status:   int(protoMsg.CallMsg.Status),
 					Duration: protoMsg.CallMsg.Duration,
 				},
@@ -217,30 +218,6 @@ func (l *SendMsgLogic) BuildMsgFromProto(protoMsg *chat_rpc.Msg) *ctype.Msg {
 				Type: ctype.WithdrawMsgType,
 				WithdrawMsg: &ctype.WithdrawMsg{
 					OriginMsgID: protoMsg.WithdrawMsg.OriginMsgId,
-					OriginMsg:   l.BuildMsgFromProto(protoMsg.WithdrawMsg.OriginMsg), // 支持快照递归
-				},
-			}
-		}
-	case ctype.ReplyMsgType:
-		if protoMsg.ReplyMsg != nil {
-			// 这里递归转换被回复的消息 (引用部分)
-			var originMsg *ctype.Msg
-			if protoMsg.ReplyMsg.OriginMsg != nil {
-				originMsg = l.BuildMsgFromProto(protoMsg.ReplyMsg.OriginMsg)
-			}
-
-			// 这里递归转换回复的具体内容 (回复内容部分)
-			var replyMsg *ctype.Msg
-			if protoMsg.ReplyMsg.ReplyMsg != nil {
-				replyMsg = l.BuildMsgFromProto(protoMsg.ReplyMsg.ReplyMsg)
-			}
-
-			msg = ctype.Msg{
-				Type: ctype.ReplyMsgType,
-				ReplyMsg: &ctype.ReplyMsg{
-					OriginMsgID: protoMsg.ReplyMsg.OriginMsgId,
-					OriginMsg:   originMsg,
-					ReplyMsg:    replyMsg,
 				},
 			}
 		}
@@ -308,10 +285,118 @@ func (l *SendMsgLogic) BuildMsgFromProto(protoMsg *chat_rpc.Msg) *ctype.Msg {
 	if len(protoMsg.AtUserIds) > 0 {
 		msg.AtUserIDs = protoMsg.AtUserIds
 	}
+	if protoMsg.AtAll {
+		msg.AtAll = true
+	}
+	if protoMsg.Reply != nil {
+		msg.Reply = &ctype.ReplyRef{
+			OriginMsgID: protoMsg.Reply.OriginMsgId,
+			// OriginSeq/OriginPreview 由服务端校验后回填，客户端提交无效
+		}
+	}
 	return &msg
 }
 
+// normalizeReply 归一化回复引用：目标消息必须存在且属于本会话、不能回复撤回指令消息；
+// OriginSeq/OriginPreview 一律由服务端从库里回填（客户端提交无效）。
+// 引用的消息已撤回时 preview 固定为「该消息已撤回」，保留引用关系（对标大厂引用块撤回占位）。
+func (l *SendMsgLogic) normalizeReply(conversationID, messageID string, msg *ctype.Msg) error {
+	if msg == nil || msg.Reply == nil {
+		return nil
+	}
+	if msg.Reply.OriginMsgID == messageID {
+		return errors.New("不能回复自己这条消息")
+	}
+
+	var origin message_models.ChatMessage
+	err := l.svcCtx.DB.Where("message_id = ? AND conversation_id = ?", msg.Reply.OriginMsgID, conversationID).
+		First(&origin).Error
+	if err != nil {
+		l.logger.Warn(model.LogMsg{Text: "回复的目标消息不存在", Data: map[string]interface{}{
+			"conversationId": conversationID, "originMsgId": msg.Reply.OriginMsgID,
+		}})
+		return errors.New("回复的消息不存在")
+	}
+	if origin.MsgType == ctype.WithdrawMsgType {
+		return errors.New("不能回复撤回指令")
+	}
+
+	msg.Reply.OriginSeq = origin.Seq
+	if origin.Status == 2 {
+		msg.Reply.OriginPreview = "该消息已撤回"
+	} else {
+		msg.Reply.OriginPreview = origin.MsgPreview
+	}
+	return nil
+}
+
+// normalizeMention 归一化 @提及：私聊/数字伙伴/圈子会话无 @ 语义直接剥离；
+// 群聊过滤非成员与发送者自身，@全体成员仅群主(1)/管理员(2)可发，无权即拒绝。
+// 落库的 msg.AtUserIDs/AtAll 是校验后的干净数据，客户端伪造无效。
+// 返回 nil 表示本条消息没有有效提及。
+func (l *SendMsgLogic) normalizeMention(conversationType int, conversationID, senderID string, msg *ctype.Msg) (*chatrpcutils.MentionInfo, error) {
+	if msg == nil || (len(msg.AtUserIDs) == 0 && !msg.AtAll) {
+		return nil, nil
+	}
+	if conversationType != chattypeconst.Group {
+		msg.AtUserIDs = nil
+		msg.AtAll = false
+		return nil, nil
+	}
+
+	groupID := conversation.GetTargetIDByConversation(conversationType, conversationID, senderID)
+	res, err := l.svcCtx.GroupRpc.GetGroupMembersListByIds(l.ctx, &pb.GetGroupMembersListByIdsReq{
+		GroupIDs: []string{groupID},
+	})
+	if err != nil || res == nil {
+		errText := ""
+		if err != nil {
+			errText = err.Error()
+		}
+		l.logger.Error(model.LogMsg{Text: "校验@提及查群成员失败", Data: map[string]interface{}{
+			"conversationId": conversationID, "userId": senderID, "err": errText,
+		}})
+		return nil, errors.New("无法校验@提及")
+	}
+
+	memberRole := make(map[string]int32, len(res.Members))
+	senderRole := int32(-1)
+	for _, m := range res.Members {
+		memberRole[m.UserID] = m.Role
+		if m.UserID == senderID {
+			senderRole = m.Role
+		}
+	}
+	if senderRole == -1 {
+		return nil, errors.New("不是群成员")
+	}
+	if msg.AtAll && senderRole != 1 && senderRole != 2 {
+		return nil, errors.New("仅群主或管理员可以@全体成员")
+	}
+
+	kept := msg.AtUserIDs[:0]
+	for _, uid := range msg.AtUserIDs {
+		if _, ok := memberRole[uid]; ok && uid != senderID {
+			kept = append(kept, uid)
+		}
+	}
+	msg.AtUserIDs = kept
+	if len(kept) == 0 && !msg.AtAll {
+		msg.AtAll = false
+		return nil, nil
+	}
+	return &chatrpcutils.MentionInfo{AtUserIDs: kept, AtAll: msg.AtAll}, nil
+}
+
 func (l *SendMsgLogic) SendMsg(in *chat_rpc.SendMsgReq) (*chat_rpc.SendMsgRes, error) {
+	// 通话状态补丁：TargetMsgID 非空时原地更新锚点消息，不占 seq、不产生未读、不动会话版本。
+	if in.Msg != nil && in.Msg.TargetMsgId != "" {
+		if in.Msg.Type != uint32(ctype.CallMsgType) {
+			return nil, errors.New("无效的状态补丁消息")
+		}
+		return l.patchCallAnchor(in)
+	}
+
 	// 会话类型以会话元数据为准，不从会话ID前缀推断
 	conversationType, err := message_models.LoadConversationType(l.svcCtx.DB, in.ConversationId)
 	if err != nil {
@@ -383,6 +468,17 @@ func (l *SendMsgLogic) SendMsg(in *chat_rpc.SendMsgReq) (*chat_rpc.SendMsgRes, e
 	if err := message_models.ValidateMsgLength(msg); err != nil {
 		return nil, err
 	}
+
+	// @提及归一化与校验：私聊剥离、群聊过滤非成员、@全体校验群主/管理员权限。
+	mention, err := l.normalizeMention(conversationType, in.ConversationId, in.UserId, msg)
+	if err != nil {
+		return nil, err
+	}
+
+	// 回复引用归一化：目标存在且属于本会话，OriginSeq/OriginPreview 服务端回填。
+	if err := l.normalizeReply(in.ConversationId, in.MessageId, msg); err != nil {
+		return nil, err
+	}
 	msgType := msg.Type
 
 	// 获取下一个消息序列号（消息表内部序列号）
@@ -446,7 +542,7 @@ func (l *SendMsgLogic) SendMsg(in *chat_rpc.SendMsgReq) (*chat_rpc.SendMsgRes, e
 	}
 
 	// 3. 批量更新该会话所有用户的会话关系（包括发送者：恢复隐藏状态，更新版本号，更新已读序列号）
-	allUserConversationUpdates, err := chatrpcutils.UpdateAllUserConversationsInChat(l.svcCtx.DB, l.svcCtx.VersionGen, in.ConversationId, in.UserId, chatModel.Seq)
+	allUserConversationUpdates, err := chatrpcutils.UpdateAllUserConversationsInChat(l.svcCtx.DB, l.svcCtx.VersionGen, in.ConversationId, in.UserId, chatModel.Seq, mention)
 	if err != nil {
 		l.logger.Error(model.LogMsg{Text: "批量更新用户会话关系失败", Data: map[string]interface{}{"conversationId": in.ConversationId, "err": err.Error()}})
 		// 不影响消息发送成功，只记录错误
@@ -470,7 +566,7 @@ func (l *SendMsgLogic) SendMsg(in *chat_rpc.SendMsgReq) (*chat_rpc.SendMsgRes, e
 	// 5. 异步推送消息更新给会话成员（按表分组，一次推送包含所有相关更新）
 	go func() {
 		l.notifyMessageUpdateGrouped(in.ConversationId, in.UserId, conversationType, messagesUpdate, conversationsUpdate, allUserConversationUpdates)
-		l.sendOfflinePushIfNeeded(in.ConversationId, in.UserId, chatModel, recipientIdsFromUpdates(allUserConversationUpdates, in.ConversationId))
+		l.sendOfflinePushIfNeeded(in.ConversationId, in.UserId, chatModel, recipientIdsFromUpdates(allUserConversationUpdates, in.ConversationId), mention)
 	}()
 
 	// 6. 异步推送机器人事件（投 MQ，由 open_api 的长连接消费者下发）
@@ -690,32 +786,15 @@ func (l *SendMsgLogic) convertCtypeMsgToGrpcMsg(m ctype.Msg) (*chat_rpc.Msg, err
 			rpcMsg.CallMsg = &chat_rpc.CallMsg{
 				RoomId:   m.CallMsg.RoomID,
 				CallType: int32(m.CallMsg.CallType),
+				CallMode: int32(m.CallMsg.CallMode),
 				Status:   int32(m.CallMsg.Status),
 				Duration: m.CallMsg.Duration,
 			}
 		}
 	case ctype.WithdrawMsgType:
 		if m.WithdrawMsg != nil {
-			convertedOrigin, _ := l.convertCtypeMsgToGrpcMsg(*m.WithdrawMsg.OriginMsg)
 			rpcMsg.WithdrawMsg = &chat_rpc.WithdrawMsg{
 				OriginMsgId: m.WithdrawMsg.OriginMsgID,
-				OriginMsg:   convertedOrigin,
-			}
-		}
-	case ctype.ReplyMsgType:
-		if m.ReplyMsg != nil {
-			var convertedOrigin *chat_rpc.Msg
-			if m.ReplyMsg.OriginMsg != nil {
-				convertedOrigin, _ = l.convertCtypeMsgToGrpcMsg(*m.ReplyMsg.OriginMsg)
-			}
-			var convertedReply *chat_rpc.Msg
-			if m.ReplyMsg.ReplyMsg != nil {
-				convertedReply, _ = l.convertCtypeMsgToGrpcMsg(*m.ReplyMsg.ReplyMsg)
-			}
-			rpcMsg.ReplyMsg = &chat_rpc.ReplyMsg{
-				OriginMsgId: m.ReplyMsg.OriginMsgID,
-				OriginMsg:   convertedOrigin,
-				ReplyMsg:    convertedReply,
 			}
 		}
 	case ctype.ForwardMsgType:
@@ -762,6 +841,19 @@ func (l *SendMsgLogic) convertCtypeMsgToGrpcMsg(m ctype.Msg) (*chat_rpc.Msg, err
 				ExpireAt:    m.CardMsg.ExpireAt,
 				InviteToken: m.CardMsg.InviteToken,
 			}
+		}
+	}
+	if len(m.AtUserIDs) > 0 {
+		rpcMsg.AtUserIds = m.AtUserIDs
+	}
+	if m.AtAll {
+		rpcMsg.AtAll = true
+	}
+	if m.Reply != nil {
+		rpcMsg.Reply = &chat_rpc.ReplyRef{
+			OriginMsgId:   m.Reply.OriginMsgID,
+			OriginSeq:     m.Reply.OriginSeq,
+			OriginPreview: m.Reply.OriginPreview,
 		}
 	}
 	return rpcMsg, nil

@@ -144,8 +144,4 @@ service account {
 	@doc "重置指定用户密码（无需旧密码）"
 	@handler resetUserPassword
 	post /beaver/api/account/auth/v1/reset_password (ResetUserPasswordReq) returns (ResetUserPasswordRes)
-
-
-
-
 }

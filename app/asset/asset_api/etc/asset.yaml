@@ -1,5 +1,8 @@
 ﻿# RemoteProxy 唯一出站注册表：push_api 地址与 S2S Token凭据在此登记。
 RemoteProxy:
+  auth:
+    BaseURL: http://127.0.0.1:20190
+    ClientSecret: beaver-s2s-auth-asset-7c1f6e4a9b2d8e3f5a0c4b7d2e9f1a6c
   push:
     BaseURL: http://127.0.0.1:20500
     ClientSecret: beaver-s2s-push-asset-f296a87e54ef131369e9d7a2da9a3bfc
@@ -92,11 +95,15 @@ AssetRpc:
     Hosts:
     - 127.0.0.1:2379
     Key: assetrpc.rpc
-# Auth 外部票：asset 只配 Upload 槽位，签发/校验 beaver:upload 短时能力票。
+# Auth 外部票：asset 只配 Upload 有效期，签发与验签均归 auth / 网关。
 Auth:
   Upload:
-    AccessSecret: beaver-jwt-upload-7c2e9a1f4b8d4063a5e2c9f1d8b60475
     AccessExpire: 600
+# 外部票公钥（auth_api JWKS）：只验签上传能力票，不签发。
+TicketVerify:
+  Issuer: beaver-auth
+  JWKSURL: http://127.0.0.1:20190/beaver/api/auth/.well-known/jwks.json
+  RefreshSec: 60
 # 入站 S2S Token：本团队业务面共用一套凭据，票据受众统一 core:api。
 # 北向：JWKS 验网关 ES256 断言（公钥材料，可公开；轮换时 JWKS 可挂多 kid）。
 Assertion:

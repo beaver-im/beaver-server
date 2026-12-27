@@ -1,14 +1,14 @@
 # Beaver IM
 
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-3.0.4-blue.svg)](VERSION)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/version-3.1.4-blue.svg)](VERSION)
 [![Go](https://img.shields.io/badge/go-1.26.8-blue.svg)](https://golang.org/)
 [![Go-Zero](https://img.shields.io/badge/Go--Zero-v1.7.4-green.svg)](https://github.com/zeromicro/go-zero)
 [![QQ Group](https://img.shields.io/badge/QQ-1013328597%2B-blue.svg)](https://qm.qq.com/q/82rbf7QBzO)
 
 Beaver IM core server built on Go-Zero microservices, backing the Flutter mobile app and Electron desktop app with a complete core IM closed loop (REST / WebSocket / gRPC). `beaver-server-package/` and `beaver-desktop-package/` are independent, optional value-added services and capability packs—core IM works normally even without them.
 
-**Current version: [3.0.4](VERSION)** (see [`VERSION`](VERSION) at the repository root).
+**Current version: [3.1.0](VERSION)** (see [`VERSION`](VERSION) at the repository root).
 
 [English](README_EN.md) | [中文](README.md)
 
@@ -236,7 +236,7 @@ Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License & Legal Disclaimer
 
-This project is licensed under the [MIT License](LICENSE) — see [LICENSE](LICENSE).
+This project is licensed under the [Apache-2.0 License](LICENSE) — see [LICENSE](LICENSE).
 
 Summary:
 

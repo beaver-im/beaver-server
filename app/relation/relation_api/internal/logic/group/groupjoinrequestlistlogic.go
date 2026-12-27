@@ -1,18 +1,18 @@
 /*
  * Copyright (c) 2024-2026 Beaver IM Team
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: Apache-2.0
  * Project: beaver-server
  * https://github.com/beaver-im/beaver-server
  *
  * 中文：
  * 本文件为海狸 IM（Beaver IM）开源项目源代码。
- * 版权所有 © 2024-2026 Beaver IM Team，基于 MIT 协议授权。
+ * 版权所有 © 2024-2026 Beaver IM Team，基于 Apache-2.0 协议授权。
  * 禁止删除、篡改或替换本文件头部版权与许可声明。
  * 使用与商业授权说明：https://beaver-im.github.io/beaver-docs/community/license.html
  *
  * English:
  * This file is part of the Beaver IM open-source project.
- * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
+ * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the Apache License, Version 2.0.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
  */
@@ -23,6 +23,7 @@ import (
 	"context"
 	"time"
 
+	accttypes "beaver/app/account/account_rpc/pb"
 	"beaver/app/relation/relation_api/internal/svc"
 	"beaver/app/relation/relation_api/internal/types"
 	group_models "beaver/app/relation/relation_models/group"
@@ -36,7 +37,7 @@ type GroupJoinRequestListLogic struct {
 	logger *beaverlog.Logger
 }
 
-// 获取用户管理的群组申请列表
+// 获取入群申请列表（我管理的群 + 我发出的申请）
 func NewGroupJoinRequestListLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GroupJoinRequestListLogic {
 	return &GroupJoinRequestListLogic{
 		ctx:    ctx,
@@ -67,19 +68,15 @@ func (l *GroupJoinRequestListLogic) GroupJoinRequestList(req *types.GroupJoinReq
 		return nil, err
 	}
 
-	// 如果用户没有管理的群组，直接返回空结果
-	if len(managedGroupIDs) == 0 {
-		return &types.GroupJoinRequestListRes{
-			List:  []types.GroupJoinRequestItem{},
-			Count: 0,
-		}, nil
+	query := l.svcCtx.DB.Model(&group_models.GroupJoinRequestModel{})
+	if len(managedGroupIDs) > 0 {
+		query = query.Where("group_id IN (?) OR applicant_user_id = ?", managedGroupIDs, req.UserID)
+	} else {
+		query = query.Where("applicant_user_id = ?", req.UserID)
 	}
 
 	var requests []group_models.GroupJoinRequestModel
-
-	// 查询用户管理的所有群组的申请列表
-	err = l.svcCtx.DB.Where("group_id IN (?)", managedGroupIDs).
-		Order("created_at DESC").
+	err = query.Order("created_at DESC").
 		Offset(offset).
 		Limit(limit).
 		Find(&requests).Error
@@ -88,28 +85,76 @@ func (l *GroupJoinRequestListLogic) GroupJoinRequestList(req *types.GroupJoinReq
 		return nil, err
 	}
 
-	// 获取总数
+	countQuery := l.svcCtx.DB.Model(&group_models.GroupJoinRequestModel{})
+	if len(managedGroupIDs) > 0 {
+		countQuery = countQuery.Where("group_id IN (?) OR applicant_user_id = ?", managedGroupIDs, req.UserID)
+	} else {
+		countQuery = countQuery.Where("applicant_user_id = ?", req.UserID)
+	}
 	var total int64
-	err = l.svcCtx.DB.Model(&group_models.GroupJoinRequestModel{}).
-		Where("group_id IN (?)", managedGroupIDs).
-		Count(&total).Error
+	err = countQuery.Count(&total).Error
 	if err != nil {
 		l.logger.Error(model.LogMsg{Text: "获取群组申请总数失败", Data: map[string]any{"userId": req.UserID, "err": err.Error()}})
 		return nil, err
 	}
 
-	// 转换为响应格式
-	var requestItems []types.GroupJoinRequestItem
-
+	groupIDs := make([]string, 0, len(requests))
+	groupIDSet := make(map[string]bool, len(requests))
 	for _, request := range requests {
-		// 这里需要查询用户信息，但由于没有用户RPC，暂时使用默认值
-		// 在实际项目中，应该通过用户RPC获取用户昵称和头像
+		if request.GroupID != "" && !groupIDSet[request.GroupID] {
+			groupIDs = append(groupIDs, request.GroupID)
+			groupIDSet[request.GroupID] = true
+		}
+	}
+	groupNameMap := make(map[string]string, len(groupIDs))
+	if len(groupIDs) > 0 {
+		var groups []group_models.GroupModel
+		if err = l.svcCtx.DB.Select("group_id, title").Where("group_id IN (?)", groupIDs).Find(&groups).Error; err != nil {
+			l.logger.Error(model.LogMsg{Text: "查询群组信息失败", Data: map[string]any{"userId": req.UserID, "err": err.Error()}})
+			return nil, err
+		}
+		for _, group := range groups {
+			groupNameMap[group.GroupID] = group.Title
+		}
+	}
+
+	// 申请者信息
+	userIds := make([]string, 0, len(requests))
+	userIdSet := make(map[string]bool, len(requests))
+	for _, request := range requests {
+		if request.ApplicantUserID != "" && !userIdSet[request.ApplicantUserID] {
+			userIds = append(userIds, request.ApplicantUserID)
+			userIdSet[request.ApplicantUserID] = true
+		}
+	}
+	userInfoMap := make(map[string]*accttypes.UserInfo)
+	if len(userIds) > 0 {
+		userListResp, rpcErr := l.svcCtx.UserRpc.UserListInfo(l.ctx, &accttypes.UserListInfoReq{
+			UserIdList: userIds,
+		})
+		if rpcErr != nil {
+			l.logger.Error(model.LogMsg{Text: "批量获取用户信息失败", Data: map[string]any{"userId": req.UserID, "err": rpcErr.Error()}})
+		} else {
+			userInfoMap = userListResp.UserInfo
+		}
+	}
+
+	// 转换为响应格式
+	requestItems := make([]types.GroupJoinRequestItem, 0, len(requests))
+	for _, request := range requests {
+		applicantName := ""
+		applicantAvatar := ""
+		if userInfo, exists := userInfoMap[request.ApplicantUserID]; exists && userInfo != nil {
+			applicantName = userInfo.NickName
+			applicantAvatar = userInfo.Avatar
+		}
 		requestItems = append(requestItems, types.GroupJoinRequestItem{
 			RequestID:       request.ID,
 			GroupID:         request.GroupID,
+			GroupName:       groupNameMap[request.GroupID],
 			ApplicantID:     request.ApplicantUserID,
-			ApplicantName:   "用户" + request.ApplicantUserID, // 临时值，需要从用户服务获取
-			ApplicantAvatar: "",                             // 临时值，需要从用户服务获取
+			ApplicantName:   applicantName,
+			ApplicantAvatar: applicantAvatar,
 			Message:         request.Message,
 			Status:          request.Status,
 			CreatedAt:       time.Time(request.CreatedAt).Unix(),

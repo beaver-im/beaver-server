@@ -1,18 +1,18 @@
 /*
  * Copyright (c) 2024-2026 Beaver IM Team
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: Apache-2.0
  * Project: beaver-server
  * https://github.com/beaver-im/beaver-server
  *
  * 中文：
  * 本文件为海狸 IM（Beaver IM）开源项目源代码。
- * 版权所有 © 2024-2026 Beaver IM Team，基于 MIT 协议授权。
+ * 版权所有 © 2024-2026 Beaver IM Team，基于 Apache-2.0 协议授权。
  * 禁止删除、篡改或替换本文件头部版权与许可声明。
  * 使用与商业授权说明：https://beaver-im.github.io/beaver-docs/community/license.html
  *
  * English:
  * This file is part of the Beaver IM open-source project.
- * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
+ * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the Apache License, Version 2.0.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
  */
@@ -26,11 +26,11 @@ import (
 	"beaver/app/account/account_api/internal/types"
 	auth_models "beaver/app/account/account_models/auth"
 	"beaver/core/coreonline"
+	authcli "beaver/remote/auth"
+	remotetype "beaver/types/remote/auth"
 	beaverlog "beaver/utils/beaverlog"
 	"beaver/utils/beaverlog/model"
-	"beaver/utils/device"
-
-	"github.com/go-redis/redis"
+	"beaver/utils/jwts"
 )
 
 type GetDevicesLogic struct {
@@ -58,22 +58,22 @@ func (l *GetDevicesLogic) GetDevices(req *types.GetDevicesReq) (*types.GetDevice
 	}
 
 	onlineDeviceIDs := make(map[string]bool)
-	for _, slot := range []string{"desktop", "mobile"} {
-		if !coreonline.IsSlotOnline(l.svcCtx.Redis, req.UserID, slot) {
-			continue
+	// 会话槽位→设备映射取自鉴权中心（会话唯一真源）。
+	sessions, err := authcli.ListSessionsApi(l.ctx, remotetype.ListSessionsReq{
+		Audience: jwts.AudienceUser,
+		UserID:   req.UserID,
+	})
+	if err != nil {
+		l.logger.Error(model.LogMsg{
+			Text: "查询会话列表失败",
+			Data: map[string]any{"userId": req.UserID, "err": err.Error()},
+		})
+		return nil, err
+	}
+	for _, s := range sessions.Sessions {
+		if coreonline.IsSlotOnline(l.svcCtx.Redis, req.UserID, s.Slot) {
+			onlineDeviceIDs[s.DeviceID] = true
 		}
-		deviceID, err := device.SessionDeviceID(l.svcCtx.Redis, req.UserID, slot)
-		if err == redis.Nil {
-			continue
-		}
-		if err != nil {
-			l.logger.Error(model.LogMsg{
-				Text: "读取会话设备失败",
-				Data: map[string]any{"userId": req.UserID, "slot": slot, "err": err.Error()},
-			})
-			return nil, err
-		}
-		onlineDeviceIDs[deviceID] = true
 	}
 
 	list := make([]types.DeviceInfo, 0, len(devices))

@@ -1,18 +1,18 @@
 /*
  * Copyright (c) 2024-2026 Beaver IM Team
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: Apache-2.0
  * Project: beaver-server
  * https://github.com/beaver-im/beaver-server
  *
  * 中文：
  * 本文件为海狸 IM（Beaver IM）开源项目源代码。
- * 版权所有 © 2024-2026 Beaver IM Team，基于 MIT 协议授权。
+ * 版权所有 © 2024-2026 Beaver IM Team，基于 Apache-2.0 协议授权。
  * 禁止删除、篡改或替换本文件头部版权与许可声明。
  * 使用与商业授权说明：https://beaver-im.github.io/beaver-docs/community/license.html
  *
  * English:
  * This file is part of the Beaver IM open-source project.
- * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
+ * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the Apache License, Version 2.0.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
  */
@@ -37,6 +37,8 @@ const (
 	ChatConversationMessageReceive Type = "chat_conversation_message_receive" //  服务端->客户端 会话消息同步
 	ChatPeerReadReceive            Type = "chat_peer_read_receive"            //  服务端->客户端 对端已读序列号同步
 	ChatMessageMediaReceive        Type = "chat_message_media_receive"        //  服务端->客户端 消息媒体状态同步（语音已听等）
+	ChatMessageReactionReceive     Type = "chat_message_reaction_receive"     //  服务端->客户端 消息表情回应增量事件（不占 seq、不产生未读）
+	ChatMessageCallStatusReceive   Type = "chat_message_call_status_receive"  //  服务端->客户端 通话锚点状态原地更新（不占 seq、不产生未读）
 	TypingSend                     Type = "typing_send"                       //  客户端->服务端 正在输入
 	TypingReceive                  Type = "typing_receive"                    //  服务端->客户端 对端正在输入
 

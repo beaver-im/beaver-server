@@ -1,18 +1,18 @@
 /*
  * Copyright (c) 2024-2026 Beaver IM Team
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: Apache-2.0
  * Project: beaver-server
  * https://github.com/beaver-im/beaver-server
  *
  * 中文：
  * 本文件为海狸 IM（Beaver IM）开源项目源代码。
- * 版权所有 © 2024-2026 Beaver IM Team，基于 MIT 协议授权。
+ * 版权所有 © 2024-2026 Beaver IM Team，基于 Apache-2.0 协议授权。
  * 禁止删除、篡改或替换本文件头部版权与许可声明。
  * 使用与商业授权说明：https://beaver-im.github.io/beaver-docs/community/license.html
  *
  * English:
  * This file is part of the Beaver IM open-source project.
- * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
+ * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the Apache License, Version 2.0.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
  */
@@ -92,13 +92,19 @@ func getPreview(msg *ctype.Msg) string {
 	case ctype.AudioFileMsgType:
 		return "[音频文件]"
 	case ctype.CallMsgType:
+		if msg.CallMsg != nil {
+			switch msg.CallMsg.Status {
+			case ctype.CallStatusMissed:
+				return "[未接通话]"
+			case ctype.CallStatusRejected:
+				return "[已拒绝通话]"
+			case ctype.CallStatusCanceled:
+				return "[已取消通话]"
+			}
+		}
 		return "[音视频通话]"
 	case ctype.WithdrawMsgType:
 		return "[撤回消息]"
-	case ctype.ReplyMsgType:
-		if msg.ReplyMsg != nil {
-			return getPreview(msg.ReplyMsg.ReplyMsg)
-		}
 	case ctype.ForwardMsgType:
 		return "[聊天记录]"
 	case ctype.MarkdownMsgType:
@@ -128,6 +134,16 @@ func getPreview(msg *ctype.Msg) string {
 		return "[名片]"
 	}
 	return "[未知消息]"
+}
+
+// WithdrawnPlaceholderMsg 已撤回消息的占位骨架。
+// 历史/同步/搜索接口对 status=2 的消息一律返回该骨架，不下发原文——
+// 撤回后正文不能通过任何接口反查（对标大厂：历史存储翻状态 + 控制消息广播）。
+func WithdrawnPlaceholderMsg(messageID string) *ctype.Msg {
+	return &ctype.Msg{
+		Type:        ctype.WithdrawMsgType,
+		WithdrawMsg: &ctype.WithdrawMsg{OriginMsgID: messageID},
+	}
 }
 
 func cardPreviewLabel(cardType int) string {
@@ -182,12 +198,6 @@ func ValidateMsgLength(msg *ctype.Msg) error {
 	case ctype.MarkdownMsgType:
 		if msg.MarkdownMsg != nil && utf8.RuneCountInString(msg.MarkdownMsg.Content) > MaxTextMessageRunes {
 			return errors.New("消息内容过长")
-		}
-	case ctype.ReplyMsgType:
-		if msg.ReplyMsg != nil {
-			if err := ValidateMsgLength(msg.ReplyMsg.ReplyMsg); err != nil {
-				return err
-			}
 		}
 	}
 

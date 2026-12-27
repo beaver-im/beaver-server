@@ -1,0 +1,101 @@
+syntax = "v1"
+
+// ==================== 鉴权中心：唯一外部票签发 + 会话校验/作废（S2S 内部接口）====================
+// 三类登录票（beaver:user / beaver:admin / beaver:developer）共用这套契约，
+// 由 audience 分区；临时票 beaver:upload 同样由 auth 签发但不建会话。
+// 签票与会话注册在同一个 Pipeline 内完成，不再对外暴露独立注册接口。
+
+type (
+	IssueTicketReq {
+		Audience string `json:"audience"`
+		UserID   string `json:"userId"`
+		NickName string `json:"nickName,optional"`
+		DeviceID string `json:"deviceId,optional"`
+		Group    string `json:"group,optional"` // 互踢槽位：登录票必填（app/desktop/web/miniapp/backend/portal），上传票不传
+		TTL      int64  `json:"ttl"`            // 秒
+	}
+	IssueTicketRes {
+		Token    string `json:"token"`
+		SID      string `json:"sid"`
+		ExpireAt int64  `json:"expireAt"`
+	}
+)
+
+type (
+	VerifySessionReq {
+		SID      string `json:"sid"`
+		Audience string `json:"audience"`
+		UserID   string `json:"userId"`
+	}
+	VerifySessionRes {
+		Valid bool   `json:"valid"`
+		Slot  string `json:"slot,optional"` // 会话槽位（C 端为设备槽位），网关凭它写 Beaver-Slot 转发头
+	}
+)
+
+type (
+	ListSessionsReq {
+		Audience string `json:"audience"`
+		UserID   string `json:"userId"`
+	}
+	SessionInfo {
+		Slot     string `json:"slot"`
+		DeviceID string `json:"deviceId"`
+	}
+	ListSessionsRes {
+		Sessions []SessionInfo `json:"sessions"`
+	}
+)
+
+type (
+	RevokeSessionReq {
+		Audience string `json:"audience"`
+		UserID   string `json:"userId"`
+		DeviceID string `json:"deviceId,optional"` // 非空=只踢该设备；空=该用户全端下线
+	}
+	RevokeSessionRes {}
+)
+
+type (
+	AuthTokenReq {
+		GrantType    string `json:"grantType,optional"`
+		ClientID     string `json:"clientId"`
+		ClientSecret string `json:"clientSecret"`
+	}
+	AuthTokenRes {
+		AccessToken string `json:"accessToken"`
+		TokenType   string `json:"tokenType"`
+		ExpiresIn   int64  `json:"expiresIn"`
+	}
+)
+
+@server (
+	group: auth_public
+)
+service auth_api {
+	@doc "机器票签发（client_credentials，靠 client_secret 自身鉴权，不走身份闸门）"
+	@handler authToken
+	post /beaver/api/auth/auth_public/v1/issue (AuthTokenReq) returns (AuthTokenRes)
+}
+
+@server (
+	group: session
+	middleware: S2s
+)
+service auth_api {
+	@doc "签发外部票并注册会话（唯一签发口，登录/上传服务 S2S 调用）"
+	@handler issueTicket
+	post /beaver/api/auth/session/v1/issue_ticket (IssueTicketReq) returns (IssueTicketRes)
+
+	@doc "校验会话（网关验签后 S2S 调用）"
+	@handler verifySession
+	post /beaver/api/auth/session/v1/verify (VerifySessionReq) returns (VerifySessionRes)
+
+	@doc "作废会话（登出/踢设备/改密 S2S 调用）"
+	@handler revokeSession
+	post /beaver/api/auth/session/v1/revoke (RevokeSessionReq) returns (RevokeSessionRes)
+
+	@doc "列出用户当前全部会话（设备列表等场景 S2S 调用）"
+	@handler listSessions
+	post /beaver/api/auth/session/v1/list (ListSessionsReq) returns (ListSessionsRes)
+}

@@ -18,7 +18,7 @@
 services:
   # ---------------- account ----------------
   account_rpc:
-    image: ghcr.io/beaver-im/account_rpc:3.0.7
+    image: ghcr.io/beaver-im/account_rpc:3.1.0
     container_name: account_rpc
     environment:
       - POD_IP=127.0.0.1
@@ -30,7 +30,7 @@ services:
     pull_policy: always
 
   account_api:
-    image: ghcr.io/beaver-im/account_api:3.0.7
+    image: ghcr.io/beaver-im/account_api:3.1.0
     container_name: account_api
     environment:
       - POD_IP=127.0.0.1
@@ -43,7 +43,7 @@ services:
 
   # ---------------- relation ----------------
   relation_rpc:
-    image: ghcr.io/beaver-im/relation_rpc:3.0.7
+    image: ghcr.io/beaver-im/relation_rpc:3.1.0
     container_name: relation_rpc
     environment:
       - POD_IP=127.0.0.1
@@ -55,7 +55,7 @@ services:
     pull_policy: always
 
   relation_api:
-    image: ghcr.io/beaver-im/relation_api:3.0.7
+    image: ghcr.io/beaver-im/relation_api:3.1.0
     container_name: relation_api
     environment:
       - POD_IP=127.0.0.1
@@ -68,7 +68,7 @@ services:
 
   # ---------------- message ----------------
   message_rpc:
-    image: ghcr.io/beaver-im/message_rpc:3.0.7
+    image: ghcr.io/beaver-im/message_rpc:3.1.0
     container_name: message_rpc
     environment:
       - POD_IP=127.0.0.1
@@ -80,7 +80,7 @@ services:
     pull_policy: always
 
   message_api:
-    image: ghcr.io/beaver-im/message_api:3.0.7
+    image: ghcr.io/beaver-im/message_api:3.1.0
     container_name: message_api
     environment:
       - POD_IP=127.0.0.1
@@ -93,7 +93,7 @@ services:
 
   # ---------------- asset ----------------
   asset_rpc:
-    image: ghcr.io/beaver-im/asset_rpc:3.0.7
+    image: ghcr.io/beaver-im/asset_rpc:3.1.0
     container_name: asset_rpc
     environment:
       - POD_IP=127.0.0.1
@@ -105,7 +105,7 @@ services:
     pull_policy: always
 
   asset_api:
-    image: ghcr.io/beaver-im/asset_api:3.0.7
+    image: ghcr.io/beaver-im/asset_api:3.1.0
     container_name: asset_api
     environment:
       - POD_IP=127.0.0.1
@@ -119,7 +119,7 @@ services:
 
   # ---------------- notification ----------------
   notification_rpc:
-    image: ghcr.io/beaver-im/notification_rpc:3.0.7
+    image: ghcr.io/beaver-im/notification_rpc:3.1.0
     container_name: notification_rpc
     environment:
       - POD_IP=127.0.0.1
@@ -131,7 +131,7 @@ services:
     pull_policy: always
 
   notification_api:
-    image: ghcr.io/beaver-im/notification_api:3.0.7
+    image: ghcr.io/beaver-im/notification_api:3.1.0
     container_name: notification_api
     environment:
       - POD_IP=127.0.0.1
@@ -144,7 +144,7 @@ services:
 
   # ---------------- platform ----------------
   platform_api:
-    image: ghcr.io/beaver-im/platform_api:3.0.7
+    image: ghcr.io/beaver-im/platform_api:3.1.0
     container_name: platform_api
     environment:
       - POD_IP=127.0.0.1
@@ -157,7 +157,7 @@ services:
 
   # ---------------- push ----------------
   push_api:
-    image: ghcr.io/beaver-im/push_api:3.0.7
+    image: ghcr.io/beaver-im/push_api:3.1.0
     container_name: push_api
     environment:
       - POD_IP=127.0.0.1
@@ -170,7 +170,7 @@ services:
 
   # ---------------- ws ----------------
   ws_api:
-    image: ghcr.io/beaver-im/ws_api:3.0.7
+    image: ghcr.io/beaver-im/ws_api:3.1.0
     container_name: ws_api
     environment:
       - POD_IP=127.0.0.1
@@ -183,7 +183,7 @@ services:
 
   # ---------------- datasync ----------------
   datasync_api:
-    image: ghcr.io/beaver-im/datasync_api:3.0.7
+    image: ghcr.io/beaver-im/datasync_api:3.1.0
     container_name: datasync_api
     environment:
       - POD_IP=127.0.0.1
@@ -194,9 +194,23 @@ services:
     restart: "no"
     pull_policy: always
 
+  # ---------------- auth ----------------
+  auth_api:
+    image: ghcr.io/beaver-im/auth_api:3.1.0
+    container_name: auth_api
+    environment:
+      - POD_IP=127.0.0.1
+    network_mode: "host"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./auth/auth_api.yaml:/etc/config.yaml:ro
+      - ./auth/auth-ticket.pem:/etc/keys/auth-ticket.pem:ro
+    restart: "no"
+    pull_policy: always
+
   # ---------------- gateway ----------------
   gateway_api:
-    image: ghcr.io/beaver-im/gateway_api:3.0.7
+    image: ghcr.io/beaver-im/gateway_api:3.1.0
     container_name: gateway_api
     environment:
       - POD_IP=127.0.0.1

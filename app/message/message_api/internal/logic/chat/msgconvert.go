@@ -1,18 +1,18 @@
 /*
  * Copyright (c) 2024-2026 Beaver IM Team
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: Apache-2.0
  * Project: beaver-server
  * https://github.com/beaver-im/beaver-server
  *
  * 中文：
  * 本文件为海狸 IM（Beaver IM）开源项目源代码。
- * 版权所有 © 2024-2026 Beaver IM Team，基于 MIT 协议授权。
+ * 版权所有 © 2024-2026 Beaver IM Team，基于 Apache-2.0 协议授权。
  * 禁止删除、篡改或替换本文件头部版权与许可声明。
  * 使用与商业授权说明：https://beaver-im.github.io/beaver-docs/community/license.html
  *
  * English:
  * This file is part of the Beaver IM open-source project.
- * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
+ * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the Apache License, Version 2.0.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
  */
@@ -25,8 +25,8 @@ import (
 )
 
 // pbMsgToPeerMsg 把 rpc 的消息结构显式映射到 API 出参。
-// 消息体含自引用（WithdrawMsg/ReplyMsg 里嵌 Msg），故递归转换，不能用反射盲配
-// （那会在自引用上指数展开）。字段逐一写出：pb 的 protoc 命名（Id/Url）→ API 的 Go 规范命名（ID/URL）。
+// 字段逐一写出：pb 的 protoc 命名（Id/Url）→ API 的 Go 规范命名（ID/URL）。
+// 回复引用（ReplyRef）与撤回指令均不携带嵌套消息，无自引用递归。
 func pbMsgToPeerMsg(m *chat_rpc.Msg) *types.PeerMsg {
 	if m == nil {
 		return nil
@@ -35,6 +35,10 @@ func pbMsgToPeerMsg(m *chat_rpc.Msg) *types.PeerMsg {
 		Type:        m.Type,
 		TargetMsgID: m.TargetMsgId,
 		AtUserIDs:   m.AtUserIds,
+		AtAll:       m.AtAll,
+	}
+	if v := m.GetReply(); v != nil {
+		out.Reply = &types.PeerReplyRef{OriginMsgID: v.OriginMsgId, OriginSeq: v.OriginSeq, OriginPreview: v.OriginPreview}
 	}
 	if v := m.GetTextMsg(); v != nil {
 		out.TextMsg = &types.PeerTextMsg{Content: v.Content}
@@ -61,17 +65,10 @@ func pbMsgToPeerMsg(m *chat_rpc.Msg) *types.PeerMsg {
 		out.AudioFileMsg = &types.PeerAudioFileMsg{FileUrl: v.FileUrl, FileName: v.FileName, Duration: v.Duration, Size: v.Size}
 	}
 	if v := m.GetCallMsg(); v != nil {
-		out.CallMsg = &types.PeerCallMsg{RoomID: v.RoomId, CallType: v.CallType, Status: v.Status, Duration: v.Duration}
+		out.CallMsg = &types.PeerCallMsg{RoomID: v.RoomId, CallType: v.CallType, CallMode: v.CallMode, Status: v.Status, Duration: v.Duration}
 	}
 	if v := m.GetWithdrawMsg(); v != nil {
-		out.WithdrawMsg = &types.PeerWithdrawMsg{OriginMsgID: v.OriginMsgId, OriginMsg: pbMsgToPeerMsg(v.OriginMsg)}
-	}
-	if v := m.GetReplyMsg(); v != nil {
-		out.ReplyMsg = &types.PeerReplyMsg{
-			OriginMsgID: v.OriginMsgId,
-			OriginMsg:   pbMsgToPeerMsg(v.OriginMsg),
-			ReplyMsg:    pbMsgToPeerMsg(v.ReplyMsg),
-		}
+		out.WithdrawMsg = &types.PeerWithdrawMsg{OriginMsgID: v.OriginMsgId}
 	}
 	if v := m.GetForwardMsg(); v != nil {
 		out.ForwardMsg = &types.PeerForwardMsg{Title: v.Title, RecordID: v.RecordId, Count: v.Count}
@@ -103,6 +100,7 @@ func peerMsgToPbMsg(m *types.PeerMsg) *chat_rpc.Msg {
 		Type:        m.Type,
 		TargetMsgId: m.TargetMsgID,
 		AtUserIds:   m.AtUserIDs,
+		AtAll:       m.AtAll,
 	}
 	if v := m.TextMsg; v != nil {
 		out.TextMsg = &chat_rpc.TextMsg{Content: v.Content}
@@ -129,17 +127,13 @@ func peerMsgToPbMsg(m *types.PeerMsg) *chat_rpc.Msg {
 		out.AudioFileMsg = &chat_rpc.AudioFileMsg{FileUrl: v.FileUrl, FileName: v.FileName, Duration: v.Duration, Size: v.Size}
 	}
 	if v := m.CallMsg; v != nil {
-		out.CallMsg = &chat_rpc.CallMsg{RoomId: v.RoomID, CallType: v.CallType, Status: v.Status, Duration: v.Duration}
+		out.CallMsg = &chat_rpc.CallMsg{RoomId: v.RoomID, CallType: v.CallType, CallMode: v.CallMode, Status: v.Status, Duration: v.Duration}
 	}
 	if v := m.WithdrawMsg; v != nil {
-		out.WithdrawMsg = &chat_rpc.WithdrawMsg{OriginMsgId: v.OriginMsgID, OriginMsg: peerMsgToPbMsg(v.OriginMsg)}
+		out.WithdrawMsg = &chat_rpc.WithdrawMsg{OriginMsgId: v.OriginMsgID}
 	}
-	if v := m.ReplyMsg; v != nil {
-		out.ReplyMsg = &chat_rpc.ReplyMsg{
-			OriginMsgId: v.OriginMsgID,
-			OriginMsg:   peerMsgToPbMsg(v.OriginMsg),
-			ReplyMsg:    peerMsgToPbMsg(v.ReplyMsg),
-		}
+	if v := m.Reply; v != nil {
+		out.Reply = &chat_rpc.ReplyRef{OriginMsgId: v.OriginMsgID, OriginSeq: v.OriginSeq, OriginPreview: v.OriginPreview}
 	}
 	if v := m.ForwardMsg; v != nil {
 		out.ForwardMsg = &chat_rpc.ForwardMsg{Title: v.Title, RecordId: v.RecordID, Count: v.Count}

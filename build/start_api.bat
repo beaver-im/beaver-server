@@ -6,6 +6,7 @@ for %%i in ("%~dp0..") do set "ROOT_DIR=%%~fi"
 
 wt new-tab --title "Gateway API" cmd /k "cd /d !ROOT_DIR!\app\gateway\gateway_api && go run gateway.go" ^
   ; new-tab --title "Account API" cmd /k "cd /d !ROOT_DIR!\app\account\account_api && go run account.go" ^
+  ; new-tab --title "Auth API" cmd /k "cd /d !ROOT_DIR!\app\auth\auth_api && go run auth.go" ^
   ; new-tab --title "Asset API" cmd /k "cd /d !ROOT_DIR!\app\asset\asset_api && go run asset.go" ^
   ; new-tab --title "Relation API" cmd /k "cd /d !ROOT_DIR!\app\relation\relation_api && go run relation.go" ^
   ; new-tab --title "Message API" cmd /k "cd /d !ROOT_DIR!\app\message\message_api && go run message.go" ^

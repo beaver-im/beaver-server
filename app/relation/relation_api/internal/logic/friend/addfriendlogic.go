@@ -1,18 +1,18 @@
 /*
  * Copyright (c) 2024-2026 Beaver IM Team
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: Apache-2.0
  * Project: beaver-server
  * https://github.com/beaver-im/beaver-server
  *
  * 中文：
  * 本文件为海狸 IM（Beaver IM）开源项目源代码。
- * 版权所有 © 2024-2026 Beaver IM Team，基于 MIT 协议授权。
+ * 版权所有 © 2024-2026 Beaver IM Team，基于 Apache-2.0 协议授权。
  * 禁止删除、篡改或替换本文件头部版权与许可声明。
  * 使用与商业授权说明：https://beaver-im.github.io/beaver-docs/community/license.html
  *
  * English:
  * This file is part of the Beaver IM open-source project.
- * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
+ * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the Apache License, Version 2.0.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
  */
@@ -136,6 +136,25 @@ func (l *AddFriendLogic) AddFriend(req *types.AddFriendReq) (resp *types.AddFrie
 		return nil, errors.New("添加好友请求失败")
 	}
 
+	// 先同步投递通知事件：保证接收方拿到通知时，业务记录与通知动作都已存在
+	notifyPayload, _ := json.Marshal(map[string]interface{}{
+		"verifyId": verifyModel.VerifyID,
+		"message":  verifyModel.Message,
+		"source":   verifyModel.Source,
+	})
+	if _, err = l.svcCtx.NotifyRpc.PushEvent(l.ctx, &notification_rpc.PushEventReq{
+		EventType:   notifyconst.EventTypeFriendRequest,
+		Category:    notifyconst.CategorySocial,
+		FromUserId:  req.UserID,
+		TargetId:    verifyModel.VerifyID,
+		TargetType:  notifyconst.TargetTypeUser,
+		PayloadJson: string(notifyPayload),
+		ToUserIds:   []string{req.FriendID},
+		DedupHash:   verifyModel.VerifyID,
+	}); err != nil {
+		l.logger.Error(model.LogMsg{Text: "投递好友申请通知失败", Data: map[string]interface{}{"verifyId": verifyModel.VerifyID, "err": err.Error()}})
+	}
+
 	// 异步发送WebSocket通知给发送方和接收方
 	go func() {
 		defer func() {
@@ -143,25 +162,6 @@ func (l *AddFriendLogic) AddFriend(req *types.AddFriendReq) (resp *types.AddFrie
 				l.logger.Error(model.LogMsg{Text: "异步发送WebSocket消息时发生panic", Data: map[string]interface{}{"panic": r}})
 			}
 		}()
-
-		payload, _ := json.Marshal(map[string]interface{}{
-			"verifyId": verifyModel.VerifyID,
-			"message":  verifyModel.Message,
-			"source":   verifyModel.Source,
-		})
-		_, err := l.svcCtx.NotifyRpc.PushEvent(context.Background(), &notification_rpc.PushEventReq{
-			EventType:   notifyconst.EventTypeFriendRequest,
-			Category:    notifyconst.CategorySocial,
-			FromUserId:  req.UserID,
-			TargetId:    verifyModel.VerifyID,
-			TargetType:  notifyconst.TargetTypeUser,
-			PayloadJson: string(payload),
-			ToUserIds:   []string{req.FriendID},
-			DedupHash:   verifyModel.VerifyID,
-		})
-		if err != nil {
-			l.logger.Error(model.LogMsg{Text: "投递好友申请通知失败", Data: map[string]interface{}{"verifyId": verifyModel.VerifyID, "err": err.Error()}})
-		}
 
 		// 获取发送者和接收者的用户信息
 		senderInfo, senderErr := l.svcCtx.UserRpc.UserInfo(context.Background(), &accttypes.UserInfoReq{

@@ -1,18 +1,18 @@
 /*
  * Copyright (c) 2024-2026 Beaver IM Team
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: Apache-2.0
  * Project: beaver-server
  * https://github.com/beaver-im/beaver-server
  *
  * 中文：
  * 本文件为海狸 IM（Beaver IM）开源项目源代码。
- * 版权所有 © 2024-2026 Beaver IM Team，基于 MIT 协议授权。
+ * 版权所有 © 2024-2026 Beaver IM Team，基于 Apache-2.0 协议授权。
  * 禁止删除、篡改或替换本文件头部版权与许可声明。
  * 使用与商业授权说明：https://beaver-im.github.io/beaver-docs/community/license.html
  *
  * English:
  * This file is part of the Beaver IM open-source project.
- * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
+ * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the Apache License, Version 2.0.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
  */
@@ -26,9 +26,9 @@ import (
 	"strings"
 	"sync"
 
-	"beaver/common/middleware/ua"
 	"beaver/common/traceid"
 	"beaver/utils/beaverlog/model"
+	"beaver/utils/device"
 
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/service"
@@ -87,9 +87,6 @@ func Attach(ctx context.Context, r *http.Request, userID string, extra any) cont
 	}
 	if len(m) > 0 {
 		ctx = context.WithValue(ctx, ctxKeyReq, m)
-		if id := mapString(m, "device_id"); id != "" {
-			ctx = context.WithValue(ctx, ua.KeyDeviceID, id)
-		}
 	}
 
 	if traceid.FromContext(ctx) == "" {
@@ -103,11 +100,11 @@ func Attach(ctx context.Context, r *http.Request, userID string, extra any) cont
 	return ctx
 }
 
-// Middleware HTTP 入口挂公参。顺序：TraceMiddleware → ua.Middleware → beaverlog.Middleware。
+// Middleware HTTP 入口挂公参。顺序：TraceMiddleware → beaverlog.Middleware。
 func Middleware(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx := Attach(r.Context(), r, r.Header.Get("Beaver-User-Id"), map[string]any{
-			"device_id":          r.Header.Get("Beaver-Device-Id"),
+			"device_id":          device.ReadDeviceID(r),
 			"client_remote_addr": r.RemoteAddr,
 			"user_agent":         r.Header.Get("User-Agent"),
 		})
@@ -206,11 +203,6 @@ func reqFromCtx(ctx context.Context) map[string]any {
 	if v, ok := ctx.Value(ctxKeyReq).(map[string]any); ok {
 		for k, val := range v {
 			m[k] = val
-		}
-	}
-	if _, ok := m["device_id"]; !ok {
-		if v, ok := ctx.Value(ua.KeyDeviceID).(string); ok && v != "" {
-			m["device_id"] = v
 		}
 	}
 	return m

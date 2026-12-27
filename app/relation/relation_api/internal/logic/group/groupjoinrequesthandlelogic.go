@@ -1,18 +1,18 @@
 /*
  * Copyright (c) 2024-2026 Beaver IM Team
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: Apache-2.0
  * Project: beaver-server
  * https://github.com/beaver-im/beaver-server
  *
  * 中文：
  * 本文件为海狸 IM（Beaver IM）开源项目源代码。
- * 版权所有 © 2024-2026 Beaver IM Team，基于 MIT 协议授权。
+ * 版权所有 © 2024-2026 Beaver IM Team，基于 Apache-2.0 协议授权。
  * 禁止删除、篡改或替换本文件头部版权与许可声明。
  * 使用与商业授权说明：https://beaver-im.github.io/beaver-docs/community/license.html
  *
  * English:
  * This file is part of the Beaver IM open-source project.
- * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
+ * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the Apache License, Version 2.0.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
  */
@@ -22,13 +22,17 @@ package logic
 import (
 	pushcli "beaver/remote/push"
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"time"
 
+	notification_rpc "beaver/app/notification/notification_rpc/pb"
 	"beaver/app/relation/relation_api/internal/svc"
 	"beaver/app/relation/relation_api/internal/types"
 	group_models "beaver/app/relation/relation_models/group"
 	relationtypes "beaver/app/relation/relation_rpc/pb"
+	notifyconst "beaver/common/const/notifyconst"
 	"beaver/common/wsEnum/wsCommandConst"
 	"beaver/common/wsEnum/wsTypeConst"
 	beaverlog "beaver/utils/beaverlog"
@@ -62,7 +66,7 @@ func (l *GroupJoinRequestHandleLogic) GroupJoinRequestHandle(req *types.GroupJoi
 	// 检查申请状态
 	if request.Status != 0 {
 		l.logger.Error(model.LogMsg{Text: "申请已被处理", Data: map[string]interface{}{"requestId": req.RequestID, "status": request.Status}})
-		return nil, err
+		return nil, errors.New("该申请已处理，无法重复操作")
 	}
 
 	// 开始事务
@@ -157,6 +161,35 @@ func (l *GroupJoinRequestHandleLogic) GroupJoinRequestHandle(req *types.GroupJoi
 
 	resp = &types.GroupJoinRequestHandleRes{
 		Version: requestVersion,
+	}
+
+	// 通知申请人处理结果（纯提醒，不带业务动作状态）
+	resultEventType := notifyconst.EventTypeGroupJoinReject
+	if req.Status == 1 {
+		resultEventType = notifyconst.EventTypeGroupJoinAccept
+	}
+	var groupTitle string
+	var group group_models.GroupModel
+	if groupErr := l.svcCtx.DB.WithContext(l.ctx).Where("group_id = ?", request.GroupID).Take(&group).Error; groupErr == nil {
+		groupTitle = group.Title
+	}
+	resultPayload, _ := json.Marshal(map[string]interface{}{
+		"groupId":   request.GroupID,
+		"groupName": groupTitle,
+		"requestId": request.ID,
+		"status":    req.Status,
+	})
+	if _, pushErr := l.svcCtx.NotifyRpc.PushEvent(l.ctx, &notification_rpc.PushEventReq{
+		EventType:   resultEventType,
+		Category:    notifyconst.CategoryGroup,
+		FromUserId:  req.UserID,
+		TargetId:    request.GroupID,
+		TargetType:  notifyconst.TargetTypeGroup,
+		PayloadJson: string(resultPayload),
+		ToUserIds:   []string{request.ApplicantUserID},
+		DedupHash:   fmt.Sprintf("group_join_%d_%d", request.ID, req.Status),
+	}); pushErr != nil {
+		l.logger.Error(model.LogMsg{Text: "投递入群结果通知失败", Data: map[string]interface{}{"requestId": request.ID, "err": pushErr.Error()}})
 	}
 
 	// 如果同意申请，异步通知相关成员

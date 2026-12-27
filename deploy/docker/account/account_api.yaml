@@ -28,8 +28,12 @@ Etcd:
   Pass: 'root123456'
 Auth:
   User:
-    AccessSecret: beaver-jwt-user-5a99dd68227b4aa4bca260349995d485
     AccessExpire: 3600
+# 外部票公钥（auth_api JWKS）：只验签，不签发。
+TicketVerify:
+  Issuer: beaver-auth
+  JWKSURL: http://127.0.0.1:20190/beaver/api/auth/.well-known/jwks.json
+  RefreshSec: 60
 Mysql:
   DataSource: root:123456@tcp(127.0.0.1:3306)/beaver_account?charset=utf8mb4&parseTime=True&loc=Local
 Redis:

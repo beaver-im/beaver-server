@@ -19,7 +19,7 @@ spec:
         role: edge
       containers:
         - name: gateway
-          image: ghcr.io/beaver-im/gateway_api:3.0.5
+          image: ghcr.io/beaver-im/gateway_api:3.1.0
           imagePullPolicy: IfNotPresent
           args: ["-f", "/etc/config.yaml"]
           ports:

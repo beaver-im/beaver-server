@@ -2,15 +2,15 @@
 
 > 开发与 AI 协作请先读 [中文工程手册](docs/README.md)：go-zero 先写 `.api` / `.proto`，再用 goctl 生成接线。旧版本与目录示例以当前源码和手册核验说明为准。
 
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-3.0.4-blue.svg)](VERSION)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/version-3.1.4-blue.svg)](VERSION)
 [![Go](https://img.shields.io/badge/go-1.26.8-blue.svg)](https://golang.org/)
 [![Go-Zero](https://img.shields.io/badge/Go--Zero-v1.7.4-green.svg)](https://github.com/zeromicro/go-zero)
 [![QQ群](https://img.shields.io/badge/QQ群-1013328597%2B-blue.svg)](https://qm.qq.com/q/82rbf7QBzO)
 
 海狸 IM 后端核心服务，基于 go-zero 微服务架构，为 Flutter 移动端与 Electron 桌面端提供即时通讯后端（REST / WebSocket / gRPC）。`beaver-server` 自身即可独立运行核心 IM 闭环；`beaver-server-package/` 与 `beaver-desktop-package/` 均为独立可选的增值服务/能力包，不部署也不影响核心 IM 正常使用。
 
-**当前版本：[3.0.4](VERSION)**（以仓库根目录 [`VERSION`](VERSION) 为准）
+**当前版本：[3.1.0](VERSION)**（以仓库根目录 [`VERSION`](VERSION) 为准）
 
 [English](README_EN.md) | [中文](README.md)
 
@@ -181,7 +181,7 @@ go run main.go -db
 
 ## 开源协议与免责声明
 
-本项目基于 [MIT](LICENSE) 协议开源，详见 [LICENSE](LICENSE)。
+本项目基于 [Apache-2.0](LICENSE) 协议开源，详见 [LICENSE](LICENSE)。
 
 使用要点（摘要）：
 

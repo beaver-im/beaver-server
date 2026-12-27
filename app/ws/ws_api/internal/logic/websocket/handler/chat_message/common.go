@@ -1,18 +1,18 @@
 /*
  * Copyright (c) 2024-2026 Beaver IM Team
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: Apache-2.0
  * Project: beaver-server
  * https://github.com/beaver-im/beaver-server
  *
  * 中文：
  * 本文件为海狸 IM（Beaver IM）开源项目源代码。
- * 版权所有 © 2024-2026 Beaver IM Team，基于 MIT 协议授权。
+ * 版权所有 © 2024-2026 Beaver IM Team，基于 Apache-2.0 协议授权。
  * 禁止删除、篡改或替换本文件头部版权与许可声明。
  * 使用与商业授权说明：https://beaver-im.github.io/beaver-docs/community/license.html
  *
  * English:
  * This file is part of the Beaver IM open-source project.
- * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
+ * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the Apache License, Version 2.0.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
  */
@@ -178,6 +178,9 @@ func convertToRpcMsg(msg json.RawMessage) (*chat_rpc.Msg, error) {
 			if callType, ok := callMsg["callType"].(float64); ok {
 				rpcMsg.CallMsg.CallType = int32(callType)
 			}
+			if callMode, ok := callMsg["callMode"].(float64); ok {
+				rpcMsg.CallMsg.CallMode = int32(callMode)
+			}
 			if status, ok := callMsg["status"].(float64); ok {
 				rpcMsg.CallMsg.Status = int32(status)
 			}
@@ -190,28 +193,6 @@ func convertToRpcMsg(msg json.RawMessage) (*chat_rpc.Msg, error) {
 			rpcMsg.WithdrawMsg = &chat_rpc.WithdrawMsg{}
 			if originMsgId, ok := withdrawMsg["originMsgId"].(string); ok {
 				rpcMsg.WithdrawMsg.OriginMsgId = originMsgId
-			}
-			if originMsgMap, ok := withdrawMsg["originMsg"].(map[string]interface{}); ok {
-				jsonData, _ := json.Marshal(originMsgMap)
-				originMsg, _ := convertToRpcMsg(jsonData)
-				rpcMsg.WithdrawMsg.OriginMsg = originMsg
-			}
-		}
-	case 11:
-		if replyMsg, ok := msgData["replyMsg"].(map[string]interface{}); ok {
-			rpcMsg.ReplyMsg = &chat_rpc.ReplyMsg{}
-			if originMsgId, ok := replyMsg["originMsgId"].(string); ok {
-				rpcMsg.ReplyMsg.OriginMsgId = originMsgId
-			}
-			if originMsgMap, ok := replyMsg["originMsg"].(map[string]interface{}); ok {
-				jsonData, _ := json.Marshal(originMsgMap)
-				originMsg, _ := convertToRpcMsg(jsonData)
-				rpcMsg.ReplyMsg.OriginMsg = originMsg
-			}
-			if replyMsgInnerMap, ok := replyMsg["replyMsg"].(map[string]interface{}); ok {
-				jsonData, _ := json.Marshal(replyMsgInnerMap)
-				replyInnerMsg, _ := convertToRpcMsg(jsonData)
-				rpcMsg.ReplyMsg.ReplyMsg = replyInnerMsg
 			}
 		}
 	case 12:
@@ -302,6 +283,17 @@ func convertToRpcMsg(msg json.RawMessage) (*chat_rpc.Msg, error) {
 				rpcMsg.AtUserIds = append(rpcMsg.AtUserIds, id)
 			}
 		}
+	}
+	if v, ok := msgData["atAll"].(bool); ok {
+		rpcMsg.AtAll = v
+	}
+	// 回复引用元数据：可挂在任意消息类型上，服务端校验后回填 OriginSeq/OriginPreview
+	if reply, ok := msgData["reply"].(map[string]interface{}); ok {
+		ref := &chat_rpc.ReplyRef{}
+		if originMsgId, ok := reply["originMsgId"].(string); ok {
+			ref.OriginMsgId = originMsgId
+		}
+		rpcMsg.Reply = ref
 	}
 
 	return rpcMsg, nil

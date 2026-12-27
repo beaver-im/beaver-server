@@ -1,18 +1,18 @@
 /*
  * Copyright (c) 2024-2026 Beaver IM Team
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: Apache-2.0
  * Project: beaver-server
  * https://github.com/beaver-im/beaver-server
  *
  * 中文：
  * 本文件为海狸 IM（Beaver IM）开源项目源代码。
- * 版权所有 © 2024-2026 Beaver IM Team，基于 MIT 协议授权。
+ * 版权所有 © 2024-2026 Beaver IM Team，基于 Apache-2.0 协议授权。
  * 禁止删除、篡改或替换本文件头部版权与许可声明。
  * 使用与商业授权说明：https://beaver-im.github.io/beaver-docs/community/license.html
  *
  * English:
  * This file is part of the Beaver IM open-source project.
- * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the MIT License.
+ * Copyright (c) 2024-2026 Beaver IM Team. Licensed under the Apache License, Version 2.0.
  * Do not remove, alter, or replace this copyright and license header.
  * Usage & commercial licensing: https://beaver-im.github.io/beaver-docs/community/license.html
  */
@@ -63,8 +63,6 @@ func (m *MsgType) UnmarshalJSON(data []byte) error {
 		*m = CallMsgType
 	case "10":
 		*m = WithdrawMsgType
-	case "11":
-		*m = ReplyMsgType
 	case "12":
 		*m = ForwardMsgType
 	case "13":
@@ -122,10 +120,10 @@ const (
 	 * @description: 撤回消息类型
 	 */
 	WithdrawMsgType
-	/**
-	 * @description: 回复消息类型
-	 */
-	ReplyMsgType
+	// ReplyMsgType 枚举号 11 已废弃：回复不再作为独立消息类型，
+	// 改为任意消息可携带的 Msg.Reply 引用元数据（见 ReplyRef）。
+	// 保留枚举号占位，防止后续类型号错位（大厂同款：飞书 root_id/parent_id 是消息资源上的字段）。
+	reservedReplyMsgType
 	/**
 	 * @description: 转发消息类型（合并转发/消息集合）
 	 */
@@ -165,9 +163,11 @@ const (
 )
 
 type Msg struct {
-	Type            MsgType          `json:"type"`                      // 消息类型 1:文本 2:图片 3:视频 4:文件 5:语音 6:表情 7:通知 8:音频文件 9:通话 10:撤回 11:回复 12:转发 13:markdown 14:链接卡片 15:云文档 16:名片
+	Type            MsgType          `json:"type"`                      // 消息类型 1:文本 2:图片 3:视频 4:文件 5:语音 6:表情 7:通知 8:音频文件 9:通话 10:撤回 12:转发 13:markdown 14:链接 15:云文档 16:名片
 	TargetMsgID     string           `json:"targetMsgId,omitempty"`     // 目标消息ID (用于对旧消息的指令：撤回、通话状态变更等)
 	AtUserIDs       []string         `json:"atUserIds,omitempty"`       // @的用户ID列表，服务端据此触发定向推送；文本中用@昵称占位，前端扫描渲染高亮
+	AtAll           bool             `json:"atAll,omitempty"`           // @全体成员（仅群聊，群主/管理员可发；服务端校验权限，无权即拒绝）
+	Reply           *ReplyRef        `json:"reply,omitempty"`           // 回复引用元数据（可挂在任意消息类型上；OriginPreview 由服务端查库派生，客户端提交无效）
 	TextMsg         *TextMsg         `json:"textMsg,omitempty"`         // 文本消息
 	ImageMsg        *ImageMsg        `json:"imageMsg,omitempty"`        // 图片消息
 	VideoMsg        *VideoMsg        `json:"videoMsg,omitempty"`        // 视频消息
@@ -178,7 +178,6 @@ type Msg struct {
 	AudioFileMsg    *AudioFileMsg    `json:"audioFileMsg,omitempty"`    // 音频文件消息（用户上传的音频文件）
 	CallMsg         *CallMsg         `json:"callMsg,omitempty"`         // 音视频通话
 	WithdrawMsg     *WithdrawMsg     `json:"withdrawMsg,omitempty"`     // 撤回消息
-	ReplyMsg        *ReplyMsg        `json:"replyMsg,omitempty"`        // 回复消息
 	ForwardMsg      *ForwardMsg      `json:"forwardMsg,omitempty"`      // 转发消息（集合）
 	MarkdownMsg     *MarkdownMsg     `json:"markdownMsg,omitempty"`     // Markdown 富文本消息
 	LinkMsg         *LinkMsg         `json:"linkMsg,omitempty"`         // 链接卡片消息
@@ -276,24 +275,36 @@ type EmojiMsg struct {
 }
 
 // CallMsg 音视频通话消息结构 (用于聊天记录显示)
+// 通话锚点消息状态（与 call 域 CallSession.Status 一一对应：session-1）
+const (
+	CallStatusOngoing  = 1 // 进行中
+	CallStatusEnded    = 2 // 正常结束
+	CallStatusMissed   = 3 // 未接听/超时
+	CallStatusRejected = 4 // 已拒绝
+	CallStatusCanceled = 5 // 主叫取消
+)
+
 type CallMsg struct {
 	RoomID   string `json:"roomId"`             // 房间ID
 	CallType int    `json:"callType"`           // 通话类型: 1-私聊, 2-群聊
-	Status   int    `json:"status"`             // 状态: 1-进行中, 2-已结束
+	CallMode int    `json:"callMode"`           // 通话模式: 1-语音, 2-视频
+	Status   int    `json:"status"`             // 状态: 1-进行中, 2-已结束, 3-未接听, 4-已拒绝, 5-已取消
 	Duration int64  `json:"duration,omitempty"` // 通话时长(秒)
 }
 
-// WithdrawMsg 撤回消息结构 (Type: 10)
+// WithdrawMsg 撤回指令消息结构 (Type: 10)
+// 只携带被撤回消息的 ID，不携带原文快照——撤回后正文不能通过任何接口反查（对标企业微信撤回控制消息）。
 type WithdrawMsg struct {
-	OriginMsgID string `json:"originMsgId"`         // 被撤回的消息ID
-	OriginMsg   *Msg   `json:"originMsg,omitempty"` // 被撤回的消息内容快照
+	OriginMsgID string `json:"originMsgId"` // 被撤回的消息ID
 }
 
-// ReplyMsg 回复消息结构 (Type: 11)
-type ReplyMsg struct {
-	OriginMsgID string `json:"originMsgId"`         // 被回复的消息ID
-	OriginMsg   *Msg   `json:"originMsg,omitempty"` // 被回复的消息内容快照
-	ReplyMsg    *Msg   `json:"replyMsg"`            // 回复的消息主体对象 (可以是文本、图片等)
+// ReplyRef 回复引用元数据（挂在任意消息类型的 Msg.Reply 上，对标飞书 root_id/parent_id 引用指针模型）
+// 只存引用指针 + 服务端派生的轻量预览，不嵌套被回复消息的完整内容；
+// 引用的消息被撤回时 OriginPreview 固定为「该消息已撤回」。
+type ReplyRef struct {
+	OriginMsgID   string `json:"originMsgId"`             // 被回复的消息ID（服务端校验存在且属于本会话）
+	OriginSeq     int64  `json:"originSeq,omitempty"`     // 被回复消息的会话内序列号（服务端回填，客户端可据此定位）
+	OriginPreview string `json:"originPreview,omitempty"` // 被回复消息的预览文本（服务端从 MsgPreview 派生，客户端提交无效）
 }
 
 // ForwardMsg 转发消息结构（大厂标准：轻量化卡片 + 延迟加载）
