@@ -566,7 +566,7 @@ func (l *SendMsgLogic) SendMsg(in *chat_rpc.SendMsgReq) (*chat_rpc.SendMsgRes, e
 	// 5. 异步推送消息更新给会话成员（按表分组，一次推送包含所有相关更新）
 	go func() {
 		l.notifyMessageUpdateGrouped(in.ConversationId, in.UserId, conversationType, messagesUpdate, conversationsUpdate, allUserConversationUpdates)
-		l.sendOfflinePushIfNeeded(in.ConversationId, in.UserId, chatModel, recipientIdsFromUpdates(allUserConversationUpdates, in.ConversationId))
+		l.sendOfflinePushIfNeeded(in.ConversationId, in.UserId, chatModel, recipientIdsFromUpdates(allUserConversationUpdates, in.ConversationId), mention)
 	}()
 
 	// 6. 异步推送机器人事件（投 MQ，由 open_api 的长连接消费者下发）
@@ -842,6 +842,12 @@ func (l *SendMsgLogic) convertCtypeMsgToGrpcMsg(m ctype.Msg) (*chat_rpc.Msg, err
 				InviteToken: m.CardMsg.InviteToken,
 			}
 		}
+	}
+	if len(m.AtUserIDs) > 0 {
+		rpcMsg.AtUserIds = m.AtUserIDs
+	}
+	if m.AtAll {
+		rpcMsg.AtAll = true
 	}
 	if m.Reply != nil {
 		rpcMsg.Reply = &chat_rpc.ReplyRef{
